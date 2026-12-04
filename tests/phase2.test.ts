@@ -12,6 +12,21 @@ import { jejuGrid, kmaForecast, weatherRisk } from '../src/server/forecast'
 import { defaultPrefs, type Place, type RoadLeg } from '../src/domain/model'
 import { blank, byPlace, constraints, cost, generate, itemAt, replan, route, score, windowsFor } from '../src/domain/planning'
 
+test('Railway requires its persistent database and selects the provided HTTPS domain', () => {
+  const env = {
+    APP_MODE: 'production',
+    RAILWAY_ENVIRONMENT_ID: 'railway-test-environment',
+    RAILWAY_PUBLIC_DOMAIN: 'jeju-on-test.up.railway.app',
+    RAILWAY_VOLUME_MOUNT_PATH: '/var/lib/jeju-on',
+  }
+  assert.equal(configuration(env).origin, 'https://jeju-on-test.up.railway.app')
+  assert.equal(configuration(env).database, '/var/lib/jeju-on/jeju.sqlite')
+  assert.throws(() => configuration({ ...env, RAILWAY_VOLUME_MOUNT_PATH: undefined }), /persistent volume/)
+  assert.throws(() => configuration({ ...env, APP_MODE: 'demo' }), /requires APP_MODE=production/)
+  assert.throws(() => configuration({ ...env, APP_DB: '/tmp/jeju.sqlite' }), /Railway APP_DB/)
+  assert.throws(() => configuration({ ...env, RAILWAY_PUBLIC_DOMAIN: undefined }), /HTTPS APP_ORIGIN/)
+})
+
 test('P01 — true data files retain origins, scope and comparative impact', () => {
   const store = new Store(':memory:')
   try {

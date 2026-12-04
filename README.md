@@ -45,6 +45,8 @@ npm run import:stats -- data/raw/stats.normalized.json --apply
 
 ## GitHub Pages 배포 준비
 
+발표용으로는 기본 HTTPS URL과 영속 볼륨을 함께 제공하는 [Railway 무료 배포 안내](docs/RAILWAY.md)를 먼저 따른다.
+
 GitHub Pages는 프런트 빌드 결과를 호스팅합니다. 전체 서비스에는 별도 HTTPS API와 영속 데이터베이스가 필요합니다. 공개 운영 전에 시연 인증에서 검증된 운영 인증으로 전환하고, 운영 DB·백업·모니터링과 사용조건을 검토합니다. HTTPS 프런트와 API가 동일 등록 도메인의 하위 도메인을 사용하고 API의 `APP_ORIGIN`에는 정확한 프런트 출처를 지정하면 SameSite 세션 쿠키와 CORS를 사용할 수 있습니다. Pages 기본 `github.io`와 외부 도메인 API는 브라우저의 쿠키 차단 때문에 통합 로그인 검증이 필요합니다.
 
 공개 승인을 받은 뒤 저장소 **Settings → Pages → Source → GitHub Actions**에서 설정합니다. Actions 변수 `VITE_API_URL`에 승인된 HTTPS API의 `/api` 경로를 지정하고 **Publish JEJU ON to GitHub Pages** 워크플로를 수동 실행합니다. 워크플로는 push로 실행되지 않습니다. [GitHub Pages 사용자 지정 워크플로](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
@@ -60,4 +62,4 @@ GitHub Pages는 프런트 빌드 결과를 호스팅합니다. 전체 서비스�
 
 홈의 **검증 카탈로그 탐색**과 **검증 장소로 일정 설계**에서 공공데이터포털·OpenStreetMap의 출처가 있는 312곳을 선택할 수 있습니다. 공식 입장객 집계 297건의 기준 기간과 제공기관을 관리자 통계 화면에 표시하며, 같은 연도의 비교 가능한 공식 방문 근거를 민감하지 않은 규칙 기반 추천 점수로 연결합니다. 자세한 범위는 [데이터 출처](docs/DATA_SOURCES.md#2차-적재-결과)와 [추천 근거](docs/RECOMMENDATION.md#rules-200)에서 확인할 수 있습니다.
 
-기존 HTTPS 서버를 위한 [배포 안내](docs/DEPLOYMENT.md)는 운영 DB·초대 회원가입·관리자 분리, Docker/Node 실행, 카카오맵·카카오모빌리티·기상청 키 설정 절차를 설명합니다. 새 환경에서 시연을 실행하려면 위의 로컬 실행 명령을 그대로 사용합니다.
+[Railway 배포 안내](docs/RAILWAY.md)는 도메인 구매 없이 기본 HTTPS 주소로 발표용 서비스를 배포하는 절차를 설명합니다. [운영·API 설정](docs/DEPLOYMENT.md)에서 운영 DB·관리자 분리, Docker/Node 실행, 카카오맵·카카오모빌리티·기상청 키 설정을 확인할 수 있습니다.

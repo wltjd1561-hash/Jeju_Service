@@ -1,16 +1,16 @@
 # 기존 HTTPS 서버에 배포
 
-사용자는 기존 HTTPS 서버를 선택했다. 앱과 API를 한 Node 프로세스로 서빙하고, 기존 TLS 리버스 프록시의 같은 호스트명 뒤에 연결한다. SQLite는 서버의 전용 영속 디렉터리에 저장한다. 브라우저와 API가 동일 출처라 교차 사이트 세션 쿠키 설정이 필요 없으며, 여러 PC·스마트폰이 동일 DB를 사용한다.
+발표용 서비스는 보유 서버 없이 [Railway 무료 플랜](RAILWAY.md)으로 배포한다. 아래는 독립 HTTPS 호스트를 사용하는 경우의 참고 절차다. 앱과 API를 한 Node 프로세스로 서빙하고, TLS 리버스 프록시의 같은 호스트명 뒤에 연결한다. SQLite는 서버의 전용 영속 디렉터리에 저장한다. 브라우저와 API가 동일 출처라 교차 사이트 세션 쿠키 설정이 필요 없으며, 여러 PC·스마트폰이 동일 DB를 사용한다.
 
 ## 호스팅 비교
 
 | 선택지 | 적합성 | 비용과 검토 |
 | --- | --- | --- |
-| 기존 HTTPS 서버 | 선택. Node.js 24 또는 Docker, 기존 HTTPS 프록시, 영속 디스크 1개면 현재 코드를 그대로 실행 | 기존 리소스 사용. 서버 수용량, 방화벽, 운영 권한은 실제 서버에 접속해서 확인 |
+| 기존 HTTPS 서버 | 이미 운영 중인 Node.js 24 또는 Docker, TLS 프록시, 영속 디스크가 있을 때 적용 가능 | 현재 보유 서버 없음 |
 | GitHub Pages | 정적 SPA 전용. 외부 HTTPS API, 영속 DB, 세션 도메인 설정 필요 | 지원되는 공개 저장소에서 정적 호스팅 가능. 기존 배포 파일은 수동 실행 |
 | Vercel | Functions 런타임의 파일은 영속 DB로 사용하기 어려움. 관리형 Postgres로 이전하는 경우 검토 | 플랜·DB 조건 별도 검토 |
 | Render | Node 웹 서비스 + 영속 디스크 1개에 해당 구조 수용 | 무료 웹 서비스 디스크 미지원. Starter $7/월, 디스크 $0.25/GB/월부터 |
-| Railway | Node 웹 서비스 + 볼륨 지원 | Hobby $5/월부터, 사용량 초과 별도. 무료 플랜의 크레딧·슬립 정책은 지속 운영 전에 계정 요금표 확인 필요 |
+| Railway | 발표용으로 선택. 기본 HTTPS 주소에 웹 서비스 1개와 영속 볼륨 연결 | 무료 플랜 월 $5 사용량, 0.5GB 볼륨, 유휴 시 일시 중지. Hobby 월 $5부터 |
 
 [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) · [Vercel Functions](https://vercel.com/docs/functions/runtimes) · [Render 요금](https://render.com/pricing) · [Render 영속 디스크](https://render.com/docs/disks) · [Railway 요금](https://docs.railway.com/pricing/plans) · [Railway 볼륨](https://docs.railway.com/volumes)
 

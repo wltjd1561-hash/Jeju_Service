@@ -18,5 +18,6 @@ COPY --chown=node:node data ./data
 COPY --chown=node:node scripts ./scripts
 USER node
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=4s --start-period=15s CMD ["node","-e","fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+HEALTHCHECK --interval=30s --timeout=4s --start-period=15s CMD ["node","-e","fetch('http://127.0.0.1:'+process.env.PORT+'/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+ENTRYPOINT ["sh","/app/scripts/container-entrypoint.sh"]
 CMD ["node","--import","tsx","src/server/start.ts"]
