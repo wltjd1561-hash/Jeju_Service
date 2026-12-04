@@ -122,7 +122,7 @@ export function RouteDiagram({ points, selected, pick, connect = false, onArea }
       <span className="map-north" aria-hidden="true">N ↑</span>
       {points.length === 0 && <span className="map-empty">{t('mapUnavailable')}</span>}
     </div>
-    <div className="map-note"><span>{t('diagramNote')}</span>
+    <div className="map-note"><span>{t(points.some(point => point.place.state === 'verified') ? 'sourcedDiagramNote' : 'diagramNote')}</span>
       {onArea && adjusted && <button className="button small primary" onClick={() => onArea(bounds)}>{t('areaSearch')}</button>}
     </div>
   </section>

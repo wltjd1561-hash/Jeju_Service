@@ -48,7 +48,7 @@ export function Select({ label, value, options, onChange, empty, className }: {
   label: string; value: string; options: readonly (string | [string, string])[]; onChange: (value: string) => void; empty?: string; className?: string
 }) {
   const { t } = useApp()
-  return <Field label={label} className={className}><select value={value} onChange={event => onChange(event.target.value)}>
+  return <Field label={label} className={className}><select aria-label={label} value={value} onChange={event => onChange(event.target.value)}>
     {empty !== undefined && <option value="">{empty}</option>}
     {options.map(option => {
       const [value, label] = typeof option === 'string' ? [option, t(option)] : option

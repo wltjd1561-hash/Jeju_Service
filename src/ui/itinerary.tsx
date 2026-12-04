@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, Clock3, Coffee, MapPin, Pencil, Route, Trash2, Utensils } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../app/state'
-import { asMinutes, type Day, type Item, type Place, type Preferences, type Snapshot, type Trip } from '../domain/model'
-import { byPlace, cost, findPlace, route, totals } from '../domain/planning'
+import { asMinutes, type Day, type Item, type Place, type Preferences, type RoadLeg, type Snapshot, type Trip } from '../domain/model'
+import { byPlace, cost, findPlace, route, totals, windowsFor } from '../domain/planning'
 import { Badge, Empty, Field, IconButton, LocalDate, Money, Select, placeName } from './common'
-import { RouteDiagram } from './RouteDiagram'
+import { TravelMap } from './TravelMap'
+import { api } from '../app/api'
 
 export function DayTabs({ count, day, setDay }: { count: number; day: number; setDay: (day: number) => void }) {
   const { t, locale } = useApp()
@@ -14,14 +15,33 @@ export function DayTabs({ count, day, setDay }: { count: number; day: number; se
       {locale === 'en' ? 'Day ' + (index + 1) : (index + 1) + t('day')}
     </button>)}</div>
 }
-export function CostPanel({ trip }: { trip: Trip }) {
+export function useRoadRoute(day: Day, prefs: Preferences, enabled: boolean) {
+  const { places } = useApp()
+  const selected = [prefs.from ?? prefs.stay, ...day.items.filter(item => item.visit !== 'skipped').map(item => item.place),
+    prefs.to ?? prefs.stay].filter((id): id is string => Boolean(id))
+  const sameCatalog = selected.every(id => places.some(place => place.id === id && place.state === 'verified'))
+  const key = enabled && prefs.mode === 'car' && sameCatalog && selected.length > 1 && selected.length <= 12 ? selected.join(':') : ''
+  const [result, setResult] = useState<{ key: string; legs: RoadLeg[]; failed: boolean }>()
+  useEffect(() => {
+    if (!key) return
+    const controller = new AbortController()
+    const timeout = setTimeout(() => {
+      api<RoadLeg[]>('/routes/day', 'POST', { stops: key.split(':') }, AbortSignal.any([controller.signal, AbortSignal.timeout(13000)]))
+        .then(legs => { if (!controller.signal.aborted) setResult({ key, legs, failed: !legs.some(leg => leg.state === 'live' || leg.state === 'cached') }) })
+        .catch(() => { if (!controller.signal.aborted) setResult({ key, legs: [], failed: true }) })
+    }, 360)
+    return () => { clearTimeout(timeout); controller.abort() }
+  }, [key])
+  return { legs: result?.key === key ? result.legs : [], loading: Boolean(key && result?.key !== key), failed: result?.key === key && result.failed }
+}
+export function CostPanel({ trip, roads }: { trip: Trip; roads?: RoadLeg[] }) {
   const { t, places } = useApp()
   const map = byPlace(places)
-  const money = cost(trip, map)
-  const travel = totals(trip, map)
+  const money = cost(trip, map, roads)
+  const travel = totals(trip, map, roads)
   return <div className="card cost-panel">
     <div><p>{t('cost')} · {t('estimated')}</p><strong><Money amount={money.total}/></strong><small>{t('person')} <Money amount={money.perPerson}/></small></div>
-    <div><p>{t('travel')}</p><strong>{travel.km.toFixed(1)} km</strong><small>≈ {travel.minutes} {t('minute')}{travel.unknown > 0 && ' · ' + t('unknown')}</small></div>
+    <div><p>{t('travel')}{roads?.some(road => road.state === 'live') && ' · ' + t('roadPartial')}</p><strong>{travel.km.toFixed(1)} km</strong><small>≈ {travel.minutes} {t('minute')}{travel.unknown > 0 && ' · ' + t('unknown')}</small></div>
     <details>
       <summary>{t('assumptions')}</summary>
       <div><p>{t('partial')} · {t('missingCost')} {money.unknown}</p>
@@ -35,14 +55,14 @@ function span(start: string, duration: number) {
   const end = asMinutes(start) + duration
   return start + '–' + String(Math.floor(end / 60)).padStart(2, '0') + ':' + String(end % 60).padStart(2, '0')
 }
-export function Timeline({ day, prefs, map, selected, select, editing, change, move, remove, dayCount, dayIndex, onMoveDay }: {
+export function Timeline({ day, prefs, map, selected, select, editing, change, move, remove, dayCount, dayIndex, onMoveDay, roads }: {
   day: Day; prefs: Preferences; map: Map<string, Place>; selected: string; select?: (id: string) => void;
-  editing?: boolean; change?: (id: string, patch: Partial<Item>) => void; move?: (id: string, direction: number) => void;
+  roads?: RoadLeg[]; editing?: boolean; change?: (id: string, patch: Partial<Item>) => void; move?: (id: string, direction: number) => void;
   remove?: (id: string) => void; dayCount?: number; dayIndex?: number; onMoveDay?: (id: string, to: number) => void;
 }) {
   const { t, locale } = useApp()
   const [open, setOpen] = useState<string | null>(null)
-  const segments = route(day, map, prefs)
+  const segments = route(day, map, prefs, roads)
   if (!day.items.length) return <Empty>{t('emptyDay')}</Empty>
   let n = 0
   return <ol className="timeline"><li className="timeline-edge"><MapPin size={17}/>{t('from')} · {placeName(findPlace(map, prefs.from ?? prefs.stay), locale, '—')}</li>
@@ -53,17 +73,21 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
       const segment = segments.find(segment => segment.item === item.id)
       const number = item.kind === 'place' ? n : item.kind === 'meal' ? <Utensils size={15}/> : <Coffee size={15}/>
       return <li className={'timeline-item' + (selected === item.id ? ' selected' : '')} key={item.id} id={'stop-' + item.id}>
-        {segment && <div className="leg"><Route size={13}/>{segment.km?.toFixed(1)} km · {segment.minutes === null ? t('unknown') : '≈ ' + segment.minutes + ' ' + t('minute')}</div>}
+        {segment && <div className="leg"><Route size={13}/>{segment.km?.toFixed(1)} km · {segment.minutes === null ? t('unknown') : (segment.state === 'estimated' ? '≈ ' : '') + segment.minutes + ' ' + t('minute')}{segment.at && <a className="text-link" href={segment.source} target="_blank" rel="noreferrer" title={segment.at}>{t('roadLive')}</a>}</div>}
         <div className="timeline-node">{select
           ? <button type="button" className="stop-number" aria-label={name} aria-pressed={selected === item.id} onClick={() => select(item.id)}>{number}</button>
           : <span className="stop-number" aria-hidden="true">{number}</span>}
           <div className="stop-content">
             <p className="stop-time"><Clock3 size={14}/>{span(item.time, item.duration)}{item.locked && <Badge>{t('locked')}</Badge>}</p>
             <h3>{place ? <Link to={'/places/' + place.id}>{name}</Link> : name}</h3>
-            {place && <p className="muted">{t(place.region)} · {t(place.state)}{!place.hours && ' · ' + t('hoursUnknown')}</p>}
+            {place && <p className="muted">{t(place.region)} · {t(place.state)}{!windowsFor(place, day.date) && ' · ' + t('hoursUnknown')}</p>}
             {item.visit !== 'pending' && <Badge tone="green">{t(item.visit)}</Badge>}
             {item.reasons.length > 0 && <details className="stop-why"><summary>{t('reason')}</summary>
-              <p>{item.reasons.map(t).join(' · ')}</p></details>}
+              <p>{item.reasons.map(t).join(' · ')}</p>
+              {item.evidence && <p className="muted">{item.evidence.version} · {(item.evidence.score * 100).toFixed(1)}%
+                {item.evidence.reviews && ' · ' + t('sample') + ' ' + item.evidence.reviews}</p>}
+              {item.evidence?.official && <a className="text-link" href={item.evidence.official.source} target="_blank" rel="noreferrer">
+                {t('siteAdmissions')} · {item.evidence.official.year} · {item.evidence.official.visits.toLocaleString(locale)} {t('people')} · {item.evidence.official.observed}</a>}</details>}
           </div>
           {editing && <div className="stop-edit-controls">
             <IconButton label={t('up')} onClick={() => move?.(item.id, -1)} disabled={index === 0 || item.locked || day.items[index - 1]?.locked}><ArrowUp size={17}/></IconButton>
@@ -89,7 +113,7 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
   </ol>
 }
 
-export function DayMap({ day, prefs, selected, select }: { day: Day; prefs: Preferences; selected: string; select: (id: string) => void }) {
+export function DayMap({ day, prefs, selected, select, roads }: { day: Day; prefs: Preferences; selected: string; select: (id: string) => void; roads?: RoadLeg[] }) {
   const { places } = useApp()
   const points = useMemo(() => {
     const map = byPlace(places)
@@ -104,7 +128,7 @@ export function DayMap({ day, prefs, selected, select }: { day: Day; prefs: Pref
     return [...(start && stops.length ? [{ id: 'start', place: start }] : []), ...stops,
       ...(end && stops.length ? [{ id: 'end', place: end }] : [])]
   }, [places, day, prefs.from, prefs.to, prefs.stay])
-  return <RouteDiagram points={points} selected={selected} pick={select} connect/>
+  return <TravelMap points={points} selected={selected} pick={select} connect roads={roads}/>
 }
 
 export function PublicItinerary({ snapshot }: { snapshot: Snapshot }) {
@@ -128,7 +152,7 @@ export function PublicItinerary({ snapshot }: { snapshot: Snapshot }) {
             ? <Link to={'/places/' + item.place}>{placeName(map.get(item.place), locale, t('place'))}</Link> : t(item.kind)}</strong></div>
         </li>)}</ol> : <Empty>{t('emptyDay')}</Empty>}
       </section>
-      <RouteDiagram points={points} selected={selected} pick={setSelected} connect/>
+      <TravelMap points={points} selected={selected} pick={setSelected} connect/>
     </div>
   </>
 }

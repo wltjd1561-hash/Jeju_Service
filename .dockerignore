@@ -1,0 +1,11 @@
+.git
+.github
+node_modules
+dist
+.runtime
+.env*
+*.sqlite*
+data/raw
+test-results
+playwright-report
+docs

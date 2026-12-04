@@ -18,7 +18,7 @@ export function PostCard({ post, refresh }: { post: Post; refresh: () => void })
   return <article className="card post-card">
     <div className="post-cover">
       <Link className="image-link" to={'/community/' + post.id} aria-label={post.title}><img src={photo(cover === 'east' ? 'east-800' : cover)} alt="" loading="lazy"/></Link>
-      <div className="post-badges"><Badge tone="amber">{t('demo')}</Badge></div>
+      <div className="post-badges"><Badge tone={post.fixture ? 'amber' : 'green'}>{t(post.fixture ? 'demo' : 'communityPost')}</Badge></div>
       <div className="post-save"><IconButton label={t(saved ? 'saved' : 'save')} pressed={saved} disabled={busy} onClick={async () => {
         if (!requireUser()) return
         setBusy(true)

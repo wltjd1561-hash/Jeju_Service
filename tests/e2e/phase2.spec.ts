@@ -1,0 +1,43 @@
+import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+
+test('P06 — sourced place discovery, reference details and recommendation in three locales', async ({ page }) => {
+  await page.goto('/#/explore?catalog=verified&q=' + encodeURIComponent('성산일출봉'))
+  await expect(page.getByRole('heading', { name: '성산일출봉', exact: true })).toBeVisible()
+  await page.getByRole('heading', { name: '성산일출봉', exact: true }).getByRole('link').click()
+  await expect(page.getByRole('link', { name: '원본 장소 정보' })).toBeVisible()
+  await expect(page.getByText(/ODbL 1.0/)).toBeVisible()
+  await page.goto('/#/plan?catalog=verified')
+  await expect(page.getByLabel('장소 데이터')).toHaveValue('verified')
+  await expect(page.getByText('연령대', { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: '다음', exact: true }).click()
+  await page.getByLabel('권역', { exact: true }).selectOption('east')
+  await page.getByRole('button', { name: '다음', exact: true }).click()
+  await page.getByRole('button', { name: '다음', exact: true }).click()
+  await page.getByRole('button', { name: '일정 생성', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '동선 개념도' })).toBeVisible()
+  await expect(page.getByText('동선 개념도', { exact: true })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const [locale, label] of [['en', 'Explore Jeju'], ['ja', '済州を探す'], ['ko', '제주 탐색']]) {
+    await page.locator('header select').selectOption(locale)
+    await page.goto('/#/explore?catalog=verified')
+    await expect(page.locator('html')).toHaveAttribute('lang', locale)
+    await expect(page.getByRole('heading', { level: 1, name: label, exact: true })).toBeVisible()
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  }
+  const a11y = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+  expect(a11y.violations.map(item => item.id)).toEqual([])
+})
+test('P07 — official dashboard and recommendation evidence are separate from sample charts', async ({ page }) => {
+  await page.goto('/#/login')
+  await page.getByRole('button', { name: '관리자 대시보드', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '추천 점수 근거 확인' })).toBeVisible()
+  await expect(page.getByText('rules-2.0.0', { exact: true }).last()).toBeVisible()
+  await page.getByLabel('데이터 출처', { exact: true }).selectOption('official')
+  await expect(page.getByRole('heading', { name: '공표 지점의 과거 입장객 수' })).toBeVisible()
+  await expect(page.getByText('관광 소비 · 데이터 미연동', { exact: true })).toBeVisible()
+  await page.getByLabel('기준 연도').selectOption('2018')
+  await expect(page.getByRole('heading', { name: /2018/ })).toBeVisible()
+  await page.setViewportSize({ width: 768, height: 900 })
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(768)
+})

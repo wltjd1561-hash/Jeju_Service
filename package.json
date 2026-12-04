@@ -18,7 +18,9 @@
     "db:migrate": "tsx scripts/db.ts migrate",
     "db:seed": "tsx scripts/db.ts seed",
     "import:places": "tsx scripts/import.ts places",
-    "import:stats": "tsx scripts/import.ts stats"
+    "import:stats": "tsx scripts/import.ts stats",
+    "auth:admin": "tsx scripts/provision-admin.ts",
+    "test:host": "npm run build && node tests/host-smoke.mjs"
   },
   "dependencies": {
     "compression": "^1.8.2",

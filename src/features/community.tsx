@@ -144,7 +144,7 @@ export function CommunityDetail() {
   </div>
 }
 function PostPage({ post, refresh }: { post: PostDetail; refresh: () => void }) {
-  const { t, user, requireUser, notify } = useApp()
+  const { t, user, requireUser, notify, runtime } = useApp()
   const nav = useNavigate()
   const [modal, setModal] = useState<'report' | 'review' | 'edit' | 'import' | null>(null)
   const [error, setError] = useState('')
@@ -171,7 +171,7 @@ function PostPage({ post, refresh }: { post: PostDetail; refresh: () => void }) 
     finally { setWorking(false) }
   }
   return <>
-    <PageHead title={post.title} eyebrow={<Badge tone="amber">{t('demo')}</Badge>} actions={<button className="button primary" onClick={() => open('import')}><Bookmark size={18}/>{t('copyTrip')}</button>}>
+    <PageHead title={post.title} eyebrow={<Badge tone={post.fixture ? 'amber' : 'green'}>{t(post.fixture ? 'demo' : 'communityPost')}</Badge>} actions={<button className="button primary" onClick={() => open('import')}><Bookmark size={18}/>{t('copyTrip')}</button>}>
       {post.description}
     </PageHead>
     <div className="post-info card panel">
@@ -198,7 +198,7 @@ function PostPage({ post, refresh }: { post: PostDetail; refresh: () => void }) 
         {!post.reviews.length && <Empty>{t('noReview')}</Empty>}
         {post.reviews.map(review => <article className="card panel review-card" key={review.authorId}>
           <div className="card-meta"><strong>{review.nickname}</strong><span><Star size={15} className="rating-star"/>{review.satisfaction}/5</span>
-            <Badge tone="amber">{t(review.fixture ? 'demoReview' : 'demo')}</Badge>
+            <Badge tone="amber">{t(review.fixture ? 'demoReview' : runtime?.production ? 'travelerReview' : 'demo')}</Badge>
             <span>{t(review.travelled ? 'selfReported' : 'planOnly')}</span><LocalDate value={review.created}/></div>
           <p>{review.text}</p><div className="card-meta">
             {review.convenience && <span>{t('convenience')} {review.convenience}/5</span>}

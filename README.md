@@ -22,6 +22,7 @@ npm run dev
 | `npm run build:pages` | 상대 경로 기반 GitHub Pages 정적 빌드 |
 | `npm run lint` / `npm run typecheck` | 코드 검사 |
 | `npm run test` / `npm run test:e2e` | 단위·API 통합 / Chromium 브라우저 검증 |
+| `npm run test:host` | 로컬 HTTPS에서 분리된 회원·공유 및 서버 재시작 검증 |
 
 Chromium이 설치되지 않았다면 `npx playwright install chromium`을 사용합니다. 시스템 브라우저를 쓰는 경우 `CHROMIUM_PATH`로 지정합니다. E2E는 메모리 DB와 포트 3137을 사용합니다.
 
@@ -31,7 +32,7 @@ Chromium이 설치되지 않았다면 `npx playwright install chromium`을 사�
 
 시연 자료에는 관광지 46곳, 공개 동선 8개, 여행자 및 관리자 계정, 초기 여행 생성·저장·재설계 이벤트가 있습니다. 사진의 라이선스와 일부 계절 태그의 공식 출처는 앱에 표시합니다. 추천은 규칙 기반이며 지도는 근사 좌표로 그린 개념도입니다. 날씨·혼잡·관광 통계의 실시간 결과는 기본 설정에서 표시되지 않습니다.
 
-- `KMA_SERVICE_KEY`, `KAKAO_MOBILITY_REST_API_KEY`는 외부 서비스에서 권한을 확보한 뒤 서버 환경 변수에 설정합니다. 관리자 **출처 관리**의 연결 확인에서 시험할 수 있습니다. 실제 API를 시연 추천에 자동 호출하지 않습니다.
+- 외부 서비스 권한 확보 후 `KAKAO_MAP_JS_KEY`로 실제 지도, `KAKAO_MOBILITY_REST_API_KEY`로 검증 장소의 자동차 도로 경로, `KMA_SERVICE_KEY`로 실시간 일정 재설계의 기상청 예보 모드를 사용할 수 있습니다. 키 발급 및 연결 조건은 [배포 안내](docs/DEPLOYMENT.md)를 참고합니다.
 - 키가 필요 없는 앱을 시작하려면 위 환경 변수 없이 실행합니다. 설정명은 [.env.example](.env.example)을 참고합니다. 환경을 파일로 관리할 경우 `node --env-file=.env.local --import tsx src/server/start.ts`로 빌드 결과를 실행할 수 있습니다. `VITE_API_URL`은 공개 프런트 설정입니다.
 - 재배포가 허용된 장소와 통계는 [스키마](src/domain/model.ts)에 맞춘 UTF-8 JSON 배열을 입력합니다. 파일 기록은 명시적으로 `--apply`를 지정할 때만 진행됩니다.
 
@@ -53,3 +54,10 @@ GitHub Pages는 프런트 빌드 결과를 호스팅합니다. 전체 서비스�
 - [구현 계획](docs/IMPLEMENTATION_PLAN.md) · [기술 구조](docs/ARCHITECTURE.md)
 - [데이터 출처와 권리](docs/DATA_SOURCES.md) · [추천·이동·재설계](docs/RECOMMENDATION.md)
 - [발표 흐름](docs/DEMO_SCRIPT.md) · [인수 테스트](docs/TEST_REPORT.md) · [기능 상태 및 제한 사항](docs/LIMITATIONS.md)
+- [PC·태블릿·모바일 브라우저 캡처](docs/qa/README.md)
+
+## 2차 고도화
+
+홈의 **검증 카탈로그 탐색**과 **검증 장소로 일정 설계**에서 공공데이터포털·OpenStreetMap의 출처가 있는 312곳을 선택할 수 있습니다. 공식 입장객 집계 297건의 기준 기간과 제공기관을 관리자 통계 화면에 표시하며, 같은 연도의 비교 가능한 공식 방문 근거를 민감하지 않은 규칙 기반 추천 점수로 연결합니다. 자세한 범위는 [데이터 출처](docs/DATA_SOURCES.md#2차-적재-결과)와 [추천 근거](docs/RECOMMENDATION.md#rules-200)에서 확인할 수 있습니다.
+
+기존 HTTPS 서버를 위한 [배포 안내](docs/DEPLOYMENT.md)는 운영 DB·초대 회원가입·관리자 분리, Docker/Node 실행, 카카오맵·카카오모빌리티·기상청 키 설정 절차를 설명합니다. 새 환경에서 시연을 실행하려면 위의 로컬 실행 명령을 그대로 사용합니다.

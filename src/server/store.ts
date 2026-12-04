@@ -109,19 +109,23 @@ export class Store {
         fixture: Boolean(row.fixture), created: String(row.created) }))
   }
   quality(prefs: ReturnType<typeof defaultPrefs>): Quality {
-    const groups = new Map<string, { sum: number; n: number }>()
-    for (const row of this.all("SELECT p.snapshot,r.document FROM reviews r JOIN posts p ON p.id=r.post WHERE p.hidden=0 AND r.author<>p.author")) {
+    const groups = new Map<string, Map<string, number>>()
+    const verified = prefs.catalog === 'verified'
+    for (const row of this.all("SELECT p.snapshot,r.document,r.author,r.fixture FROM reviews r JOIN posts p ON p.id=r.post WHERE p.hidden=0 AND r.author<>p.author ORDER BY r.created")) {
       const route = parse<Snapshot>(row.snapshot)
       if (route.mode !== prefs.mode || route.party !== prefs.party || (prefs.region && !route.regions.includes(prefs.region))) continue
       const rating = parse<Review>(row.document)
+      if (verified && (row.fixture || !rating.travelled)) continue
+      if (!Number.isInteger(rating.satisfaction) || rating.satisfaction < 1 || rating.satisfaction > 5) continue
       for (const id of new Set(route.days.flatMap(day => day.map(item => item.place)))) {
         if (!id) continue
-        const stats = groups.get(id) ?? { sum: 0, n: 0 }
-        groups.set(id, { sum: stats.sum + rating.satisfaction, n: stats.n + 1 })
+        const stats = groups.get(id) ?? new Map<string, number>()
+        stats.set(String(row.author), rating.satisfaction)
+        groups.set(id, stats)
       }
     }
-    return Object.fromEntries([...groups].filter(([, value]) => value.n >= 5)
-      .map(([id, { sum, n }]) => [id, { value: adjustedRating(sum, n) / 5, n }]))
+    return Object.fromEntries([...groups].filter(([, value]) => value.size >= 5)
+      .map(([id, values]) => [id, { value: adjustedRating([...values.values()].reduce((a, b) => a + b, 0), values.size) / 5, n: values.size }]))
   }
   audit(user: string, action: string, target: string) {
     this.run('INSERT INTO audit VALUES(?,?,?,?,?)', crypto.randomUUID(), user, action, target, stamp())

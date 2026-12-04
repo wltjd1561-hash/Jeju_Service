@@ -1,13 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { type Locale, type Place, type SessionUser } from '../domain/model'
+import { type Locale, type Place, type SessionUser, type RuntimeInfo } from '../domain/model'
 import { translation } from './i18n'
 import { api, readLocal, useRemote, writeLocal } from './api'
 
 type AppState = {
   locale: Locale; t: (key: string) => string; changeLocale: (locale: Locale) => void;
   user: SessionUser | null; sessionLoading: boolean; setUser: (user: SessionUser | null) => void;
-  places: Place[]; catalogError: string; reloadCatalog: () => void;
+  runtime?: RuntimeInfo; places: Place[]; catalogError: string; reloadCatalog: () => void;
   favoriteIds: string[]; favorite: (place: string) => Promise<void>; requireUser: () => boolean;
   notify: (message: string) => void;
 }
@@ -22,6 +22,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setProfile] = useState<SessionUser | null>(null)
   const [message, setMessage] = useState('')
   const session = useRemote<SessionUser | null>('/session')
+  const runtime = useRemote<RuntimeInfo>('/runtime')
   const catalog = useRemote<Place[]>('/places/catalog')
   const favorites = useRemote<string[]>(user ? '/favorites' : null)
   const location = useLocation()
@@ -71,7 +72,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }
   return <Context.Provider value={{
     locale, t, changeLocale, user, sessionLoading: session.loading, setUser,
-    places: catalog.data ?? [], catalogError: catalog.error, reloadCatalog: catalog.refresh,
+    runtime: runtime.data, places: catalog.data ?? [], catalogError: catalog.error, reloadCatalog: catalog.refresh,
     favoriteIds: user ? favorites.data ?? [] : [], favorite, requireUser, notify: setMessage,
   }}>
     {children}

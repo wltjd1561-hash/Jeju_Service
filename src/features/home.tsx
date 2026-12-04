@@ -15,10 +15,12 @@ const shortcuts = [
   { key: 'community', sub: 'serviceCommunity', icon: UsersRound, to: '/community', color: 'purple' },
 ]
 export default function Home() {
-  const { t } = useApp()
+  const { t, places, runtime } = useApp()
   const [query, setQuery] = useState('')
   const nav = useNavigate()
   const popular = useRemote<Results<Post>>('/community?sort=popular')
+  const seongsan = places.find(place => place.state === 'verified' && place.names.ko === '성산일출봉')
+  const heroPlace = runtime?.production ? seongsan ? '/places/' + seongsan.id : '/explore?catalog=verified' : '/places/seongsan'
   return <div className="shell home">
     <section className="hero">
       <img className="hero-image" src={photo('east')} srcSet={photo('east-800') + ' 800w, ' + photo('east-1200') + ' 1200w, ' + photo('east') + ' 1920w'}
@@ -33,7 +35,7 @@ export default function Home() {
           <Link className="button hero-secondary" to="/trips/new"><CalendarDays size={17}/>{t('manual')}</Link>
         </div>
       </div>
-      <Link className="hero-location" to="/places/seongsan"><MapPin size={15}/>{t('heroPhoto')}<MoveUpRight size={14}/></Link>
+      <Link className="hero-location" to={heroPlace}><MapPin size={15}/>{t('heroPhoto')}<MoveUpRight size={14}/></Link>
     </section>
 
     <div className="hero-search">
@@ -48,6 +50,11 @@ export default function Home() {
       </Link>)}
     </section>
 
+    <div className="verified-entry">
+      <div><strong>{t('verifiedCatalogTitle')}</strong><p>{t('verifiedCatalogHelp')}</p></div>
+      <div className="actions"><Link className="button secondary small" to="/explore?catalog=verified">{t('verifiedBrowse')}<Arrow/></Link>
+        <Link className="button primary small" to="/plan?catalog=verified">{t('verifiedPlan')}</Link></div>
+    </div>
     <section className="home-section">
       <SectionHead title={t('regionTitle')} action={<Link className="text-link" to="/explore">{t('allPlaces')}<Arrow/></Link>}>{t('regionIntro')}</SectionHead>
       <div className="region-grid">{regions.map(region => <Link key={region} className={'region-card ' + region} to={'/explore?region=' + region}>
@@ -58,14 +65,14 @@ export default function Home() {
 
     <section className="home-section">
       <SectionHead title={t('sharedTitle')} action={<Link className="text-link" to="/community">{t('viewAll')}<Arrow/></Link>}>{t('sharedIntro')}</SectionHead>
-      <RemoteBlock remote={popular}>{data => <div className="grid three">{data.items.slice(0, 3).map(post => <PostCard key={post.id} post={post} refresh={popular.refresh}/>)}</div>}</RemoteBlock>
+      <RemoteBlock remote={popular}>{data => data.items.length ? <div className="grid three">{data.items.slice(0, 3).map(post => <PostCard key={post.id} post={post} refresh={popular.refresh}/>)}</div> : <p className="muted">{t('noResults')}</p>}</RemoteBlock>
     </section>
 
     <section className="home-data">
-      {[['weather', 'https://www.weather.go.kr/w/index.do', CloudSun], ['tourism', 'https://data.ijto.or.kr/bigdata/sub01.do', Binoculars]].map(([key, url, Glyph]) => {
+      {[['weather', 'https://www.weather.go.kr/w/index.do', CloudSun], ['tourism', 'https://www.data.go.kr/data/15084198/fileData.do', Binoculars]].map(([key, url, Glyph]) => {
         const Icon = Glyph as typeof CloudSun
         return <article className="data-card" key={String(key)}><span className="shortcut-icon green"><Icon size={23}/></span>
-          <div><h3>{t(String(key))}</h3><Badge>{t('unconnected')}</Badge></div><a className="text-link" href={String(url)} target="_blank" rel="noreferrer">{t('official')}<MoveUpRight size={16}/></a></article>
+          <div><h3>{t(String(key))}</h3><Badge>{t(key === 'tourism' ? 'verifiedOfficial' : 'unconnected')}</Badge></div><a className="text-link" href={String(url)} target="_blank" rel="noreferrer">{t('official')}<MoveUpRight size={16}/></a></article>
       })}
     </section>
   </div>

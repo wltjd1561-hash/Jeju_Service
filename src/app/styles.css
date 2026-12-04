@@ -504,3 +504,14 @@ dialog .map-plane { height: 216px; }
 .change-summary > ul { margin: 6px 0 0; padding-left: 18px; max-height: 165px; overflow-y: auto; font-size: 13px; }
 .provider-status { margin-bottom: 13px; }
 .provider-status > p { margin-bottom: 11px; }
+
+.verified-entry {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px 20px; margin: 24px 0 0; padding: 16px 19px;
+  border: 1px solid var(--line); border-radius: 15px; background: #edf5f0;
+}
+.verified-entry p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.place-hours { padding: 10px 0; }
+.kakao-map .stop-number { color: #fff; background: #1b6354; border: 2px solid white; }
+.official-panels { margin-block: 14px; }
+.official-status .badge { margin: 2px 3px 2px 0; }

@@ -8,7 +8,7 @@ export const themes = ['nature', 'beach', 'culture', 'food', 'cafe', 'indoor', '
 export const modes = ['car', 'transit', 'walk'] as const
 export const parties = ['couple', 'family', 'friends', 'solo'] as const
 export const costTypes = ['admission', 'food', 'transport', 'other'] as const
-export const version = '1.0.0'
+export const version = '2.0.0'
 export const demoUpdated = '2026-12-04'
 export const localDate = (now = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(now)
 export const addDays = (date: string, days: number) => new Date(Date.parse(date) + days * 86400000).toISOString().slice(0, 10)
@@ -23,11 +23,15 @@ export const placeSchema = z.object({
   id: idSchema, names: translated, region: z.enum(regions), tags: z.array(z.enum(themes)).min(1).max(7),
   category: z.enum(['landmark', 'beach', 'museum', 'market', 'cafe', 'restaurant', 'experience']),
   lat: z.number().min(33).max(34), lng: z.number().min(125).max(128),
-  setting: z.enum(['indoor', 'outdoor', 'mixed']), minutes: z.number().int().min(15).max(240),
+  setting: z.enum(['indoor', 'outdoor', 'mixed', 'unknown']), minutes: z.number().int().min(15).max(240),
   price: z.number().int().min(0).max(1000000).nullable(), hours: z.tuple([time, time]).nullable(),
   island: z.boolean(), hidden: z.boolean(), parking: z.boolean().nullable().default(null),
   charging: z.boolean().nullable().default(null), accessible: z.boolean().nullable().default(null),
   source: z.url({ protocol: /^https$/ }), state: z.enum(['demo', 'verified']), updated: z.iso.date(),
+  rights: z.string().max(200).optional(),
+  infoDeskAccessible: z.boolean().optional(),
+  hoursWeek: z.partialRecord(z.enum(['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']), z.array(z.tuple([time, time]).refine(([open, close]) => open < close)).max(6)).optional(),
+  hoursSource: z.url({ protocol: /^https$/ }).optional(),
   sourceId: z.string().max(100).optional(), address: z.string().max(240).nullable().default(null),
   description: translated.optional(), season: z.enum(['spring', 'summer', 'autumn', 'winter']).nullable().default(null),
   seasonSource: z.url({ protocol: /^https$/ }).optional(),
@@ -36,6 +40,7 @@ export const placeSchema = z.object({
 export type Place = z.infer<typeof placeSchema>
 const date = z.iso.date().refine(value => value >= '2000-01-01' && value <= '2100-12-31')
 export const preferencesSchema = z.object({
+  catalog: z.enum(['demo', 'verified']).optional(),
   start: date, end: date, party: z.enum(parties), size: z.number().int().min(1).max(12),
   age: z.enum(['', '20s', '30s', '40s', '50s+']), interests: z.array(z.enum(themes)).max(5),
   region: z.enum(['', ...regions]), pace: z.enum(['relaxed', 'balanced', 'active']),
@@ -58,6 +63,10 @@ export const itemSchema = z.object({
   id: idSchema, place: nullableId, kind: z.enum(['place', 'meal', 'rest']),
   time, duration: z.number().int().min(5).max(480), locked: z.boolean(),
   visit: z.enum(['pending', 'done', 'skipped']), actual: z.number().int().min(1).max(1440).nullable(),
+  evidence: z.object({ score: z.number().min(0).max(1), version: z.string().max(30),
+    official: z.object({ year: z.number().int(), visits: z.number().int().positive(), source: z.url({ protocol: /^https$/ }), observed: z.iso.date() }).optional(),
+    reviews: z.number().int().min(5).optional(),
+  }).optional(),
   note: z.string().max(500), reasons: z.array(z.string().max(80)).max(10),
 }).refine(item => (item.kind === 'place') === Boolean(item.place))
 export type Item = z.infer<typeof itemSchema>
@@ -74,6 +83,7 @@ export const tripSchema = z.object({
 export type Trip = z.infer<typeof tripSchema>
 export type PublicItem = Pick<Item, 'place' | 'kind' | 'time' | 'duration'>
 export type Snapshot = {
+  catalog?: 'demo' | 'verified'
   title: string
   days: PublicItem[][]
   mode: Preferences['mode']
@@ -101,15 +111,28 @@ export type PostDetail = Post & { reviews: Review[]; comments: Comment[]; report
 export const triggers = ['rain', 'crowd', 'delay', 'closure', 'fatigue'] as const
 export const replanSchema = z.object({
   trigger: z.enum(triggers), day: z.number().int().min(0).max(13), place: nullableId,
+  weatherMode: z.enum(['simulation', 'official']).optional(),
   delay: z.number().int().min(5).max(180), now: time.nullable(), preferences: preferencesSchema.optional(),
 })
 export type ReplanInput = z.infer<typeof replanSchema>
 export type Warning = { key: string; place?: string }
-export type Replan = { id: string; trip: Trip; warnings: Warning[]; base: number; trigger: string }
+export type WeatherEvidence = { from: string; validAt: string; checkedAt: string; precipitation: string | null; wind: number | null }
+export type Replan = { id: string; trip: Trip; warnings: Warning[]; base: number; trigger: string; weather?: WeatherEvidence }
 export const statSchema = z.object({
   id: idSchema, source: z.url({ protocol: /^https$/ }), agency: z.string().min(1).max(100),
   metric: z.string().min(1).max(100), unit: z.string().min(1).max(50), definition: z.string().min(1).max(300),
   start: date, end: date, region: z.enum(regions), value: z.number().nonnegative().nullable(),
   license: z.string().min(1).max(200), observed: date,
-}).refine(stat => stat.end >= stat.start)
+  placeId: idSchema.optional(), audience: z.enum(['domestic', 'international']).optional(), series: idSchema.optional(),
+}).refine(stat => stat.end >= stat.start && stat.observed >= stat.end)
 export type TourismStat = z.infer<typeof statSchema>
+
+export type RoadLeg = {
+  from: string; to: string; km: number | null; minutes: number | null
+  state: 'live' | 'cached' | 'estimated' | 'unknown'; source: string; at: string | null
+  points?: [number, number][]
+}
+export type RuntimeInfo = {
+  production: boolean; inviteSignup: boolean; mapKey: string | null
+  directions: boolean; forecasts: boolean
+}

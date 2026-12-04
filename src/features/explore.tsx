@@ -5,7 +5,7 @@ import { api, useRemote, type Results } from '../app/api'
 import { useApp } from '../app/state'
 import { regions, themes, type Place, type Trip } from '../domain/model'
 import { Alert, Badge, Empty, Favorite, Field, LocalDate, Modal, Money, PageHead, Pagination, PlaceCard, PlaceImage, RemoteBlock, SearchBox, Select, placeName } from '../ui/common'
-import { RouteDiagram } from '../ui/RouteDiagram'
+import { TravelMap } from '../ui/TravelMap'
 import { addToDraft } from './trip-draft'
 
 export default function Explore() {
@@ -17,7 +17,7 @@ export default function Explore() {
   const [filters, setFilters] = useState(false)
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null)
   const [area, setArea] = useState<number[] | null>(null)
-  const { t, locale } = useApp()
+  const { t, locale, runtime } = useApp()
   const view = params.get('view') === 'map' ? 'map' : 'list'
   const currentQuery = params.get('q') ?? ''
   const changed = (key: string, value: string) => {
@@ -49,11 +49,14 @@ export default function Explore() {
   if (area) apiParams.set('area', area.join(','))
   const data = useRemote<Results<Place>>('/places?' + apiParams.toString())
   const chosen = data.data?.items.find(place => place.id === selected)
+  const osm = data.data?.items.some(place => place.rights === 'ODbL 1.0')
   return <div className="shell page">
     <PageHead eyebrow="JEJU:ON" title={t('explore')}>{t('homeSearch')}</PageHead>
     <div className="card filter-box">
       <SearchBox label={t('search')} placeholder={t('homeSearch')} value={query} change={setQuery} onComposition={setComposing}/>
       <div className="filter-row">
+        <Select label={t('catalogMode')} value={runtime?.production ? 'verified' : params.get('catalog') ?? 'demo'}
+          options={runtime?.production ? ['verified'] : ['demo', 'verified']} onChange={value => changed('catalog', value)}/>
         {[['region', regions], ['theme', themes], ['setting', ['indoor', 'outdoor', 'mixed']], ['season', ['spring', 'summer', 'autumn', 'winter']]].map(([label, values]) => {
           const key = label === 'theme' ? 'tag' : String(label)
           return <Select key={key} label={t(String(label))} value={params.get(key) ?? ''} options={values as readonly string[]} empty={t('all')} onChange={value => changed(key, value)}/>
@@ -81,7 +84,7 @@ export default function Explore() {
     </div></div>
     <RemoteBlock remote={data}>{result => <>
       {view === 'map' ? <div className="map-layout">
-        <RouteDiagram points={result.items.map(place => ({ id: place.id, place }))} selected={selected} pick={setSelected}
+        <TravelMap points={result.items.map(place => ({ id: place.id, place }))} selected={selected} pick={setSelected}
           onArea={bounds => { setArea(bounds); changed('page', '') }}/>
         <div className="map-places card">{chosen && <PlaceCard place={chosen} active/>}
           {result.items.map(place => <div className="map-list-row" key={place.id}><button aria-pressed={selected === place.id} className="text-button" onClick={() => setSelected(place.id)}><MapPin size={15}/>{placeName(place, locale)}</button>
@@ -89,6 +92,7 @@ export default function Explore() {
         </div>
       </div> : <div className="grid three">{result.items.map(place => <PlaceCard key={place.id} place={place}/>)}</div>}
       {result.total === 0 && <Empty>{params.get('season') ? t('noVerifiedSeason') : t('noResults')}</Empty>}
+      {osm && <p className="muted">© <a className="text-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · ODbL 1.0</p>}
       <Pagination data={result} page={Number(params.get('page') ?? 1)} setPage={page => changed('page', String(page))}/>
     </>}</RemoteBlock>
   </div>
@@ -125,8 +129,16 @@ export function PlaceDetail() {
           </dl>
           {place.season && place.seasonSource && <p className="actions"><Badge tone="green">{t('seasonVerified')}</Badge>
             <a className="text-link" href={place.seasonSource} target="_blank" rel="noreferrer">{t(place.season)}<ExternalLink size={14}/></a></p>}
-          <p className="muted">{t('placeNotice')}</p>{place.island && <Alert>{t('islandConflict')}</Alert>}
-          <a className="text-link" href={place.source} target="_blank" rel="noreferrer">{t('officialPlace')}<ExternalLink size={16}/></a>
+          {place.hoursWeek && Object.keys(place.hoursWeek).length > 0 && <details className="place-hours">
+            <summary>{t('weeklyHours')}</summary>
+            <dl className="facts small-facts">{Object.entries(place.hoursWeek).map(([day, windows]) => <div key={day}><dt>{t(day)}</dt>
+              <dd>{windows.length ? windows.map(window => window.join('–')).join(' / ') : t('closed')}</dd></div>)}</dl>
+            {place.hoursSource && <a className="text-link" href={place.hoursSource} target="_blank" rel="noreferrer">{t('hoursSource')}</a>}
+          </details>}
+          {place.infoDeskAccessible && <p className="muted">{t('infoDeskAccessible')}</p>}
+          <p className="muted">{t(place.state === 'demo' ? 'placeNotice' : 'verifiedPlaceNotice')}</p>
+          {place.rights && <p className="muted">{t('dataRights')} · {place.rights}{place.rights === 'ODbL 1.0' && <> · <a className="text-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></>}</p>}{place.island && <Alert>{t('islandConflict')}</Alert>}
+          <a className="text-link" href={place.source} target="_blank" rel="noreferrer">{t(place.state === 'demo' ? 'officialPlace' : 'recordSource')}<ExternalLink size={16}/></a>
         </div>
       </div>
       {add && <Modal title={t('addToTrip')} onClose={() => setAdd(false)}>

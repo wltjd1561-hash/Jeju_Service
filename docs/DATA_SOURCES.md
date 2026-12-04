@@ -33,3 +33,11 @@
 | [Jeongbang](https://commons.wikimedia.org/wiki/File:Jeongbang.jpg) | Lcarrion88 · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | [Jeju Hallasan](https://commons.wikimedia.org/wiki/File:Jeju_Hallasan.jpg) | Olga Lipunova · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | [Eorimok Trail at dusk](https://commons.wikimedia.org/wiki/File:Wooden_staircase_steps_in_the_forest_of_Hallasan_Park_Eorimok_Trail_at_dusk_on_Jeju_Island_in_South_Korea.jpg) | Basile Morin · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
+## 2차 적재 결과
+
+[검증 카탈로그·라이선스·원본 해시](../data/official/README.md)를 확인할 수 있다. 공공데이터포털 자료의 58개 장소와 출처 ID가 있는 OSM 254개 장소를 받았다. 좌표, 공개 주소와 요일별 시간이 있는 경우만 해당 값이 노출된다. 기존 라이선스가 확인된 현장 사진은 해당 장소명이 일치하는 경우에만 재사용했다. 그 외에는 지역별 카드 이미지 및 장소용 플레이스홀더를 사용한다.
+
+- 공식 과거 자료는 [제주특별자치도 주요 관광지점 입장객](https://www.data.go.kr/data/15084198/fileData.do)의 297개 연도·관광지점·방문객 구분 집계다. 2019년 국내 방문객 입장 규모의 로그 정규화는 동일 기간과 출처의 대상 지점에서만 점수 7점 근거로 사용한다. 입도·체류인구·이동통신·소비와 혼합하지 않는다.
+- [제주관광공사 월별 입도 확정치](https://data.ijto.or.kr/prog/rpstr/bigdata/sub04_01/view.do?regSn=476)의 공개 메타데이터에서 월별 XLSX·공공누리 제1유형을 확인했다. 이 실행 환경에서는 공식 원본 호스트 요청이 403이어서 정규화하지 않았다. [관광 데이터랩](https://datalab.visitkorea.or.kr/)에서 이동통신 방문·카드 지출·검색량의 범주와 정의를 확인했으며 재배포 가능한 원본을 확보하지 못했다.
+- [월별 내국인 CSV](https://www.data.go.kr/data/3083546/fileData.do)는 공개 원본을 확보했다. 행의 월 표시와 동일한 자료 기준일의 관계가 문서로 확인되지 않아 2차 집계에서 제외했다. [지구·업종별 카드 집계](https://www.data.go.kr/data/15094890/openapi.do)와 [관광지별 내국인 유입자수](https://www.data.go.kr/data/15074264/openapi.do)는 API 활용 승인 후 시험 대상이다.

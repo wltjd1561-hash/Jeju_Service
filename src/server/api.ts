@@ -1,8 +1,12 @@
+import { timingSafeEqual } from 'node:crypto'
+import type { AppConfig } from './config'
+import { kmaForecast, weatherRisk } from './forecast'
+import { verifiedSignals } from './public-data'
 import express, { type Request, type Response, type NextFunction } from 'express'
 import { z } from 'zod'
 import { defaultPrefs, idSchema, locales, modes, parties, placeSchema, preferencesSchema, ratingSchema, regions, replanSchema, themes, tripSchema,
-  type Place, type Replan, type SessionUser, type Snapshot, type Trip } from '../domain/model'
-import { adjustedRating, byPlace, constraints, copySnapshot, generate, haversine, replan, snapshot, totals } from '../domain/planning'
+  type Place, type Replan, type RoadLeg, type SessionUser, type Snapshot, type Trip } from '../domain/model'
+import { adjustedRating, byPlace, constraints, copySnapshot, generate, haversine, replan, score, algorithm, snapshot, totals } from '../domain/planning'
 import { analytics, filters } from './analytics'
 import { cachedProvider, connections, demoDirections, kakaoDirections, kmaObservations, routeSource, unavailable, weatherSource } from './providers'
 import { digest, json, matches, parse, password, stamp, Store, token } from './store'
@@ -36,28 +40,33 @@ const perPage = 12
 function routeHandler(handler: (req: Request, res: Response) => unknown) {
   return async (req: Request, res: Response) => {
     const result = await handler(req, res)
-    if (!res.headersSent) res.json({ data: result, mode: 'demo' })
+    if (!res.headersSent) res.json({ data: result, mode: res.locals.runtimeMode ?? 'demo' })
   }
 }
 
-export function buildApi(store: Store, origin = process.env.APP_ORIGIN) {
+export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: AppConfig = { production: false, trustProxy: 0 }) {
   const api = express.Router()
   const weatherKey = process.env.KMA_SERVICE_KEY
   const directionsKey = process.env.KAKAO_MOBILITY_REST_API_KEY
   const weather = weatherKey ? cachedProvider(kmaObservations(weatherKey), 15 * 60 * 1000) : null
   const directions = directionsKey ? kakaoDirections(directionsKey) : null
+  const forecasts = weatherKey ? kmaForecast(weatherKey) : null
+  const availablePlaces = (visible = true) => store.places(visible).filter(place => !config.production || place.state === 'verified')
+  const prefsFor = (prefs: ReturnType<typeof defaultPrefs>) => ({ ...prefs, age: '' as const,
+    catalog: config.production ? 'verified' as const : prefs.catalog ?? 'demo' as const })
+  const summary = (origin: ReturnType<typeof prefsFor>) => availablePlaces().filter(place => place.state === origin.catalog)
   const limits = new Map<string, { until: number; n: number }>()
-  function limit(key: string, max: number, window = 60000) {
+  function limit(key: string, max: number, window = 60000, increments = 1) {
     const now = Date.now()
     if (limits.size > 9000) for (const [key, state] of limits) if (state.until < now) limits.delete(key)
     if (limits.size > 12000 && !limits.has(key)) fail(429, 'rateLimit')
     const state = limits.get(key)
     const entry = state && state.until > now ? state : { until: now + window, n: 0 }
-    entry.n++
+    entry.n += increments
     limits.set(key, entry)
     if (entry.n > max) fail(429, 'rateLimit')
   }
-  const post = (id: string) => store.one('SELECT p.*,u.nickname FROM posts p JOIN users u ON u.id=p.author WHERE p.id=? AND p.hidden=0', id) ?? notFound()
+  const post = (id: string) => store.one('SELECT p.*,u.nickname FROM posts p JOIN users u ON u.id=p.author WHERE p.id=? AND p.hidden=0 AND (?=0 OR (p.fixture=0 AND u.fixture=0))', id, Number(config.production)) ?? notFound()
   const owned = (id: string, user: SessionUser) => store.trip(id, user.id) ?? notFound()
   const antiPrivate = (value: string) => {
     if (/(?:\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b|(?:010|011|016)[ -]?\d{3,4}[ -]?\d{4}|\b\d{6}-[1-4]\d{6}\b)/i.test(value)) fail(400, 'privateText')
@@ -75,7 +84,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN) {
     })), ...totals(trip, byPlace(places)),
   })
   function verifyLocations(trip: Trip) {
-    const ids = new Set(store.places(false).filter(place => place.state === 'demo').map(place => place.id))
+    const ids = new Set(availablePlaces(false).map(place => place.id))
     const items = trip.days.flatMap(day => day.items.flatMap(item => item.place ? [item.place] : []))
     const p = trip.prefs
     if ([...items, p.from, p.to, p.stay, ...p.required, ...p.visited, ...p.exclude].some(id => id && !ids.has(id))) fail(400, 'invalid')
@@ -89,6 +98,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN) {
   }
   function signIn(res: Response, row: Parameters<Store['me']>[0], req: Request) {
     const secret = token()
+    if (res.locals.sessionHash) store.run('DELETE FROM sessions WHERE hash=?', res.locals.sessionHash)
     store.run('DELETE FROM sessions WHERE expires<?', Date.now())
     store.run('INSERT INTO sessions VALUES(?,?,?)', digest(secret), row.id, Date.now() + oneDay * 3)
     res.cookie('jeju', secret, { httpOnly: true, secure: req.secure || Boolean(origin?.startsWith('https:')), sameSite: 'lax',
@@ -99,8 +109,9 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN) {
   api.use((req, res, next) => {
     res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, nofollow',
       'Referrer-Policy': 'no-referrer', 'Cross-Origin-Resource-Policy': origin ? 'same-site' : 'same-origin' })
+    res.locals.runtimeMode = config.production ? 'production' : 'demo'
     const caller = req.get('origin')
-    const same = caller && (caller === origin || (req.get('sec-fetch-site') === 'same-origin'
+    const same = caller && (caller === origin || (!config.production && req.get('sec-fetch-site') === 'same-origin'
       && (() => { try { return new URL(caller).host === req.get('host') || new URL(caller).host === req.get('x-forwarded-host') } catch { return false } })()))
     if (caller && caller === origin) res.set({
       'Access-Control-Allow-Origin': caller, 'Access-Control-Allow-Credentials': 'true',
@@ -117,26 +128,32 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN) {
       res.locals.sessionHash = digest(cookie)
       const user = store.one('SELECT u.* FROM users u JOIN sessions s ON u.id=s.user_id WHERE s.hash=? AND s.expires>?',
         res.locals.sessionHash, Date.now())
-      if (user) res.locals.user = store.me(user)
+      if (user && (!config.production || !user.fixture)) res.locals.user = store.me(user)
     }
     limit('global:' + (req.ip ?? 'local'), 600)
     next()
   })
   api.use(express.json({ limit: '192kb' }))
   api.get('/health', routeHandler(() => ({ ready: true, connections })))
+  api.get('/runtime', routeHandler(() => ({ production: config.production, inviteSignup: !config.production || Boolean(config.invitation),
+    mapKey: config.mapKey ?? null, directions: Boolean(directions), forecasts: Boolean(forecasts) })))
   api.get('/session', routeHandler((_req, res) => res.locals.user ?? null))
   api.post('/auth/login', routeHandler((req, res) => {
     const data = credentials.parse(req.body)
     limit('login:' + (req.ip ?? 'local'), 12)
     const user = store.one('SELECT * FROM users WHERE email=?', data.email)
     const ok = matches(data.password, String(user?.password ?? fallbackPassword))
-    if (!ok || !user) return fail(401, 'loginError')
+    if (!ok || !user || (config.production && user.fixture)) return fail(401, 'loginError')
     return signIn(res, user, req)
   }))
   api.post('/auth/signup', routeHandler((req, res) => {
     limit('signup:' + (req.ip ?? 'local'), 10)
-    const data = credentials.extend({ nickname, locale: z.enum(locales) }).parse(req.body)
-    if (!data.email.endsWith('.test')) fail(400, 'demoEmail')
+    const data = credentials.extend({ nickname, locale: z.enum(locales), invitation: z.string().max(200).optional() }).parse(req.body)
+    if (config.production) {
+      if (!config.invitation || !timingSafeEqual(Buffer.from(digest(config.invitation)), Buffer.from(digest(data.invitation ?? ''))))
+        return fail(403, 'inviteRequired')
+      if (data.email.endsWith('.test') || data.password.length < 12) return fail(400, 'invalid')
+    } else if (!data.email.endsWith('.test')) fail(400, 'demoEmail')
     antiPrivate(data.nickname)
     const id = crypto.randomUUID()
     const result = store.run("INSERT OR IGNORE INTO users VALUES(?,?,?,?,'member',?,0)", id, data.email, password(data.password), data.nickname, data.locale)
@@ -175,9 +192,11 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN) {
     const position = req.query.lat === undefined ? null : z.object({ lat: z.coerce.number().min(-90).max(90), lng: z.coerce.number().min(-180).max(180) }).parse(req.query)
     const area = req.query.area === undefined ? null : z.tuple([z.number(), z.number(), z.number(), z.number()])
       .parse(String(req.query.area).split(',').map(Number))
-    const where = "WHERE json_extract(document,'$.hidden')=0 AND json_extract(document,'$.state')='demo'"
+    const catalog = z.enum(['demo', 'verified']).parse(req.query.catalog ?? (config.production ? 'verified' : 'demo'))
+    const where = "WHERE json_extract(document,'$.hidden')=0 AND json_extract(document,'$.state')=?"
+    const state = config.production ? 'verified' : catalog
     const all = store.all('SELECT document FROM places ' + where + ' AND (?=\'\' OR region=?) AND instr(search,?)>0',
-      region, region, search).map(row => parse<Place>(row.document))
+      state, region, region, search).map(row => parse<Place>(row.document))
     const found = all.filter(place => (!tag || place.tags.includes(tag)) && (!setting || setting === place.setting)
       && (!season || place.season === season)
       && (!area || (place.lng >= area[0] && place.lat >= area[1] && place.lng <= area[2] && place.lat <= area[3]))
@@ -189,8 +208,8 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN) {
     const page = pagination(req)
     return { items: found.slice((page - 1) * perPage, page * perPage), total: found.length, perPage }
   }))
-  api.get('/places/catalog', routeHandler(() => store.places().filter(place => place.state === 'demo')))
-  api.get('/places/:id', routeHandler(req => store.places().find(place => place.id === pathId(req)) ?? notFound()))
+  api.get('/places/catalog', routeHandler(() => availablePlaces()))
+  api.get('/places/:id', routeHandler(req => availablePlaces().find(place => place.id === pathId(req)) ?? notFound()))
   api.get('/weather', routeHandler(() => unavailable(weatherSource)))
   api.post('/routes/estimate', routeHandler(req => {
     const data = z.object({ from: idSchema, to: idSchema, mode: z.enum(modes) }).parse(req.body)
@@ -199,13 +218,39 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN) {
     const to = map.get(data.to) ?? notFound()
     return demoDirections({ from, to, mode: data.mode })
   }))
+  api.post('/routes/day', routeHandler(async (req, res) => {
+    const user = authenticated(res)
+    limit('road:' + user.id, 8)
+    const body = z.object({ stops: z.array(idSchema).min(2).max(12) }).parse(req.body)
+    const placeMap = byPlace(availablePlaces())
+    const stops = body.stops.map(id => placeMap.get(id) ?? notFound())
+    if (!directions || stops.some(place => place.state !== 'verified')) return []
+    const pairs = stops.slice(1).map((to, index) => ({ from: stops[index], to }))
+    const unique = [...new Map(pairs.map(pair => [pair.from.id + ':' + pair.to.id, pair])).values()]
+    limit('road-provider', 24, 60000, unique.length)
+    const segments: RoadLeg[] = []
+    for (let index = 0; index < unique.length; index += 4) {
+      const block = await Promise.all(unique.slice(index, index + 4).map(async pair => {
+        const result = pair.from.id === pair.to.id || pair.from.island || pair.to.island
+          ? unavailable<{ km: number; minutes: number; points?: [number, number][] }>(routeSource)
+          : await directions({ ...pair, mode: 'car' })
+        return { from: pair.from.id, to: pair.to.id, km: result.data?.km ?? null, minutes: result.data?.minutes ?? null,
+          points: result.data?.points, state: result.state, source: result.source, at: result.at }
+      }))
+      segments.push(...block)
+    }
+    return segments
+  }))
   api.post('/plans/generate', routeHandler(req => {
     limit('plan:' + (req.ip ?? 'local'), 45)
     const input = z.object({ prefs: preferencesSchema, title: z.string().trim().min(1).max(100), key: idSchema }).parse(req.body)
-    const places = store.places().filter(place => place.state === 'demo')
-    const output = generate(input.prefs, places, store.quality(input.prefs), input.title)
+    const prefs = prefsFor(input.prefs)
+    const places = summary(prefs)
+    const ids = new Set(places.map(place => place.id))
+    if ([prefs.from, prefs.to, prefs.stay, ...prefs.required].some(id => id && !ids.has(id))) fail(400, 'catalogMismatch')
+    const output = generate(prefs, places, store.quality(prefs), input.title, verifiedSignals(store, places))
     output.trip.run = input.key
-    if (input.prefs.consent) store.event('generation:' + input.key, 'generate', input.key, safeData(output.trip, places))
+    if (prefs.consent) store.event('generation:' + input.key, 'generate', input.key, safeData(output.trip, places))
     return { ...output, warnings: [...output.warnings, ...constraints(output.trip, byPlace(places))] }
   }))
 
@@ -220,7 +265,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN) {
       const previous = store.trip(trip.id, owner.id)
       if (previous) return previous
       if (store.one('SELECT 1 FROM trips WHERE id=?', trip.id)) return fail(409, 'conflict')
-      const saved = store.putTrip({ ...trip, sourcePost: null }, owner.id)
+      const saved = store.putTrip({ ...trip, prefs: { ...trip.prefs, age: '' }, sourcePost: null }, owner.id)
       recordTrip(saved)
       return saved
     })
@@ -232,7 +277,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN) {
     return store.tx(() => {
       const old = owned(pathId(req), user)
       if (trip.id !== old.id || old.revision !== trip.revision) return fail(409, 'conflict')
-      return store.putTrip({ ...trip, origin: old.origin, sourcePost: old.sourcePost, run: old.run }, user.id, old)
+      return store.putTrip({ ...trip, prefs: { ...trip.prefs, age: '' }, origin: old.origin, sourcePost: old.sourcePost, run: old.run }, user.id, old)
     })
   }))
   api.delete('/trips/:id', routeHandler((req, res) => {
@@ -261,7 +306,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN) {
       return store.putTrip(parse<Trip>(row.document), user.id, trip)
     })
   }))
-  api.post('/trips/:id/replan', routeHandler((req, res) => {
+  api.post('/trips/:id/replan', routeHandler(async (req, res) => {
     const user = authenticated(res)
     limit('replan:' + user.id, 40)
     const trip = owned(pathId(req), user)
@@ -270,9 +315,28 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN) {
     if ((input.trigger === 'closure' || input.trigger === 'crowd') && !trip.days[input.day].items.some(item => item.place && item.place === input.place)) {
       return fail(400, 'invalid')
     }
-    const places = store.places().filter(place => place.state === 'demo')
-    const proposed: Replan = { id: crypto.randomUUID(), ...replan(trip, input, places, store.quality(input.preferences ?? trip.prefs)),
-      base: trip.revision, trigger: input.trigger }
+    const prefs = prefsFor(input.preferences ?? trip.prefs)
+    if (input.preferences) input.preferences = prefs
+    const places = availablePlaces()
+    let weather
+    let weatherPlace
+    if (input.weatherMode === 'official') {
+      if (input.trigger !== 'rain' || prefs.catalog !== 'verified' || input.preferences) return fail(400, 'weatherVerifiedOnly')
+      if (!forecasts) return fail(503, 'weatherUnavailable')
+      const day = trip.days[input.day]
+      const location = day.items.find(item => item.visit === 'pending' && !item.locked && item.place
+        && places.some(place => place.id === item.place && place.state === 'verified' && place.setting === 'outdoor'))
+      const place = places.find(place => place.id === location?.place)
+      if (!place || !location) return fail(422, 'weatherPlaceMissing')
+      limit('weather-provider', 30)
+      weather = await forecasts(place, day.date, location.time)
+      if (!weather) return fail(503, 'weatherUnavailable')
+      if (!weatherRisk(weather)) return fail(422, 'weatherNoRisk')
+      weatherPlace = place.id
+    }
+    const proposed: Replan = { id: crypto.randomUUID(),
+      ...replan(trip, input, places, store.quality(prefs), verifiedSignals(store, places), weatherPlace),
+      base: trip.revision, trigger: input.trigger, weather: weather ?? undefined }
     store.tx(() => {
       store.run('DELETE FROM proposals WHERE created<?', new Date(Date.now() - oneDay).toISOString())
       store.run('INSERT INTO proposals VALUES(?,?,?,?,?,?)', proposed.id, user.id, trip.id, trip.revision, json(proposed), stamp())
@@ -497,6 +561,20 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN) {
     return directions({ from: catalog.get(input.from) ?? notFound(), to: catalog.get(input.to) ?? notFound(), mode: 'car' })
   }))
 
+  api.get('/admin/recommendation', routeHandler((req, res) => {
+    administrator(res)
+    const places = availablePlaces()
+    const id = idSchema.parse(req.query.place)
+    const place = places.find(item => item.id === id) ?? notFound()
+    const input = z.object({ mode: z.enum(modes), party: z.enum(parties) }).parse(req.query)
+    const prefs = prefsFor({ ...defaultPrefs(), ...input, region: place.region, catalog: place.state })
+    const quality = store.quality(prefs)
+    const official = verifiedSignals(store, places)
+    const scored = score(place, prefs, undefined, quality, official)
+    const prior = score(place, prefs, undefined, {}, official)
+    const withoutOfficial = score(place, prefs, undefined, quality)
+    return { algorithm, ...scored, reviewChange: scored.score - prior.score, officialChange: scored.score - withoutOfficial.score }
+  }))
   api.get('/admin/analytics', routeHandler((req, res) => {
     administrator(res)
     return analytics(store, filters.parse(req.query))
@@ -519,12 +597,13 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN) {
   }))
   api.get('/admin/places', routeHandler((_req, res) => {
     administrator(res)
-    return store.places(false)
+    return availablePlaces(false)
   }))
   api.put('/admin/places/:id', routeHandler((req, res) => {
     const user = administrator(res)
     const place = placeSchema.parse(req.body)
-    if (pathId(req) !== place.id || place.state !== 'demo') fail(400, 'invalid')
+    if (pathId(req) !== place.id || (config.production ? place.state !== 'verified' || !place.rights : place.state !== 'demo'))
+      fail(400, 'invalid')
     return store.tx(() => {
       store.upsertPlace(place)
       store.audit(user.id, place.hidden ? 'hidePlace' : 'editPlace', place.id)

@@ -8,14 +8,17 @@ export default defineConfig(({ mode }) => ({
     {
       name: 'jeju-on-api',
       async configureServer(server) {
-        const [{ default: express }, { buildApi }, { Store }] = await Promise.all([
-          import('express'), import('./src/server/api'), import('./src/server/store'),
+        const [{ default: express }, { buildApi }, { Store }, { loadVerifiedData }, { configuration }] = await Promise.all([
+          import('express'), import('./src/server/api'), import('./src/server/store'), import('./src/server/public-data'), import('./src/server/config'),
         ])
-        const store = new Store()
+        const config = configuration()
+        if (config.production) throw Error('Use npm start in production.')
+        const store = new Store(config.database)
         store.seed()
+        loadVerifiedData(store)
         const app = express()
         app.disable('x-powered-by')
-        app.use('/api', buildApi(store))
+        app.use('/api', buildApi(store, config.origin, config))
         server.middlewares.use(app)
         server.httpServer?.once('close', () => store.db.close())
       },

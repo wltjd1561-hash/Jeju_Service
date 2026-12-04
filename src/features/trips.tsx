@@ -7,7 +7,7 @@ import { addDays, asMinutes, defaultPrefs, minutes, modes, replanSchema, trigger
   type Day, type Item, type Place, type Preferences, type Replan, type ReplanInput, type Snapshot, type Trip, type Warning } from '../domain/model'
 import { blank, byPlace, constraints, cost, itemAt, totals } from '../domain/planning'
 import { Alert, Arrow, Badge, Check, Confirm, Empty, Field, Load, LocalDate, Modal, Money, PageHead, PlaceCard, RemoteBlock, SearchBox, Select, Warnings, placeName } from '../ui/common'
-import { CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TripCard } from '../ui/itinerary'
+import { CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TripCard, useRoadRoute } from '../ui/itinerary'
 import { PlacePicker, PreferencesFields } from './planner'
 import { addToDraft, draftKey, savedDraft } from './trip-draft'
 
@@ -71,7 +71,7 @@ function NewTrip({ draft, place, initial, warnings }: { draft: boolean; place?: 
 function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
   initial: Trip; initialWarnings?: Warning[]; updateRemote?: (trip: Trip) => void; refresh?: () => void
 }) {
-  const { t, locale, places, user, notify, catalogError, reloadCatalog } = useApp()
+  const { t, locale, places, user, notify, catalogError, reloadCatalog, runtime } = useApp()
   const [trip, setTrip] = useState(initial)
   const [lastSaved, setLastSaved] = useState(initial)
   const [day, setDay] = useState(0)
@@ -88,9 +88,10 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
   const map = byPlace(places)
   const index = Math.min(day, trip.days.length - 1)
   const current = trip.days[index]
+  const roads = useRoadRoute(current, trip.prefs, Boolean(runtime?.directions && user))
   const saved = trip.revision > 0
   const dirty = JSON.stringify(trip) !== JSON.stringify(lastSaved)
-  const warnings = [...generatedWarnings, ...constraints(trip, map)]
+  const warnings = [...generatedWarnings, ...constraints(trip, map, roads.legs)]
   const remaining = current.items.filter(item => item.visit === 'pending' && item.place)
   useEffect(() => {
     if (!trip.revision) writeLocal(draftKey, trip)
@@ -193,7 +194,7 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
   }
   return <div className="shell page editor">
     <Link className="text-link back-link" to="/trips"><ArrowLeft size={17}/>{t('trips')}</Link>
-    <PageHead title={trip.title || t('defaultTitle')} eyebrow={<Badge tone="green">{t(trip.origin === 'ai' ? 'rules' : 'demoMode')}</Badge>}
+    <PageHead title={trip.title || t('defaultTitle')} eyebrow={<Badge tone="green">{t(trip.origin === 'ai' ? 'ruleEngine' : runtime?.production ? 'productionMode' : 'demoMode')}</Badge>}
       actions={<button className="button primary" onClick={() => void commit('save')} disabled={working}><Save size={17}/>{t('save')}</button>}>
       {t(trip.status)} · {t(trip.prefs.mode)} · {trip.days.length} {t('days')}
     </PageHead>
@@ -231,7 +232,8 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
         <Select label={t('visit')} value={trip.status} options={['planned', 'ongoing', 'finished']} onChange={status => update({ ...trip, status: status as Trip['status'] })}/>
       </div>}
     </section>
-    <CostPanel trip={trip}/>
+    <CostPanel trip={trip} roads={roads.legs}/>
+    {(roads.loading || roads.failed) && <p className="muted" role="status">{t(roads.failed ? 'roadUnavailable' : 'roadLoading')}</p>}
     <Warnings warnings={warnings}/>
     {warnings.some(warning => warning.key === 'budgetConflict') && <Link className="text-link" to="/explore?needs=free">{t('addFree')}<Arrow/></Link>}
     <div className="results-bar"><DayTabs count={trip.days.length} day={index} setDay={i => { setDay(i); select('') }}/><span className="muted"><LocalDate value={current.date}/></span></div>
@@ -246,7 +248,7 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
           <p>{t('nextStop')}: {remaining[0]?.time ?? '—'} {placeName(remaining[0]?.place ? map.get(remaining[0].place) : undefined, locale, '')}</p>
           <p>{t('visitMinutes')}: {current.items.filter(item => item.visit === 'pending').reduce((sum, item) => sum + item.duration, 0)} {t('minute')}</p>
           <p>{t('safeDriving')}</p></div></div>}
-        <Timeline day={current} prefs={trip.prefs} map={map} selected={selected} select={select} editing
+        <Timeline roads={roads.legs} day={current} prefs={trip.prefs} map={map} selected={selected} select={select} editing
           change={updateItem} move={move} remove={setRemoveItem} dayCount={trip.days.length} dayIndex={index}
           onMoveDay={(id, to) => {
             if (to === index || trip.days[to].items.length >= 30) return
@@ -258,12 +260,12 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
           }}/>
         <button className="button secondary" onClick={() => setAdding(true)}><Plus size={17}/>{t('addPlace')}</button>
       </section>
-      <aside className="editor-map"><DayMap day={current} prefs={trip.prefs} selected={selected} select={id => {
+      <aside className="editor-map"><DayMap roads={roads.legs} day={current} prefs={trip.prefs} selected={selected} select={id => {
         select(id)
         document.getElementById('stop-' + id)?.scrollIntoView({ block: 'nearest' })
       }}/><div className="map-caption"><span>{t('mode')}: {t(trip.prefs.mode)}</span><span>{t('legAssumptions')}</span></div></aside>
     </div>
-    {adding && <AddStop onClose={() => setAdding(false)} select={(place, kind) => {
+    {adding && <AddStop initialCatalog={trip.prefs.catalog} onClose={() => setAdding(false)} select={(place, kind) => {
       if (place) update(addToDraft(trip, index, place))
       else updateDay(value => ({
         ...value, items: value.items.length < 30 ? [...value.items, itemAt(null, value.items.at(-1)
@@ -279,11 +281,13 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
     {modal === 'history' && <HistoryModal trip={trip} close={() => setModal(null)} apply={apply}/>}
   </div>
 }
-function AddStop({ onClose, select }: { onClose: () => void; select: (place: Place | null, kind?: 'meal' | 'rest') => void }) {
-  const { t, locale, places } = useApp()
+function AddStop({ onClose, select, initialCatalog }: { initialCatalog?: Place['state']; onClose: () => void; select: (place: Place | null, kind?: 'meal' | 'rest') => void }) {
+  const { t, locale, places, runtime } = useApp()
   const [query, setQuery] = useState('')
-  const list = places.filter(place => Object.values(place.names).join(' ').toLowerCase().includes(query.toLowerCase().trim())).slice(0, 15)
+  const [catalog, setCatalog] = useState<Place['state']>(initialCatalog ?? 'demo')
+  const list = places.filter(place => place.state === (runtime?.production ? 'verified' : catalog) && Object.values(place.names).join(' ').toLowerCase().includes(query.toLowerCase().trim())).slice(0, 15)
   return <Modal title={t('addPlace')} onClose={onClose}>
+    {!runtime?.production && <Select label={t('catalogMode')} value={catalog} options={['demo', 'verified']} onChange={value => setCatalog(value as Place['state'])}/>}
     <SearchBox label={t('search')} placeholder={t('defaultPlaceSearch')} value={query} change={setQuery}/>
     {!list.length && <Empty>{t('noResults')}</Empty>}
     <div className="picker-results">{list.map(place => <button className="place-option" onClick={() => select(place)} key={place.id}>
@@ -294,7 +298,7 @@ function AddStop({ onClose, select }: { onClose: () => void; select: (place: Pla
   </Modal>
 }
 function ReplanModal({ trip, index, close, apply }: { trip: Trip; index: number; close: () => void; apply: (trip: Trip) => void }) {
-  const { t, places } = useApp()
+  const { t, places, runtime, locale } = useApp()
   const [value, setValue] = useState<ReplanInput>({ day: index, trigger: 'rain', place: null, delay: 30, now: null })
   const [proposal, setProposal] = useState<Replan | null>(null)
   const [error, setError] = useState('')
@@ -313,9 +317,13 @@ function ReplanModal({ trip, index, close, apply }: { trip: Trip; index: number;
     } catch (error) { setError((error as { code: string }).code) }
     finally { setBusy(false) }
   }
+  const useOfficial = value.trigger === 'rain' && value.weatherMode === 'official'
   const choices = trip.days[value.day].items.flatMap(item => item.place ? places.filter(place => item.place === place.id) : [])
   return <Modal title={t(proposal ? 'compare' : 'replan')} onClose={close}>
-    <p className="muted">{t('demoWeather')}</p>
+    <p className="muted">{t(useOfficial ? 'officialWeatherHelp' : 'demoWeather')}</p>
+    {proposal?.weather && <p className="notice"><a className="text-link" href={proposal.weather.from} target="_blank" rel="noreferrer">{t('officialWeather')}</a>
+      {' · ' + new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' }).format(new Date(proposal.weather.validAt))}
+      {proposal.weather.wind !== null && ' · ' + proposal.weather.wind + ' m/s'}</p>}
     <Alert>{error ? t(error) : ''}</Alert>
     {proposal ? <>
       <ReplanChanges before={trip} after={proposal.trip} map={map}/>
@@ -331,13 +339,17 @@ function ReplanModal({ trip, index, close, apply }: { trip: Trip; index: number;
       })}</div>
       <Warnings warnings={proposal.warnings}/>
     </> : <div className="form-stack">
-      <Select label={t('trigger')} options={triggers} value={value.trigger} onChange={key => setValue({ ...value, trigger: key as ReplanInput['trigger'] })}/>
+      <Select label={t('trigger')} options={triggers} value={value.trigger} onChange={key => setValue({ ...value, trigger: key as ReplanInput['trigger'], weatherMode: 'simulation' })}/>
+      {value.trigger === 'rain' && (trip.prefs.catalog === 'verified' || runtime?.production) &&
+        <Select label={t('weatherInput')} value={value.weatherMode ?? 'simulation'} options={[[ 'simulation', t('demoMode')], ['official', t('officialWeather')]]}
+          onChange={mode => { setCustom(false); setValue({ ...value, weatherMode: mode as ReplanInput['weatherMode'] }) }}/>}
+      {useOfficial && !runtime?.forecasts && <Alert>{t('weatherUnavailable')}</Alert>}
       <Select label={t('day')} options={trip.days.map((entry, i) => [String(i), entry.date])} value={String(value.day)}
         onChange={day => setValue({ ...value, day: Number(day), place: null })}/>
       {(value.trigger === 'closure' || value.trigger === 'crowd') && <PlacePicker label={t('place')} choices={choices} value={value.place} change={place => setValue({ ...value, place })}/>}
       {value.trigger === 'delay' && <Field label={t('delayMinutes')}><input type="number" min={5} max={180} value={value.delay} onChange={e => setValue({ ...value, delay: Number(e.target.value) })}/></Field>}
       <Field label={t('now')}><input type="time" value={value.now ?? ''} onChange={e => setValue({ ...value, now: e.target.value || null })}/></Field>
-      <Check label={t('changePreferences')} checked={custom} onChange={setCustom}/>
+      {!useOfficial && <Check label={t('changePreferences')} checked={custom} onChange={setCustom}/>}
       {custom && [0, 1, 2, 3].map(step => <PreferencesFields key={step} step={step} value={prefs} change={setPrefs} fixedStart/>)}
     </div>}
     <div className="form-actions"><button className="button secondary" onClick={close}>{t('cancel')}</button>

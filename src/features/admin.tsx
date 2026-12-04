@@ -3,7 +3,7 @@ import { Activity, ChartColumn, Database, Flag, MapPin, Plus } from 'lucide-reac
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, useRemote } from '../app/api'
 import { useApp } from '../app/state'
-import { localDate, parties, regions, themes, type Place, type TourismStat } from '../domain/model'
+import { localDate, modes, parties, regions, themes, type Place, type TourismStat } from '../domain/model'
 import { Alert, Badge, Check, Empty, Field, Load, LocalDate, Modal, PageHead, Pills, RemoteBlock, Select, placeName } from '../ui/common'
 
 type Sample = { n: number; value: number | null }
@@ -19,11 +19,11 @@ type Audit = { id: string; action: string; target: string; created: string }
 
 const views = [['metrics', ChartColumn], ['moderation', Flag], ['catalog', MapPin], ['adminSources', Database], ['audit', Activity]] as const
 export default function Admin() {
-  const { user, t, sessionLoading } = useApp()
+  const { user, t, sessionLoading, runtime } = useApp()
   const [params, setParams] = useSearchParams()
   const view = params.get('view') ?? 'metrics'
   return <div className="shell page">
-    <PageHead eyebrow={<Badge tone="amber">{t('demoMode')}</Badge>} title={t('admin')}>{t('adminIntro')}</PageHead>
+    <PageHead eyebrow={<Badge tone="amber">{t(runtime?.production ? 'productionMode' : 'demoMode')}</Badge>} title={t('admin')}>{t(runtime?.production ? 'platformLive' : 'adminIntro')}</PageHead>
     {sessionLoading ? <Load/> : !user ? <Empty action={<Link className="button primary" to="/login" state={{ back: '/admin' }}>{t('login')}</Link>}>{t('loginToContinue')}</Empty>
       : user.role !== 'admin' ? <Alert>{t('forbidden')}</Alert> : <>
       <div className="tabs admin-tabs" role="group" aria-label={t('admin')}>{views.map(([key, Icon]) =>
@@ -33,7 +33,8 @@ export default function Admin() {
   </div>
 }
 function Analytics() {
-  const { t, locale } = useApp()
+  const { t, locale, runtime } = useApp()
+  const platform = runtime?.production ? 'platformLive' : 'platform'
   const [filter, setFilter] = useState({ region: '', party: '', mode: 'demo', start: '', end: '', source: '' })
   const query = new URLSearchParams(Object.entries(filter).filter(([, value]) => value)).toString()
   const data = useRemote<Metrics>('/admin/analytics?' + query)
@@ -52,19 +53,19 @@ function Analytics() {
         <Field label={t('end')}><input type="date" value={filter.end} min={filter.start || undefined} onChange={e => setFilter({ ...filter, end: e.target.value })}/></Field>
         <Select label={t('region')} options={regions} empty={t('all')} value={filter.region} onChange={region => setFilter({ ...filter, region })}/>
         <Select label={t('party')} options={parties} empty={t('all')} value={filter.party} onChange={party => setFilter({ ...filter, party })}/>
-        <Select label={t('sources')} options={[[ 'demo', t('platform')], ['official', t('reference')]]} value={filter.mode} onChange={mode => setFilter({ ...filter, mode })}/>
+        <Select label={t('sources')} options={[[ 'demo', t(platform)], ['official', t('reference')]]} value={filter.mode} onChange={mode => setFilter({ ...filter, mode })}/>
         {filter.mode === 'official' && <Field label={t('agency')}><input value={filter.source} maxLength={150} onChange={e => setFilter({ ...filter, source: e.target.value })}/></Field>}
         <button className="button secondary" onClick={data.refresh}>{t('refresh')}</button>
       </div>
     </div>
     <RemoteBlock remote={data}>{metrics => <>
-      <div className="results-bar"><strong>{t(filter.mode === 'demo' ? 'platform' : 'reference')}</strong><span className="muted">{t('dateRange')} {filter.start || '—'} ~ {filter.end || '—'}</span></div>
+      <div className="results-bar"><strong>{t(filter.mode === 'demo' ? platform : 'reference')}</strong><span className="muted">{t('dateRange')} {filter.start || '—'} ~ {filter.end || '—'}</span></div>
       {filter.mode === 'demo' ? <>
         <p className="muted">{t('verifiedOnly')} · {t('updated')} <LocalDate value={metrics.generatedAt}/></p>
         <div className="metrics-grid">{labels.map(([key, label]) => {
           const metric = metrics.totals[key]
           return <article className="card metric" key={key}><h3>{t(label)}</h3><strong>{typeof metric === 'number' ? nf.format(metric) : display(metric, key === 'saved' || key === 'applied' || key === 'imported')}</strong>
-            <small>{typeof metric === 'number' ? t('platform') : t('sample') + ' ' + metric.n + (metric.value === null ? ' · ' + t('sampleLow') : '')}</small>
+            <small>{typeof metric === 'number' ? t(platform) : t('sample') + ' ' + metric.n + (metric.value === null ? ' · ' + t('sampleLow') : '')}</small>
             {key === 'imported' && <small>{t('viewDenominator')}</small>}</article>
         })}</div>
         <div className="grid two dashboard-columns">
@@ -82,20 +83,90 @@ function Analytics() {
           <section className="card panel"><h3>{t('algoVersion')}</h3><Badge tone="green">{metrics.algorithm}</Badge>
             <dl className="facts">{Object.entries(metrics.weights).map(([key, value]) => <div key={key}><dt>{t(key)}</dt><dd>{value}</dd></div>)}</dl>
             <p className="muted">{t('reviewSignal')}</p></section></div>
-      </> : metrics.official.length ? <div className="table-wrap card panel"><table><thead>
-        <tr><th>{t('agency')}</th><th>{t('metrics')}</th><th>{t('value')}</th><th>{t('dateRange')}</th><th>{t('sources')}</th></tr></thead>
-        <tbody>{metrics.official.map(row => <tr key={row.id}><td>{row.agency}</td><td>{row.metric} · {t(row.region)}<br/>{row.definition}</td>
-          <td>{row.value ?? '—'} {row.unit}</td><td>{row.start} ~ {row.end}</td><td><a href={row.source}>{row.license}</a></td></tr>)}</tbody></table></div>
-        : <Empty action={<Link className="text-link" to="/sources">{t('sources')}</Link>}>{t('unconnected')}</Empty>}
+        <RecommendationTrace/>
+      </> : <OfficialStats rows={metrics.official}/>}
     </>}</RemoteBlock>
   </>
 }
-function MetricBars({ groups, unit }: { groups: Group[]; unit: string }) {
+function OfficialStats({ rows }: { rows: TourismStat[] }) {
+  const { t, locale, places } = useApp()
+  const series = rows.filter(row => row.metric === 'siteAdmissions' && row.series === 'jeju-admissions-2010-2019' && row.unit === '명')
+  const years = [...new Set(series.map(row => row.start.slice(0, 4)))].sort().reverse()
+  const [chosenYear, setYear] = useState('')
+  const [audience, setAudience] = useState('domestic')
+  const year = years.includes(chosenYear) ? chosenYear : years[0]
+  const yearRows = series.filter(row => row.start.startsWith(year ?? '') && row.audience === audience && row.value !== null)
+  const name = (row: TourismStat) => placeName(places.find(place => place.id === row.placeId), locale, row.placeId ?? t(row.metric))
+  const [place, setPlace] = useState('')
+  const active = yearRows.find(row => row.placeId === place) ?? yearRows[0]
+  const trends = active ? series.filter(row => row.placeId === active.placeId && row.audience === audience)
+    .map(row => ({ key: row.start.slice(0, 4), n: row.value })).sort((a, b) => a.key.localeCompare(b.key)) : []
+  const groups = regions.flatMap(region => {
+    const group = yearRows.filter(row => row.region === region)
+    return group.length ? [{ key: region, n: group.reduce((sum, row) => sum + (row.value ?? 0), 0) }] : []
+  })
+  return <>
+    <div className="official-status">{['spendingStatus', 'movementStatus', 'demandStatus', 'purposesStatus'].map(key =>
+      <Badge key={key}>{t(key)} · {t('unconnected')}</Badge>)}</div>
+    {!series.length ? <Empty>{t('unconnected')}</Empty> : <section className="card panel official-panels">
+      <Badge tone="green">{t('verifiedOfficial')}</Badge><h3>{t('historicAdmissions')}</h3><p className="muted">{t('officialScope')}</p>
+      <div className="filter-row">
+        <Select label={t('officialYear')} value={year ?? ''} options={years} onChange={setYear}/>
+        <Select label={t('visitorsType')} value={audience} options={['domestic', 'international']} onChange={value => { setAudience(value); setPlace('') }}/>
+        <Select label={t('place')} value={active?.placeId ?? ''} options={yearRows.flatMap(row => row.placeId ? [[row.placeId, name(row)] as [string, string]] : [])} onChange={setPlace}/>
+      </div>
+      <div className="grid two dashboard-columns">
+        <section><h3>{t('region')} · {year}</h3><MetricBars groups={groups} unit={t('people')} measure="siteAdmissions"/>
+          <p className="muted">{t('officialCoverage')} {yearRows.length}</p></section>
+        <section><h3>{active ? name(active) : t('unconnected')}</h3>
+          <MetricBars groups={trends} unit={t('people')} measure="siteAdmissions"/></section>
+      </div>
+      {active && <p className="muted">{active.agency} · {t('updated')} {active.observed} · <a className="text-link" href={active.source} rel="noreferrer" target="_blank">{t('recordSource')}</a></p>}
+    </section>}
+    {rows.length > 0 && <details className="card panel table-wrap"><summary>{t('verifiedOfficial')} · {rows.length}</summary><table><thead>
+      <tr><th>{t('agency')}</th><th>{t('metrics')}</th><th>{t('value')}</th><th>{t('dateRange')}</th><th>{t('updated')}</th><th>{t('sources')}</th></tr></thead>
+      <tbody>{(series.length ? yearRows : rows).map(row => <tr key={row.id}><td>{row.agency}</td>
+        <td>{name(row)} · {t(row.region)}<br/>{t(row.metric)}</td><td>{row.value?.toLocaleString(locale) ?? '—'} {row.unit === '명' ? t('people') : row.unit}</td>
+        <td>{row.start} ~ {row.end}</td><td>{row.observed}</td><td><a href={row.source} target="_blank" rel="noreferrer">{row.license}</a></td></tr>)}</tbody></table></details>}
+  </>
+}
+type Trace = { algorithm: string; score: number; reviewChange: number; officialChange: number; reviews?: number;
+  official?: { year: number; visits: number; source: string };
+  weights: Record<string, number>; signals: Record<string, number> }
+function RecommendationTrace() {
+  const { t, locale, places } = useApp()
+  const [id, setId] = useState('')
+  const [mode, setMode] = useState('car')
+  const [party, setParty] = useState('couple')
+  const active = id || places.find(place => place.state === 'verified' && place.names.ko === '성산일출봉')?.id || places[0]?.id
+  const data = useRemote<Trace>(active ? '/admin/recommendation?' + new URLSearchParams({ place: active, mode, party }) : null)
+  const decimal = (value: number) => (value * 100).toFixed(1)
+  return <section className="card panel official-panels">
+    <h3>{t('recommendTrace')}</h3>
+    <div className="filter-row">
+      <Select label={t('place')} value={active ?? ''} options={places.map(place => [place.id, placeName(place, locale) + ' · ' + t(place.state)])} onChange={setId}/>
+      <Select label={t('mode')} value={mode} options={modes} onChange={setMode}/>
+      <Select label={t('party')} value={party} options={parties} onChange={setParty}/>
+    </div>
+    <RemoteBlock remote={data}>{trace => <>
+      <div className="results-bar"><strong>{t('rawScore')} {decimal(trace.score)} / 100</strong><Badge tone="green">{trace.algorithm}</Badge></div>
+      <div className="grid two">
+        <div className="notice">{t('reviewImpact')}: {trace.reviews ? decimal(trace.reviewChange) + ' pt · ' + t('sample') + ' ' + trace.reviews : t('sampleProtected')}</div>
+        <div className="notice">{t('officialImpact')}: {trace.official ? <a className="text-link" href={trace.official.source} target="_blank" rel="noreferrer">{decimal(trace.officialChange)} pt · {trace.official.year} · {trace.official.visits.toLocaleString(locale)} {t('people')}</a> : t('unconnected')}</div>
+      </div>
+      <table><thead><tr><th>{t('metrics')}</th><th>{t('ruleWeights')}</th><th>{t('value')}</th></tr></thead><tbody>
+        {Object.entries(trace.weights).map(([key, value]) => <tr key={key}><td>{t(key === 'official' ? 'verifiedOfficial' : key)}</td>
+          <td>{value}</td><td>{trace.signals[key] === undefined ? '—' : decimal(trace.signals[key]) + '%'}</td></tr>)}
+      </tbody></table>
+    </>}</RemoteBlock>
+  </section>
+}
+function MetricBars({ groups, unit, measure = 'sample' }: { groups: Group[]; unit: string; measure?: string }) {
   const { t } = useApp()
   const max = Math.max(1, ...groups.map(row => row.n ?? 0))
-  return <table className="metric-bars"><thead><tr><th>{t('metrics')}</th><th>{t('sample')}</th></tr></thead><tbody>
+  return <table className="metric-bars"><thead><tr><th>{t('metrics')}</th><th>{t(measure)}</th></tr></thead><tbody>
     {groups.map(group => <tr key={group.key}><th scope="row">{t(group.key)} {unit}</th><td>
-      <span className="bar-track" aria-hidden="true"><span style={{ width: (group.n ?? 0) / max * 100 + '%' }}/></span>{group.n ?? '—'}
+      <span className="bar-track" aria-hidden="true"><span style={{ width: (group.n ?? 0) / max * 100 + '%' }}/></span>{group.n?.toLocaleString() ?? '—'}
     </td></tr>)}
   </tbody></table>
 }
@@ -129,12 +200,12 @@ function Moderation() {
   </>
 }
 
-const emptyPlace = (): Place => ({ id: 'place-' + crypto.randomUUID(), names: { ko: '', en: '', ja: '' }, region: 'east', tags: ['nature'],
+const emptyPlace = (production: boolean): Place => ({ id: 'place-' + crypto.randomUUID(), names: { ko: '', en: '', ja: '' }, region: 'east', tags: ['nature'],
   category: 'landmark', setting: 'outdoor', lat: 33.45, lng: 126.55, minutes: 45, price: null, island: false,
-  hidden: false, hours: null, source: 'https://www.visitjeju.net', state: 'demo', updated: localDate(), address: null, season: null, parking: null, charging: null, accessible: null })
+  hidden: false, hours: null, source: 'https://www.visitjeju.net', state: production ? 'verified' : 'demo', updated: localDate(), address: null, season: null, parking: null, charging: null, accessible: null })
 
 function Catalog() {
-  const { t, locale, notify, reloadCatalog } = useApp()
+  const { t, locale, notify, reloadCatalog, runtime } = useApp()
   const places = useRemote<Place[]>('/admin/places')
   const [current, setCurrent] = useState<Place | null>(null)
   const [q, setQ] = useState('')
@@ -152,12 +223,12 @@ function Catalog() {
   }
   return <><div className="card filter-box filter-row">
     <Field label={t('search')}><input type="search" value={q} onChange={e => setQ(e.target.value)}/></Field>
-    <button className="button primary" onClick={() => { setCurrent(emptyPlace()); setError('') }}><Plus size={16}/>{t('addPlace')}</button>
+    <button className="button primary" onClick={() => { setCurrent(emptyPlace(Boolean(runtime?.production))); setError('') }}><Plus size={16}/>{t('addPlace')}</button>
   </div>
     <RemoteBlock remote={places}>{items => <div className="card panel table-wrap"><table><thead><tr><th>{t('place')}</th><th>{t('region')}</th><th>{t('sources')}</th><th>{t('edit')}</th></tr></thead>
       <tbody>{items.filter(item => Object.values(item.names).some(name => name.toLowerCase().includes(q.trim().toLowerCase())))
         .map(place => <tr key={place.id}><td>{placeName(place, locale)} {place.hidden && <Badge>{t('hide')}</Badge>}</td>
-          <td>{t(place.region)}</td><td>{t(place.state)}</td><td>{place.state === 'demo' && <button className="button secondary small"
+          <td>{t(place.region)}</td><td>{t(place.state)}</td><td>{(place.state === 'demo' || runtime?.production) && <button className="button secondary small"
             onClick={() => { setCurrent(place); setError('') }}>{t('edit')}</button>}</td></tr>)}</tbody></table></div>}</RemoteBlock>
     {current && <Modal title={t('catalog')} onClose={() => setCurrent(null)}>
       <Alert>{error ? t(error) : ''}</Alert>
@@ -174,6 +245,8 @@ function Catalog() {
           <Field label={t('admission')}><input type="number" min={0} max={1000000} value={current.price ?? ''} onChange={e => setCurrent({ ...current, price: e.target.value ? Number(e.target.value) : null })}/></Field>
           <Field label={t('visitMinutes')}><input type="number" min={15} max={240} value={current.minutes} onChange={e => setCurrent({ ...current, minutes: Number(e.target.value) })}/></Field>
           <Field label={t('sources')} className="full"><input type="url" required value={current.source} onChange={e => setCurrent({ ...current, source: e.target.value })}/></Field>
+          {current.state === 'verified' && <Field label={t('dataRights')} className="full"><input required maxLength={200}
+            value={current.rights ?? ''} onChange={e => setCurrent({ ...current, rights: e.target.value })}/></Field>}
         </div>
         <Pills label={t('theme')} choices={themes} active={current.tags} toggle={key => {
           const tag = key as Place['tags'][number]
