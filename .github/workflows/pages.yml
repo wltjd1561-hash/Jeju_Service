@@ -1,0 +1,43 @@
+name: Publish JEJU ON to GitHub Pages
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: jeju-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/configure-pages@v5
+      - run: npm ci
+      - run: npm run lint && npm run typecheck && npm run test
+      - run: |
+          node -e 'const url = new URL(process.env.VITE_API_URL); if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) throw Error("Set VITE_API_URL to the approved HTTPS API prefix, without credentials")'
+          npm run build:pages
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

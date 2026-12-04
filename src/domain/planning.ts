@@ -1,0 +1,317 @@
+import { byPlace } from './catalog'
+export { byPlace } from './catalog'
+import { addDays, asMinutes, dateSpan, localDate, minutes, version, type Day, type Item, type Place, type Preferences, type ReplanInput, type Snapshot, type Trip, type Warning } from './model'
+
+export type Quality = Record<string, { value: number; n: number }>
+export const weights = { interests: 35, distance: 25, fit: 15, community: 10, diversity: 5 } as const
+export const algorithm = 'rules-' + version
+
+export function haversine(a: Pick<Place, 'lat' | 'lng'>, b: Pick<Place, 'lat' | 'lng'>) {
+  const r = Math.PI / 180
+  const h = Math.sin((b.lat - a.lat) * r / 2) ** 2
+    + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2
+  return 6371 * 2 * Math.asin(Math.sqrt(h))
+}
+export function leg(from: Place | undefined, to: Place | undefined, mode: Preferences['mode']) {
+  if (!from || !to) return { km: null, minutes: null }
+  if (from.id === to.id) return { km: 0, minutes: 0 }
+  const km = haversine(from, to)
+  if (from.island || to.island) return { km, minutes: null }
+  const speed = { car: 37, transit: 22, walk: 4 }[mode]
+  return { km, minutes: Math.max(5, Math.ceil(km / speed * 60 + (mode === 'transit' ? 15 : 0))) }
+}
+export const findPlace = (places: Map<string, Place>, id: string | null) => id ? places.get(id) : undefined
+
+export function route(day: Day, places: Map<string, Place>, prefs: Preferences) {
+  let from = findPlace(places, prefs.from ?? prefs.stay)
+  const legs = day.items.flatMap(item => {
+    if (item.visit === 'skipped') return []
+    const target = findPlace(places, item.place)
+    if (!target) return []
+    const segment = from ? [{ from: from.id, to: target.id, item: item.id, ...leg(from, target, prefs.mode) }] : []
+    from = target
+    return segment
+  })
+  const to = findPlace(places, prefs.to ?? prefs.stay)
+  if (from && to && day.items.some(item => item.place && item.visit !== 'skipped')) legs.push({ from: from.id, to: to.id, item: '', ...leg(from, to, prefs.mode) })
+  return legs
+}
+export function totals(trip: Trip, places: Map<string, Place>) {
+  const legs = trip.days.flatMap(day => route(day, places, trip.prefs))
+  return legs.reduce((acc, segment) => ({
+    km: acc.km + (segment.km ?? 0), minutes: acc.minutes + (segment.minutes ?? 0),
+    unknown: acc.unknown + Number(segment.minutes === null),
+  }), { km: 0, minutes: 0, unknown: 0 })
+}
+export function cost(trip: Trip, places: Map<string, Place>) {
+  const p = trip.prefs
+  const items = trip.days.flatMap(day => day.items)
+  const locations = items.filter(item => item.kind === 'place' && item.visit !== 'skipped')
+  const passing = { admission: 0, food: 0, transport: 0, other: 0 }
+  let unknown = 0
+  if (p.include.includes('admission')) {
+    for (const item of locations) {
+      const place = findPlace(places, item.place)
+      if (place?.category === 'restaurant' || place?.category === 'cafe' || place?.category === 'market') {
+        if (p.include.includes('food')) {
+          if (place.price === null) unknown++
+          else passing.food += place.price * p.size
+        }
+      } else if (place?.price == null) unknown++
+      else passing.admission += place.price * p.size
+    }
+  } else if (p.include.includes('food')) {
+    for (const item of locations) {
+      const place = findPlace(places, item.place)
+      if (!place || !['restaurant', 'cafe', 'market'].includes(place.category)) continue
+      if (place.price === null) unknown++
+      else passing.food += place.price * p.size
+    }
+  }
+  if (p.include.includes('food')) passing.food += items.filter(item => item.kind === 'meal' && item.visit !== 'skipped').length * 15000 * p.size
+  if (p.include.includes('transport')) {
+    const distance = totals(trip, places)
+    unknown += distance.unknown
+    passing.transport = p.mode === 'car' ? Math.ceil(distance.km * 180 / 100) * 100 : p.mode === 'transit'
+      ? trip.days.filter(day => day.items.length).length * 3200 * p.size : 0
+  }
+  if (p.include.includes('other')) passing.other = p.extra
+  const total = Object.values(passing).reduce((sum, n) => sum + n, 0)
+  const limit = p.budget === null ? null : p.budget * (p.budgetScope === 'person' ? p.size : 1)
+  return { passing, total, unknown, perPerson: Math.round(total / p.size), over: limit !== null && total > limit }
+}
+
+export function itemAt(place: Place | null, time: number, kind: Item['kind'] = 'place', reasons: string[] = []): Item {
+  return { id: crypto.randomUUID(), place: place?.id ?? null, kind, time: minutes(Math.max(0, Math.min(time, 1439))),
+    duration: place?.minutes ?? (kind === 'meal' ? 50 : 25), locked: false, visit: 'pending', actual: null, note: '', reasons }
+}
+export function blank(prefs: Preferences, title: string, origin: Trip['origin'] = 'manual'): Trip {
+  return { id: crypto.randomUUID(), title, origin, prefs, sourcePost: null, run: null, status: 'planned', revision: 0,
+    days: Array.from({ length: dateSpan(prefs.start, prefs.end) }, (_, i) => ({ date: addDays(prefs.start, i), items: [] })),
+    updated: new Date().toISOString() }
+}
+export function eligible(place: Place, p: Preferences) {
+  return !place.hidden && !place.island && !p.exclude.includes(place.id)
+}
+export function score(place: Place, p: Preferences, previous: Place | undefined, quality: Quality) {
+  const match = p.interests.filter(tag => place.tags.includes(tag))
+  const segment = leg(previous, place, p.mode).minutes
+  const maxTravel = p.mode === 'car' && p.driving === 'beginner' ? 45 : 85
+  const signals = {
+    interests: p.interests.length ? match.length / p.interests.length : undefined,
+    distance: segment === null ? undefined : Math.max(0, 1 - segment / maxTravel),
+    fit: (Number(!p.region || p.region === place.region) * 2 + Number(p.party !== 'family' || place.minutes <= 90)
+      + Number(p.budget === null || place.price === null || place.price <= p.budget / (p.budgetScope === 'group' ? p.size : 1))) / 4,
+    community: quality[place.id]?.value,
+    diversity: Number(!p.visited.includes(place.id)),
+  }
+  let numerator = 0
+  let denominator = 0
+  for (const key of Object.keys(weights) as (keyof typeof weights)[]) {
+    const signal = signals[key]
+    if (signal === undefined) continue
+    numerator += signal * weights[key]
+    denominator += weights[key]
+  }
+  return { score: numerator / denominator, reasons: [...match, ...(p.region === place.region ? ['regionMatch'] : []),
+    ...(segment !== null && segment < 25 ? ['nearby'] : []), ...(quality[place.id] ? ['reviewSignal'] : [])] }
+}
+export function generate(prefs: Preferences, places: Place[], quality: Quality = {}, title = '제주 여행') {
+  const trip = blank(prefs, title, 'ai')
+  trip.run = crypto.randomUUID()
+  const map = byPlace(places)
+  const pool = places.filter(place => eligible(place, prefs))
+  const required = new Set(prefs.required)
+  const used = new Set<string>()
+  const target = { relaxed: 2, balanced: 3, active: 4 }[prefs.pace]
+  const warnings: Warning[] = []
+  for (const day of trip.days) {
+    let end = 9 * 60
+    let current = findPlace(map, prefs.from ?? prefs.stay)
+    let anchor = current
+    for (let count = 0; count < target; count++) {
+      const mealFirst = prefs.breaks && count === 1
+      const available = end + (mealFirst ? 50 : 0)
+      const candidates = pool.filter(place => !used.has(place.id)).flatMap(place => {
+        const segment = leg(current, place, prefs.mode)
+        const arrival = available + (segment.minutes ?? 0)
+        const start = Math.max(arrival, place.hours ? asMinutes(place.hours[0]) : 0)
+        const returnLeg = leg(place, findPlace(map, prefs.to ?? prefs.stay), prefs.mode).minutes ?? 0
+        const close = Math.min(asMinutes(prefs.deadline) - returnLeg, place.hours ? asMinutes(place.hours[1]) : 1440)
+        const limit = prefs.mode === 'walk' ? 75 : prefs.mode === 'car' && prefs.driving === 'beginner' ? 60 : 105
+        if (start + place.minutes > close || (segment.minutes ?? 0) > limit) return []
+        const rank = score(place, prefs, current, quality)
+        const local = place.region === (anchor?.region ?? prefs.region)
+        return [{ place, start, reasons: rank.reasons, rank: rank.score + (required.has(place.id) ? 1 : 0) + (local ? 0.25 : 0) }]
+      }).sort((a, b) => b.rank - a.rank || a.place.id.localeCompare(b.place.id))
+      const chosen = candidates[0]
+      if (!chosen) break
+      if (mealFirst) day.items.push(itemAt(null, end, 'meal'))
+      const item = itemAt(chosen.place, chosen.start, 'place', chosen.reasons)
+      item.locked = required.has(chosen.place.id)
+      day.items.push(item)
+      end = chosen.start + chosen.place.minutes
+      current = chosen.place
+      anchor ??= current
+      used.add(current.id)
+    }
+    if (prefs.breaks && day.items.length >= 3 && end + 25 <= asMinutes(prefs.deadline)) day.items.push(itemAt(null, end, 'rest'))
+  }
+  for (const id of required) if (!used.has(id)) warnings.push({ key: 'requiredConflict', place: id })
+  if (!used.size) warnings.push({ key: 'noPlan' })
+  return { trip, warnings, algorithm }
+}
+export function constraints(trip: Trip, places: Map<string, Place>): Warning[] {
+  const warnings: Warning[] = []
+  const keys = new Set<string>()
+  const add = (key: string, place?: string) => {
+    const id = key + ':' + place
+    if (!keys.has(id)) warnings.push({ key, place })
+    keys.add(id)
+  }
+  for (const id of trip.prefs.required) {
+    if (!trip.days.some(day => day.items.some(item => item.place === id && item.visit !== 'skipped'))) add('requiredConflict', id)
+  }
+  for (const day of trip.days) {
+    const legs = route(day, places, trip.prefs)
+    let end = 0
+    for (const item of day.items) {
+      if (item.visit === 'skipped') continue
+      const place = findPlace(places, item.place)
+      const start = asMinutes(item.time)
+      const segment = legs.find(leg => leg.item === item.id)
+      if (start < end + (segment?.minutes ?? 0)) add('overlap', place?.id)
+      end = Math.max(end, start + item.duration)
+      if (item.place && !place) add('unknown', item.place)
+      if (place?.island || place?.hidden) add('islandConflict', place.id)
+      if (place && !place.hours) add('hoursUnknown', place.id)
+      if (place?.hours && (start < asMinutes(place.hours[0]) || start + item.duration > asMinutes(place.hours[1]))) add('hoursConflict', place.id)
+      if ((segment?.minutes ?? 0) > 90) add('longLeg', place?.id)
+    }
+    if (end + (legs.find(leg => !leg.item)?.minutes ?? 0) > asMinutes(trip.prefs.deadline)) add('deadlineConflict')
+  }
+  if (cost(trip, places).over) add('budgetConflict')
+  return warnings
+}
+
+export function replan(original: Trip, input: ReplanInput, places: Place[], quality: Quality = {}) {
+  const map = byPlace(places)
+  const warnings: Warning[] = []
+  const trip = structuredClone(original)
+  const fixed = (item: Item) => item.locked || item.visit !== 'pending'
+  if (input.preferences) {
+    const prefs = { ...input.preferences, start: original.prefs.start }
+    if (dateSpan(prefs.start, prefs.end) < 1) return { trip, warnings: [{ key: 'dates' }] }
+    const desired = generate(prefs, places, quality, trip.title).trip
+    trip.prefs = prefs
+    trip.days = desired.days.map((day, i) => {
+      const previous = original.days[i]
+      const preserved = previous?.items.filter(fixed) ?? []
+      const newItems = day.items.filter(item => !preserved.some(old => old.place && old.place === item.place))
+      return { ...day, items: [...preserved, ...newItems].sort((a, b) => a.time.localeCompare(b.time)) }
+    })
+    for (const day of original.days.slice(trip.days.length)) {
+      if (day.items.some(fixed)) {
+        trip.days.push(day)
+        trip.prefs.end = day.date
+        warnings.push({ key: 'preserveConflict' })
+      } else if (trip.prefs.end > original.prefs.end) break
+      else if (original.days.slice(trip.days.length).some(later => later.date > day.date && later.items.some(fixed))) {
+        trip.days.push({ date: day.date, items: [] })
+        trip.prefs.end = day.date
+      }
+    }
+  }
+  const day = trip.days[input.day]
+  if (!day) return { trip, warnings: [...warnings, { key: 'noPlan' }] }
+  const used = new Set(trip.days.flatMap(entry => entry.items.map(item => item.place)))
+  const p = trip.prefs
+  const limit = asMinutes(p.deadline)
+  let previous = findPlace(map, p.from ?? p.stay)
+  let cursor = input.now ? asMinutes(input.now) : 0
+  let reduced = false
+  day.items = day.items.flatMap((item, index) => {
+    const place = findPlace(map, item.place)
+    const nextFixed = day.items.slice(index + 1).find(fixed)
+    const nextBoundary = nextFixed ? asMinutes(nextFixed.time) : limit
+    const affected = (input.trigger === 'rain' && place?.setting === 'outdoor')
+      || ((input.trigger === 'closure' || input.trigger === 'crowd') && item.place !== null && item.place === input.place)
+    if (fixed(item)) {
+      if (affected || (cursor > asMinutes(item.time) && item.visit === 'pending')) warnings.push({ key: 'preserveConflict', place: item.place ?? undefined })
+      cursor = Math.max(cursor, asMinutes(item.time) + item.duration)
+      previous = place ?? previous
+      return [item]
+    }
+    if (affected && place) {
+      const choices = places.filter(candidate => eligible(candidate, p) && candidate.region === place.region
+        && !used.has(candidate.id) && (input.trigger !== 'rain' || candidate.setting === 'indoor'))
+        .flatMap(candidate => {
+          const move = leg(previous, candidate, p.mode).minutes ?? 0
+          const start = Math.max(cursor + move, asMinutes(item.time), candidate.hours ? asMinutes(candidate.hours[0]) : 0)
+          const next = findPlace(map, nextFixed?.place ?? p.to ?? p.stay)
+          const nextMove = leg(candidate, next, p.mode).minutes ?? 0
+          return start + candidate.minutes + nextMove <= nextBoundary
+            && (!candidate.hours || start + candidate.minutes <= asMinutes(candidate.hours[1]))
+            ? [{ candidate, start, rank: score(candidate, p, previous, quality).score }] : []
+        }).sort((a, b) => b.rank - a.rank || a.candidate.id.localeCompare(b.candidate.id))
+      const replacement = choices[0]
+      if (!replacement) {
+        if (input.trigger === 'crowd' && asMinutes(item.time) + 30 + item.duration <= nextBoundary
+          && (!place.hours || asMinutes(item.time) + 30 + item.duration <= asMinutes(place.hours[1]))) {
+          item.time = minutes(asMinutes(item.time) + 30)
+          cursor = asMinutes(item.time) + item.duration
+          previous = place
+          return [item]
+        }
+        warnings.push({ key: 'replacementMissing', place: place.id })
+        return []
+      }
+      const revised = itemAt(replacement.candidate, replacement.start, 'place', [input.trigger])
+      used.add(replacement.candidate.id)
+      cursor = replacement.start + revised.duration
+      previous = replacement.candidate
+      return [revised]
+    }
+    if (input.trigger === 'fatigue' && place && !reduced) {
+      reduced = true
+      const start = Math.max(cursor, asMinutes(item.time))
+      if (start + 25 > nextBoundary) return []
+      const rest = itemAt(null, start, 'rest', ['fatigue'])
+      cursor = start + rest.duration
+      return [rest]
+    }
+    const move = leg(previous, place, p.mode).minutes ?? 0
+    const start = Math.max(cursor + move, asMinutes(item.time) + (input.trigger === 'delay' ? input.delay : 0))
+    if (start + item.duration > nextBoundary || (place?.hours && start + item.duration > asMinutes(place.hours[1]))) {
+      warnings.push({ key: 'replacementMissing', place: item.place ?? undefined })
+      return []
+    }
+    cursor = start + item.duration
+    previous = place ?? previous
+    return [{ ...item, time: minutes(start) }]
+  })
+  return { trip, warnings: [...warnings, ...constraints(trip, map)] }
+}
+
+export function snapshot(trip: Trip, places: Map<string, Place>, selected = trip.days.map((_, i) => i)): Snapshot {
+  const days = trip.days.filter((_, index) => selected.includes(index))
+  const clean = days.map(day => day.items.filter(item => item.visit !== 'skipped').map(({ place, kind, time, duration }) => ({ place, kind, time, duration })))
+  const ids = clean.flatMap(day => day.flatMap(item => item.place ? [item.place] : []))
+  return {
+    title: trip.title, days: clean, party: trip.prefs.party, size: trip.prefs.size, mode: trip.prefs.mode,
+    regions: [...new Set(ids.flatMap(id => { const place = places.get(id); return place ? [place.region] : [] }))],
+    cost: cost({ ...trip, days, prefs: { ...trip.prefs, from: null, to: null, stay: null, extra: 0 } }, places).total,
+  }
+}
+export function copySnapshot(data: Snapshot, prefs: Preferences, source: string | null) {
+  const start = localDate()
+  const trip = blank({ ...prefs, start, end: addDays(start, data.days.length - 1), party: data.party, size: data.size, mode: data.mode }, data.title, 'copied')
+  trip.sourcePost = source
+  trip.days.forEach((day, index) => {
+    day.items = data.days[index].map(item => ({ ...itemAt(null, asMinutes(item.time), item.kind), ...item }))
+  })
+  return trip
+}
+export function adjustedRating(sum: number, n: number, prior = 3.5, mass = 5) {
+  return (sum + mass * prior) / (n + mass)
+}

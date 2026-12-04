@@ -1,0 +1,149 @@
+import { useEffect, useState } from 'react'
+import { ChevronLeft, ExternalLink, List, Locate, Map, MapPin, Plus, SlidersHorizontal } from 'lucide-react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { api, useRemote, type Results } from '../app/api'
+import { useApp } from '../app/state'
+import { regions, themes, type Place, type Trip } from '../domain/model'
+import { Alert, Badge, Empty, Favorite, Field, LocalDate, Modal, Money, PageHead, Pagination, PlaceCard, PlaceImage, RemoteBlock, SearchBox, Select, placeName } from '../ui/common'
+import { RouteDiagram } from '../ui/RouteDiagram'
+import { addToDraft } from './trip-draft'
+
+export default function Explore() {
+  const [params, setParams] = useSearchParams()
+  const [query, setQuery] = useState(params.get('q') ?? '')
+  const [composing, setComposing] = useState(false)
+  const [selected, setSelected] = useState('')
+  const [locationError, setLocationError] = useState('')
+  const [filters, setFilters] = useState(false)
+  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null)
+  const [area, setArea] = useState<number[] | null>(null)
+  const { t, locale } = useApp()
+  const view = params.get('view') === 'map' ? 'map' : 'list'
+  const currentQuery = params.get('q') ?? ''
+  const changed = (key: string, value: string) => {
+    const next = new URLSearchParams(params)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    if (!['view', 'page'].includes(key)) next.delete('page')
+    setParams(next)
+  }
+  useEffect(() => setQuery(currentQuery), [currentQuery])
+  useEffect(() => {
+    if (composing || query === currentQuery) return
+    const handle = setTimeout(() => setParams(previous => {
+      const next = new URLSearchParams(previous)
+      if (query.trim()) next.set('q', query.trim())
+      else next.delete('q')
+      next.delete('page')
+      return next
+    }, { replace: true }), 320)
+    return () => clearTimeout(handle)
+  }, [query, currentQuery, composing, setParams])
+  const apiParams = new URLSearchParams(params)
+  apiParams.delete('view')
+  apiParams.set('locale', locale)
+  if (location) {
+    apiParams.set('lat', location.lat.toFixed(3))
+    apiParams.set('lng', location.lng.toFixed(3))
+  } else if (apiParams.get('sort') === 'distance') apiParams.delete('sort')
+  if (area) apiParams.set('area', area.join(','))
+  const data = useRemote<Results<Place>>('/places?' + apiParams.toString())
+  const chosen = data.data?.items.find(place => place.id === selected)
+  return <div className="shell page">
+    <PageHead eyebrow="JEJU:ON" title={t('explore')}>{t('homeSearch')}</PageHead>
+    <div className="card filter-box">
+      <SearchBox label={t('search')} placeholder={t('homeSearch')} value={query} change={setQuery} onComposition={setComposing}/>
+      <div className="filter-row">
+        {[['region', regions], ['theme', themes], ['setting', ['indoor', 'outdoor', 'mixed']], ['season', ['spring', 'summer', 'autumn', 'winter']]].map(([label, values]) => {
+          const key = label === 'theme' ? 'tag' : String(label)
+          return <Select key={key} label={t(String(label))} value={params.get(key) ?? ''} options={values as readonly string[]} empty={t('all')} onChange={value => changed(key, value)}/>
+        })}
+        <button className="button secondary" onClick={() => setFilters(!filters)} aria-expanded={filters}><SlidersHorizontal size={17}/>{t('moreFilters')}</button>
+        <button className="text-button" onClick={() => { setQuery(''); setParams(view === 'map' ? { view } : {}); setArea(null); setLocation(null) }}>{t('clear')}</button>
+      </div>
+      {filters && <div className="filter-row">
+        <Select label={t('place')} value={params.get('needs') ?? ''} empty={t('all')} options={['free', 'paid', 'parking', 'charging', 'accessible']} onChange={value => changed('needs', value)}/>
+        <Select label={t('results')} value={params.get('sort') ?? 'relevant'} options={location ? ['relevant', 'name', 'distance'] : ['relevant', 'name']} onChange={value => changed('sort', value)}/>
+        <button className="button secondary" onClick={() => {
+          if (!navigator.geolocation) { setLocationError('positionUnavailable'); return }
+          setLocationError('')
+          navigator.geolocation.getCurrentPosition(pos => {
+            setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+            changed('sort', 'distance')
+          }, () => setLocationError('locationDenied'), { timeout: 8000 })
+        }}><Locate size={17}/>{t('location')}</button>
+      </div>}
+      <Alert>{locationError ? t(locationError) : ''}</Alert>
+    </div>
+    <div className="results-bar"><strong>{t('results')} {data.data?.total ?? '—'}</strong><div className="segmented">
+      <button aria-pressed={view === 'list'} onClick={() => changed('view', 'list')}><List size={17}/>{t('list')}</button>
+      <button aria-pressed={view === 'map'} onClick={() => changed('view', 'map')}><Map size={17}/>{t('map')}</button>
+    </div></div>
+    <RemoteBlock remote={data}>{result => <>
+      {view === 'map' ? <div className="map-layout">
+        <RouteDiagram points={result.items.map(place => ({ id: place.id, place }))} selected={selected} pick={setSelected}
+          onArea={bounds => { setArea(bounds); changed('page', '') }}/>
+        <div className="map-places card">{chosen && <PlaceCard place={chosen} active/>}
+          {result.items.map(place => <div className="map-list-row" key={place.id}><button aria-pressed={selected === place.id} className="text-button" onClick={() => setSelected(place.id)}><MapPin size={15}/>{placeName(place, locale)}</button>
+            <Link className="text-link" to={'/places/' + place.id} aria-label={placeName(place, locale)}><ExternalLink size={15}/></Link></div>)}
+        </div>
+      </div> : <div className="grid three">{result.items.map(place => <PlaceCard key={place.id} place={place}/>)}</div>}
+      {result.total === 0 && <Empty>{params.get('season') ? t('noVerifiedSeason') : t('noResults')}</Empty>}
+      <Pagination data={result} page={Number(params.get('page') ?? 1)} setPage={page => changed('page', String(page))}/>
+    </>}</RemoteBlock>
+  </div>
+}
+
+export function PlaceDetail() {
+  const { id } = useParams()
+  const { t, locale, user, notify } = useApp()
+  const data = useRemote<Place>('/places/' + id)
+  const trips = useRemote<Trip[]>(user ? '/trips' : null)
+  const [add, setAdd] = useState(false)
+  const [tripId, setTripId] = useState('')
+  const [error, setError] = useState('')
+  const nav = useNavigate()
+  function maybe(value: boolean | null) { return t(value === null ? 'unknown' : value ? 'available' : 'unavailable') }
+  return <div className="shell page">
+    <Link className="text-link back-link" to="/explore"><ChevronLeft size={18}/>{t('explore')}</Link>
+    <RemoteBlock remote={data}>{place => <>
+      <PageHead eyebrow={t(place.region)} title={placeName(place, locale)} actions={<><Favorite id={place.id}/><button className="button primary" onClick={() => setAdd(true)}><Plus size={18}/>{t('addToTrip')}</button></>}>{t(place.category)} · {t(place.setting)} · {t('regionPolicy')}</PageHead>
+      <div className="detail-layout">
+        <PlaceImage className="detail-image" place={place}/>
+        <div className="card panel">
+          <div className="actions"><Badge tone="amber">{t(place.state)}</Badge><span className="muted">{t('updated')} <LocalDate value={place.updated}/></span></div>
+          {place.description && <p>{place.description[locale] || place.description.ko}</p>}
+          <dl className="facts">
+            <div><dt>{t('hours')}</dt><dd>{place.hours?.join('–') ?? t('unknown')}</dd></div>
+            <div><dt>{t('admission')}</dt><dd>{place.price === null ? t('unknown') : place.price === 0 ? t('free') : <Money amount={place.price}/>}</dd></div>
+            <div><dt>{t('address')}</dt><dd>{place.address ?? t('unknown')}</dd></div>
+            <div><dt>{t('coordinates')}</dt><dd>{place.lat.toFixed(3)}, {place.lng.toFixed(3)}</dd></div>
+            <div><dt>{t('visitMinutes')}</dt><dd>{place.minutes} {t('minute')} · {t('estimated')}</dd></div>
+            <div><dt>{t('parking')}</dt><dd>{maybe(place.parking)}</dd></div>
+            <div><dt>{t('charging')}</dt><dd>{maybe(place.charging)}</dd></div>
+            <div><dt>{t('accessible')}</dt><dd>{maybe(place.accessible)}</dd></div>
+          </dl>
+          {place.season && place.seasonSource && <p className="actions"><Badge tone="green">{t('seasonVerified')}</Badge>
+            <a className="text-link" href={place.seasonSource} target="_blank" rel="noreferrer">{t(place.season)}<ExternalLink size={14}/></a></p>}
+          <p className="muted">{t('placeNotice')}</p>{place.island && <Alert>{t('islandConflict')}</Alert>}
+          <a className="text-link" href={place.source} target="_blank" rel="noreferrer">{t('officialPlace')}<ExternalLink size={16}/></a>
+        </div>
+      </div>
+      {add && <Modal title={t('addToTrip')} onClose={() => setAdd(false)}>
+        <Alert>{error ? t(error) : ''}</Alert>
+        {!!trips.data?.length && <Field label={t('trips')}><select value={tripId} onChange={event => setTripId(event.target.value)}>
+          <option value="">{t('manual')}</option>{trips.data.map(trip => <option value={trip.id} key={trip.id}>{trip.title}</option>)}
+        </select></Field>}
+        <button className="button primary" onClick={async () => {
+          try {
+            if (!tripId) { nav('/trips/new?place=' + place.id); return }
+            const trip = await api<Trip>('/trips/' + tripId)
+            const updated = addToDraft(trip, 0, place)
+            await api('/trips/' + trip.id, 'PATCH', updated)
+            notify(t('tripSaved')); nav('/trips/' + tripId)
+          } catch (error) { setError((error as { code: string }).code) }
+        }}>{t('addPlace')}</button>
+      </Modal>}
+    </>}</RemoteBlock>
+  </div>
+}

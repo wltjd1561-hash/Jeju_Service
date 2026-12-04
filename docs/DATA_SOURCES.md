@@ -1,0 +1,35 @@
+# 데이터 출처와 이용 조건
+
+검토일 2026-12-04 (KST). 예제 장소 46곳은 편집용 분류와 근사 좌표를 가진 시연 카탈로그다. 운영시간·비용·체류시간·후기·환경 트리거는 예시 또는 추정이다. 시연 비용이 0으로 되어 있어도 현장 무료 여부는 공식 안내에서 확인해야 한다. 가격이 없는 경우에는 확인 필요로 유지한다. 아래 웹 페이지의 이용조건과 API 문서를 확인했으며 가입·신청·유료 호출을 하지 않았다.
+
+| 출처 | 확인 범위와 상태 |
+| --- | --- |
+| [제주관광빅데이터플랫폼 데이터맵](https://data.ijto.or.kr/bigdata/sub01.do), [자료실](https://data.ijto.or.kr/prog/rpstr/bigdata/sub04_01/list.do) | 공식 웹 조회·보고서 목록 확인. Cloud 직접 HTTP는 403이었고 검색 도구에서 읽었다. 내부 데이터맵 요청을 공개 API로 간주하지 않는다. 관측 기간·단위·재배포 조건이 있는 집계 파일 확보가 필요하다. |
+| [비짓제주](https://www.visitjeju.net), [관광정보 OPEN API](https://www.visitjeju.net/kr/visitJejuApi) | API 키 담당자 승인과 이용 가이드 준수 필요. 이용 조건 확인 및 키 확보 후 관광지 스키마 매핑과 호출 검증. 앱의 참고 링크는 별도 조회로 제공한다. |
+| [한국관광 데이터랩](https://datalab.visitkorea.or.kr) | 이동통신 방문, 신용카드 지출, 검색 지표를 각각 확인. 데이터 정의·분모가 다르므로 합산하지 않는다. |
+| [공공데이터포털](https://www.data.go.kr), [관광콘텐츠 15041982](https://www.data.go.kr/data/15041982/fileData.do) | CSV, 포털에 무료·이용 제한 없음으로 기재. 평일·주말 운영시간과 접근성 항목 확인. API 키 및 운영 데이터 미연동. |
+| [여행장소 15049995](https://www.data.go.kr/data/15049995/fileData.do) | CSV, 포털에 무료·이용 제한 없음으로 기재. 사용자 수기 장소, ID·이름·주소·WGS84·기준일로 구성. 상세 페이지의 다운로드 UI 확인. 개인 주소 여부와 관광지 적합성을 검토해야 하므로 대량 다운로드/수록하지 않았다. |
+| [국문 관광정보 15101578](https://www.data.go.kr/data/15101578/openapi.do) | 국문 관광정보 JSON/XML 개발 문서 확인. 사용자 승인된 서비스 키 필요. 이미지별 공공누리 유형 및 별도 피사체 권리 확인 필요. |
+| [카카오 지도 개요](https://developers.kakao.com/docs/ko/kakaomap/common), [Web SDK](https://apis.map.kakao.com/web/guide/) | 웹용 JavaScript 키와 도메인 등록 필요. SDK 미연동 상태에서는 별도 타일 없는 개념도를 표시한다. |
+| [카카오모빌리티 시작](https://developers.kakaomobility.com/guide/navi-api/start), [다중 경유지](https://developers.kakaomobility.com/guide/navi-api/waypoints) | REST 키, 사용 권한, 앱 한도와 계약 확인 필요. 단일 자동차 구간 전용 어댑터 구현. 응답의 거리 m, 시간 s, 경로 좌표 변환. 경유지·보행·대중교통 API는 확인 후 확장할 영역이다. 앱에서 실제 호출 검증하지 않았다. |
+| [기상청 단기예보](https://www.data.go.kr/data/15084084/openapi.do) | 공공누리 1유형·일부 제3자 권리 조건 확인. 초단기실황 어댑터는 승인된 서버 키와 KMA 격자 입력을 받는다. 발표 시각, 관측 시각, 캐시 시각을 구분한다. 미래 예보는 별도 어댑터 필요. 실제 키 호출 미실행. |
+| [비짓제주 AI 여행플래너](https://visitjeju.net/aiplanner), [여행공유](https://www.visitjeju.net/share/), [트리플](https://triple.guide) | 여행공유 페이지 확인. AI 플래너는 본문을 확인하지 못했고 Cloud에서 오류 페이지로 리디렉션됐다. 트리플은 검색 도구에서 NOL로 이동했으며 직접 요청은 403이었다. 화면·텍스트·동선을 복제하지 않았다. |
+
+## 필드별 출처
+
+- 비짓제주에서 확인한 계절 분류는 섭지코지 [봄](https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500343), 협재 [여름](https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500697), 산굼부리 [가을](https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500283), 카멜리아힐 [겨울](https://www.visitjeju.net/kr/themtour/view?contentsid=CNTS_300000000015296)에 표시한다. 개화나 해수욕장 운영의 현재 상태를 보장하는 데이터가 아니다.
+- 권역은 여행 동선용 분류다. 제주시 중심·북쪽과 한라산 어리목은 북부, 애월·한림·한경과 오설록 인근은 서부, 성산·구좌와 동쪽 조천 일부는 동부, 서귀포 중심·중문과 주요 남해안은 남부다. 출처 행정구역과는 별개다. 우도는 섬으로 별도 표시하며 개념도 구간은 연결 정보가 없으면 시간 미확인이다.
+- 좌표·영업시간 등 공개 레코드를 공식 자료에서 취득하면 원본 ID, 출처 URL, 기준일을 기록한다. 정규화된 장소는 `verified`로 import할 수 있다. 시연 카탈로그에 자동 포함되지 않는다.
+- 공식 통계에는 단위·해상도·정의·기준기간이 필요하다. 대시보드의 공식 집계는 입력된 공인 통계 자료만 조회한다. 개인정보 원자료는 수집하지 않는다.
+
+## 사진
+
+실제 제주 풍경을 파일로 저장하고 WebP로 축소했다. 카드 및 히어로에서 표시 영역에 맞춰 잘라 보인다. 라이선스와 저작자 표시를 소스 페이지에도 연결했다.
+
+| 사진 | 저작자와 라이선스 |
+| --- | --- |
+| [Seongsan Ilchulbong from the air](https://commons.wikimedia.org/wiki/File:Seongsan_Ilchulbong_from_the_air.jpg) | Korea.net / Korean Culture and Information Service · [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| [Hyeopjae](https://commons.wikimedia.org/wiki/File:Hyeopjae.jpg) | Lcarrion88 · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [Jeongbang](https://commons.wikimedia.org/wiki/File:Jeongbang.jpg) | Lcarrion88 · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [Jeju Hallasan](https://commons.wikimedia.org/wiki/File:Jeju_Hallasan.jpg) | Olga Lipunova · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| [Eorimok Trail at dusk](https://commons.wikimedia.org/wiki/File:Wooden_staircase_steps_in_the_forest_of_Hallasan_Park_Eorimok_Trail_at_dusk_on_Jeju_Island_in_South_Korea.jpg) | Basile Morin · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |

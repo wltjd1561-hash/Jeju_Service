@@ -1,0 +1,115 @@
+import { z } from 'zod'
+import { regions } from './catalog'
+export { regions } from './catalog'
+
+export const locales = ['ko', 'en', 'ja'] as const
+export type Locale = typeof locales[number]
+export const themes = ['nature', 'beach', 'culture', 'food', 'cafe', 'indoor', 'activity'] as const
+export const modes = ['car', 'transit', 'walk'] as const
+export const parties = ['couple', 'family', 'friends', 'solo'] as const
+export const costTypes = ['admission', 'food', 'transport', 'other'] as const
+export const version = '1.0.0'
+export const demoUpdated = '2026-12-04'
+export const localDate = (now = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(now)
+export const addDays = (date: string, days: number) => new Date(Date.parse(date) + days * 86400000).toISOString().slice(0, 10)
+export const dateSpan = (start: string, end: string) => 1 + Math.round((Date.parse(end) - Date.parse(start)) / 86400000)
+export const minutes = (value: number) => [Math.floor(value / 60), value % 60].map(part => String(part).padStart(2, '0')).join(':')
+export const asMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
+export const idSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/)
+const nullableId = idSchema.nullable()
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+const translated = z.object({ ko: z.string().min(1).max(300), en: z.string().max(300), ja: z.string().max(300) })
+export const placeSchema = z.object({
+  id: idSchema, names: translated, region: z.enum(regions), tags: z.array(z.enum(themes)).min(1).max(7),
+  category: z.enum(['landmark', 'beach', 'museum', 'market', 'cafe', 'restaurant', 'experience']),
+  lat: z.number().min(33).max(34), lng: z.number().min(125).max(128),
+  setting: z.enum(['indoor', 'outdoor', 'mixed']), minutes: z.number().int().min(15).max(240),
+  price: z.number().int().min(0).max(1000000).nullable(), hours: z.tuple([time, time]).nullable(),
+  island: z.boolean(), hidden: z.boolean(), parking: z.boolean().nullable().default(null),
+  charging: z.boolean().nullable().default(null), accessible: z.boolean().nullable().default(null),
+  source: z.url({ protocol: /^https$/ }), state: z.enum(['demo', 'verified']), updated: z.iso.date(),
+  sourceId: z.string().max(100).optional(), address: z.string().max(240).nullable().default(null),
+  description: translated.optional(), season: z.enum(['spring', 'summer', 'autumn', 'winter']).nullable().default(null),
+  seasonSource: z.url({ protocol: /^https$/ }).optional(),
+  photo: z.enum(['east', 'west', 'north', 'south', 'forest']).optional(),
+}).refine(place => !place.hours || place.hours[0] < place.hours[1], { message: 'hours' })
+export type Place = z.infer<typeof placeSchema>
+const date = z.iso.date().refine(value => value >= '2000-01-01' && value <= '2100-12-31')
+export const preferencesSchema = z.object({
+  start: date, end: date, party: z.enum(parties), size: z.number().int().min(1).max(12),
+  age: z.enum(['', '20s', '30s', '40s', '50s+']), interests: z.array(z.enum(themes)).max(5),
+  region: z.enum(['', ...regions]), pace: z.enum(['relaxed', 'balanced', 'active']),
+  mode: z.enum(modes), driving: z.enum(['beginner', 'regular', 'experienced']),
+  from: nullableId, to: nullableId, stay: nullableId, deadline: time,
+  budget: z.number().int().min(0).max(100000000).nullable(), budgetScope: z.enum(['group', 'person']),
+  include: z.array(z.enum(costTypes)).max(4), extra: z.number().int().min(0).max(100000000),
+  required: z.array(idSchema).max(20), exclude: z.array(idSchema).max(40), visited: z.array(idSchema).max(40),
+  breaks: z.boolean(), consent: z.boolean(),
+}).refine(p => dateSpan(p.start, p.end) >= 1 && dateSpan(p.start, p.end) <= 14, { message: 'dates' })
+export type Preferences = z.infer<typeof preferencesSchema>
+export function defaultPrefs(): Preferences {
+  const start = localDate()
+  return { start, end: addDays(start, 2), party: 'couple', size: 2, age: '', interests: ['nature'], region: '',
+    pace: 'balanced', mode: 'car', driving: 'beginner', from: null, to: null, stay: null, deadline: '18:00',
+    budget: null, budgetScope: 'group', include: ['admission', 'food', 'transport'], extra: 0,
+    required: [], exclude: [], visited: [], breaks: true, consent: false }
+}
+export const itemSchema = z.object({
+  id: idSchema, place: nullableId, kind: z.enum(['place', 'meal', 'rest']),
+  time, duration: z.number().int().min(5).max(480), locked: z.boolean(),
+  visit: z.enum(['pending', 'done', 'skipped']), actual: z.number().int().min(1).max(1440).nullable(),
+  note: z.string().max(500), reasons: z.array(z.string().max(80)).max(10),
+}).refine(item => (item.kind === 'place') === Boolean(item.place))
+export type Item = z.infer<typeof itemSchema>
+export const daySchema = z.object({ date, items: z.array(itemSchema).max(30) })
+export type Day = z.infer<typeof daySchema>
+export const tripSchema = z.object({
+  id: idSchema, title: z.string().trim().min(1).max(100), origin: z.enum(['ai', 'manual', 'copied']),
+  sourcePost: nullableId, run: nullableId, prefs: preferencesSchema,
+  days: z.array(daySchema).min(1).max(14), status: z.enum(['planned', 'ongoing', 'finished']),
+  revision: z.number().int().min(0), updated: z.string().max(40),
+}).refine(trip => trip.days.length === dateSpan(trip.prefs.start, trip.prefs.end)
+  && trip.days.every((day, index) => day.date === addDays(trip.prefs.start, index))
+  && new Set(trip.days.flatMap(day => day.items.map(item => item.id))).size === trip.days.flatMap(day => day.items).length)
+export type Trip = z.infer<typeof tripSchema>
+export type PublicItem = Pick<Item, 'place' | 'kind' | 'time' | 'duration'>
+export type Snapshot = {
+  title: string
+  days: PublicItem[][]
+  mode: Preferences['mode']
+  party: Preferences['party']
+  cost: number
+  size: number
+  regions: Place['region'][]
+}
+export type SessionUser = { id: string; nickname: string; locale: Locale; role: 'member' | 'admin'; fixture: boolean }
+export type Post = {
+  id: string; authorId: string; nickname: string; title: string; description: string; tags: Place['tags'];
+  travelled: boolean; fixture: boolean; created: string; snapshot: Snapshot;
+  rating: number | null; reviewCount: number; likes: number; saves: number; imports: number; liked: boolean; saved: boolean;
+}
+export const ratingSchema = z.object({
+  satisfaction: z.number().int().min(1).max(5), convenience: z.number().int().min(1).max(5).nullable(),
+  driving: z.number().int().min(1).max(5).nullable(), pace: z.number().int().min(1).max(5).nullable(),
+  value: z.number().int().min(1).max(5).nullable(), minutes: z.number().int().min(1).max(20000).nullable(),
+  party: z.enum(parties).nullable(), text: z.string().trim().min(1).max(2000), travelled: z.boolean(),
+})
+export type Rating = z.infer<typeof ratingSchema>
+export type Review = Rating & { authorId: string; nickname: string; fixture: boolean; created: string }
+export type Comment = { id: string; authorId: string; nickname: string; body: string; fixture: boolean; created: string }
+export type PostDetail = Post & { reviews: Review[]; comments: Comment[]; reportStatus: 'open' | 'resolved' | null }
+export const triggers = ['rain', 'crowd', 'delay', 'closure', 'fatigue'] as const
+export const replanSchema = z.object({
+  trigger: z.enum(triggers), day: z.number().int().min(0).max(13), place: nullableId,
+  delay: z.number().int().min(5).max(180), now: time.nullable(), preferences: preferencesSchema.optional(),
+})
+export type ReplanInput = z.infer<typeof replanSchema>
+export type Warning = { key: string; place?: string }
+export type Replan = { id: string; trip: Trip; warnings: Warning[]; base: number; trigger: string }
+export const statSchema = z.object({
+  id: idSchema, source: z.url({ protocol: /^https$/ }), agency: z.string().min(1).max(100),
+  metric: z.string().min(1).max(100), unit: z.string().min(1).max(50), definition: z.string().min(1).max(300),
+  start: date, end: date, region: z.enum(regions), value: z.number().nonnegative().nullable(),
+  license: z.string().min(1).max(200), observed: date,
+}).refine(stat => stat.end >= stat.start)
+export type TourismStat = z.infer<typeof statSchema>

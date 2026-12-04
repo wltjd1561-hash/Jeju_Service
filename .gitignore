@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env*
+!.env.example
+.runtime/
+data/raw/
+playwright-report/
+test-results/
+*.sqlite*

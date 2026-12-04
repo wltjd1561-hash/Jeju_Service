@@ -1,0 +1,426 @@
+import { useEffect, useState } from 'react'
+import { ArrowLeft, Bookmark, CalendarPlus, Check as CheckIcon, Copy, Link2, Map as MapIcon, Plus, Route, Save, Send, Sparkles } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { api, useRemote, writeLocal } from '../app/api'
+import { useApp } from '../app/state'
+import { addDays, asMinutes, defaultPrefs, minutes, modes, replanSchema, triggers, tripSchema,
+  type Day, type Item, type Place, type Preferences, type Replan, type ReplanInput, type Snapshot, type Trip, type Warning } from '../domain/model'
+import { blank, byPlace, constraints, cost, itemAt, totals } from '../domain/planning'
+import { Alert, Arrow, Badge, Check, Confirm, Empty, Field, Load, LocalDate, Modal, Money, PageHead, PlaceCard, RemoteBlock, SearchBox, Select, Warnings, placeName } from '../ui/common'
+import { CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TripCard } from '../ui/itinerary'
+import { PlacePicker, PreferencesFields } from './planner'
+import { addToDraft, draftKey, savedDraft } from './trip-draft'
+
+export function Trips() {
+  const { t, user, places, favoriteIds, sessionLoading } = useApp()
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('view') ?? 'allTrips'
+  const data = useRemote<Trip[]>(user ? '/trips' : null)
+  const options = ['allTrips', 'ai', 'manual', 'copied', 'ongoing', 'finished', 'favorite']
+  const draft = savedDraft()
+  return <div className="shell page">
+    <PageHead title={t(tab === 'replan' ? 'replan' : 'trips')} actions={<Link className="button primary" to="/trips/new"><CalendarPlus size={18}/>{t('manual')}</Link>}>
+      {t(tab === 'replan' ? 'demoWeather' : 'journeySubtitle')}
+    </PageHead>
+    <div className="tabs" role="group" aria-label={t('trips')}>{options.map(key =>
+      <button className="pill" key={key} aria-pressed={tab === key} onClick={() => setParams({ view: key })}>{t(key)}</button>)}</div>
+    {!user && !sessionLoading && <Empty action={<div className="actions"><Link className="button primary" to="/login" state={{ back: '/trips' }}>{t('login')}</Link>
+      <Link className="button secondary" to="/plan">{t('startPlan')}</Link>
+      {draft && <Link className="button secondary" to="/trips/new?draft=1">{t('unsaved')}</Link>}</div>}>{t('loginToContinue')}</Empty>}
+    {sessionLoading && <Load/>}
+    {user && tab === 'favorite' && <>{favoriteIds.length ? <div className="grid three">{places.filter(place => favoriteIds.includes(place.id)).map(place =>
+      <PlaceCard key={place.id} place={place}/>)}</div> : <Empty>{t('noResults')}</Empty>}</>}
+    {user && tab !== 'favorite' && <RemoteBlock remote={data}>{trips => {
+      const filtered = trips.filter(trip => tab === 'allTrips' || tab === 'replan' || trip.origin === tab || trip.status === tab)
+      return filtered.length ? <div className="grid three">{filtered.map(trip => <TripCard key={trip.id} trip={trip}/>)}</div>
+        : <Empty action={<Link className="button secondary" to="/plan"><Sparkles size={18}/>{t('startPlan')}</Link>}>{t('noTrips')}</Empty>
+    }}</RemoteBlock>}
+  </div>
+}
+export function TripRoute() {
+  const { id } = useParams()
+  const { t, user, sessionLoading, places } = useApp()
+  const [params] = useSearchParams()
+  const location = useLocation()
+  const fromState = location.state as { draft?: Trip; warnings?: Warning[] } | null
+  const data = useRemote<Trip>(id && user ? '/trips/' + id : null)
+  if (!id) {
+    if (params.get('place') && !places.length) return <div className="shell page"><Load/></div>
+    return <NewTrip key={location.key} draft={params.has('draft')} place={places.find(place => place.id === params.get('place'))}
+      initial={fromState?.draft} warnings={fromState?.warnings}/>
+  }
+  if (!user) return <div className="shell page">{sessionLoading ? <Load/> : <Empty action={<Link className="button primary" to="/login" state={{ back: location.pathname }}>{t('login')}</Link>}>{t('loginToContinue')}</Empty>}</div>
+  return <RemoteBlock remote={data}>{trip => <TripEditor key={trip.id + ':' + trip.revision} initial={trip} updateRemote={data.setData} refresh={data.refresh}/>}</RemoteBlock>
+}
+
+function NewTrip({ draft, place, initial, warnings }: { draft: boolean; place?: Place; initial?: Trip; warnings?: Warning[] }) {
+  const { t } = useApp()
+  const [first] = useState(() => {
+    if (draft) {
+      const parsed = tripSchema.safeParse(initial ?? savedDraft())
+      if (parsed.success) return parsed.data
+    }
+    const prefs = defaultPrefs()
+    prefs.end = prefs.start
+    const trip = blank(prefs, t('defaultTitle'))
+    return place ? addToDraft(trip, 0, place) : trip
+  })
+  return <TripEditor initial={first} initialWarnings={warnings}/>
+}
+
+function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
+  initial: Trip; initialWarnings?: Warning[]; updateRemote?: (trip: Trip) => void; refresh?: () => void
+}) {
+  const { t, locale, places, user, notify, catalogError, reloadCatalog } = useApp()
+  const [trip, setTrip] = useState(initial)
+  const [lastSaved, setLastSaved] = useState(initial)
+  const [day, setDay] = useState(0)
+  const [selected, select] = useState('')
+  const [error, setError] = useState('')
+  const [working, setWorking] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [showOptions, setShowOptions] = useState(initial.origin === 'manual' && initial.revision === 0)
+  const [modal, setModal] = useState<'replan' | 'share' | 'history' | null>(null)
+  const [removeItem, setRemoveItem] = useState<string | null>(null)
+  const [mobileView, setMobileView] = useState('list')
+  const [generatedWarnings, setGeneratedWarnings] = useState(initialWarnings)
+  const nav = useNavigate()
+  const map = byPlace(places)
+  const index = Math.min(day, trip.days.length - 1)
+  const current = trip.days[index]
+  const saved = trip.revision > 0
+  const dirty = JSON.stringify(trip) !== JSON.stringify(lastSaved)
+  const warnings = [...generatedWarnings, ...constraints(trip, map)]
+  const remaining = current.items.filter(item => item.visit === 'pending' && item.place)
+  useEffect(() => {
+    if (!trip.revision) writeLocal(draftKey, trip)
+  }, [trip])
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
+  function update(next: Trip) {
+    setTrip(next)
+    setGeneratedWarnings([])
+  }
+  function updateDay(change: (day: Day) => Day) {
+    update({ ...trip, days: trip.days.map((value, i) => i === index ? change(value) : value) })
+  }
+  function updateItem(id: string, patch: Partial<Item>) {
+    updateDay(value => ({ ...value, items: value.items.map(item => item.id === id ? { ...item, ...patch } : item) }))
+  }
+  function move(id: string, direction: number) {
+    updateDay(value => {
+      const items = [...value.items]
+      const from = items.findIndex(item => item.id === id)
+      const to = from + direction
+      if (!items[to]) return value
+      const [first, second] = [items[from], items[to]]
+      items[from] = { ...second, time: first.time }
+      items[to] = { ...first, time: second.time }
+      return { ...value, items }
+    })
+  }
+  function resize(increment: number) {
+    const days = [...trip.days]
+    if (increment > 0 && days.length < 14) days.push({ date: addDays(days.at(-1)!.date, 1), items: [] })
+    if (increment < 0 && days.length > 1) days.splice(index, 1)
+    const normalized = days.map((entry, i) => ({ ...entry, date: addDays(trip.prefs.start, i) }))
+    update({ ...trip, days: normalized, prefs: { ...trip.prefs, end: normalized.at(-1)!.date } })
+  }
+  function prefs(prefs: Preferences) {
+    const days = trip.days.map((value, i) => ({ ...value, date: addDays(prefs.start, i) }))
+    update({ ...trip, prefs: { ...prefs, end: days.at(-1)!.date }, days })
+  }
+  async function commit(method: 'save' | 'delete' | 'duplicate') {
+    setError('')
+    if (!user) {
+      writeLocal(draftKey, trip)
+      nav('/login', { state: { back: '/trips/new?draft=1' } })
+      return
+    }
+    if (method !== 'delete' && !tripSchema.safeParse(trip).success) { setError('invalid'); return }
+    setWorking(true)
+    try {
+      if (method === 'delete') {
+        await api('/trips/' + trip.id, 'DELETE', { revision: trip.revision })
+        nav('/trips')
+        return
+      }
+      const next = method === 'duplicate' ? { ...trip, id: crypto.randomUUID(), revision: 0, run: null } : trip
+      const updating = next.revision > 0
+      const value = await api<Trip>(updating ? '/trips/' + next.id : '/trips', updating ? 'PATCH' : 'POST', next)
+      setTrip(value); setLastSaved(value)
+      if (updating) updateRemote?.(value)
+      else { writeLocal(draftKey, null); nav('/trips/' + value.id, { replace: method === 'save' }) }
+      notify(t('tripSaved'))
+    } catch (error) {
+      setError((error as { code: string }).code)
+    } finally { setWorking(false) }
+  }
+  function apply(value: Trip) {
+    setModal(null); setTrip(value); setLastSaved(value); updateRemote?.(value); notify(t('success'))
+  }
+  async function regenerate() {
+    if (!tripSchema.safeParse(trip).success) { setError('invalid'); return }
+    setWorking(true)
+    setError('')
+    try {
+      const output = await api<{ trip: Trip; warnings: Warning[] }>('/plans/generate', 'POST', {
+        prefs: trip.prefs, title: trip.title, key: crypto.randomUUID(),
+      })
+      const used = new Set(trip.days.flatMap(value => value.items.map(item => item.place).filter(Boolean)))
+      const days = trip.days.map((value, i) => {
+        if (value.items.length >= 30 || value.items.some(item => item.locked || item.visit !== 'pending')) return value
+        const extras = output.trip.days[i]?.items.filter(item => item.place && !used.has(item.place)) ?? []
+        if (!value.items.length) {
+          extras.forEach(item => used.add(item.place))
+          return { ...value, items: extras }
+        }
+        const last = value.items.at(-1)!
+        const extra = extras[0]
+        const start = asMinutes(last.time) + last.duration + 25
+        if (!extra || start + extra.duration > asMinutes(trip.prefs.deadline)) return value
+        used.add(extra.place)
+        return { ...value, items: [...value.items, { ...extra, time: minutes(start) }] }
+      })
+      update({ ...trip, days, run: saved ? trip.run : output.trip.run })
+      if (JSON.stringify(days) === JSON.stringify(trip.days)) setGeneratedWarnings([{ key: 'replacementMissing' }])
+    } catch (error) { setError((error as { code: string }).code) }
+    finally { setWorking(false) }
+  }
+  return <div className="shell page editor">
+    <Link className="text-link back-link" to="/trips"><ArrowLeft size={17}/>{t('trips')}</Link>
+    <PageHead title={trip.title || t('defaultTitle')} eyebrow={<Badge tone="green">{t(trip.origin === 'ai' ? 'rules' : 'demoMode')}</Badge>}
+      actions={<button className="button primary" onClick={() => void commit('save')} disabled={working}><Save size={17}/>{t('save')}</button>}>
+      {t(trip.status)} · {t(trip.prefs.mode)} · {trip.days.length} {t('days')}
+    </PageHead>
+    {trip.sourcePost && <Link className="text-link" to={'/community/' + trip.sourcePost}>{t('sourcePost')}<Arrow/></Link>}
+    <Alert>{error ? t(error) : ''}</Alert>
+    {error === 'conflict' && <button className="button secondary" onClick={() => refresh?.()}>{t('refreshConflict')}</button>}
+    {catalogError && <Alert retry={reloadCatalog}>{t(catalogError)}</Alert>}
+    {dirty && <p className="unsaved" role="status">{t('unsaved')}</p>}
+    <section className="card panel toolbar-panel">
+      <div className="editor-toolbar">
+        <button className="button small secondary" onClick={() => setShowOptions(!showOptions)} aria-expanded={showOptions}><CalendarPlus size={16}/>{t('basic')}</button>
+        <button className="button small secondary" onClick={() => setAdding(true)}><Plus size={16}/>{t('addPlace')}</button>
+        <button className="button small secondary" onClick={() => resize(1)} disabled={trip.days.length === 14}><Plus size={16}/>{t('addDay')}</button>
+        {trip.days.length > 1 && <Confirm label={t('removeDay')} run={() => resize(-1)}/>}
+        {!saved && trip.origin === 'ai' && <button className="button small secondary" onClick={() => void regenerate()} disabled={working}><Sparkles size={16}/>{t('generate')}</button>}
+        {saved && <>
+          <button className="button small secondary" disabled={dirty} onClick={() => setModal('replan')}><Route size={16}/>{t('replan')}</button>
+          <button className="button small secondary" disabled={dirty} onClick={() => setModal('share')}><Link2 size={16}/>{t('share')}</button>
+          {dirty ? <button className="button small secondary" disabled title={t('saveFirst')}><Send size={16}/>{t('publish')}</button>
+            : <Link className="button small secondary" to={'/community/new?trip=' + trip.id}><Send size={16}/>{t('publish')}</Link>}
+          <button className="button small secondary" onClick={() => setModal('history')} disabled={dirty}>{t('revision')}</button>
+          <button className="button small secondary" onClick={() => void commit('duplicate')} disabled={working}><Copy size={16}/>{t('duplicate')}</button>
+          <Confirm label={t('remove')} run={() => void commit('delete')}/>
+        </>}
+      </div>
+      {dirty && saved && <p className="muted">{t('saveFirst')}</p>}
+      {!saved && trip.origin === 'ai' && <p className="muted">{t('generatePreserved')}</p>}
+      {showOptions && <div className="form-grid settings-grid">
+        <Field label={t('title')}><input maxLength={100} value={trip.title} onChange={e => update({ ...trip, title: e.target.value })}/></Field>
+        <Field label={t('start')}><input type="date" min="2000-01-01" max="2100-12-17" value={trip.prefs.start}
+          onChange={e => { if (e.target.value && e.target.value.length === 10) prefs({ ...trip.prefs, start: e.target.value }) }}/></Field>
+        <PlacePicker label={t('from')} value={trip.prefs.from} change={from => prefs({ ...trip.prefs, from })}/>
+        <PlacePicker label={t('to')} value={trip.prefs.to} change={to => prefs({ ...trip.prefs, to })}/>
+        <Select label={t('mode')} value={trip.prefs.mode} options={modes} onChange={mode => prefs({ ...trip.prefs, mode: mode as Preferences['mode'] })}/>
+        <Select label={t('visit')} value={trip.status} options={['planned', 'ongoing', 'finished']} onChange={status => update({ ...trip, status: status as Trip['status'] })}/>
+      </div>}
+    </section>
+    <CostPanel trip={trip}/>
+    <Warnings warnings={warnings}/>
+    {warnings.some(warning => warning.key === 'budgetConflict') && <Link className="text-link" to="/explore?needs=free">{t('addFree')}<Arrow/></Link>}
+    <div className="results-bar"><DayTabs count={trip.days.length} day={index} setDay={i => { setDay(i); select('') }}/><span className="muted"><LocalDate value={current.date}/></span></div>
+    <div className="segmented mobile-map-switch">
+      <button aria-pressed={mobileView === 'list'} onClick={() => setMobileView('list')}>{t('list')}</button>
+      <button aria-pressed={mobileView === 'map'} onClick={() => setMobileView('map')}><MapIcon size={17}/>{t('map')}</button>
+    </div>
+    <div className={'map-layout editor-layout mobile-' + mobileView}>
+      <section className="card panel timeline-panel">
+        <h2>{t('timeline')}</h2>
+        {trip.status === 'ongoing' && <div className="notice travel-mode"><CheckIcon size={17}/><div><strong>{t('todayRemaining')} {remaining.length}</strong>
+          <p>{t('nextStop')}: {remaining[0]?.time ?? '—'} {placeName(remaining[0]?.place ? map.get(remaining[0].place) : undefined, locale, '')}</p>
+          <p>{t('visitMinutes')}: {current.items.filter(item => item.visit === 'pending').reduce((sum, item) => sum + item.duration, 0)} {t('minute')}</p>
+          <p>{t('safeDriving')}</p></div></div>}
+        <Timeline day={current} prefs={trip.prefs} map={map} selected={selected} select={select} editing
+          change={updateItem} move={move} remove={setRemoveItem} dayCount={trip.days.length} dayIndex={index}
+          onMoveDay={(id, to) => {
+            if (to === index || trip.days[to].items.length >= 30) return
+            const item = current.items.find(item => item.id === id)
+            if (!item) return
+            const days = trip.days.map((value, i) => i === index ? { ...value, items: value.items.filter(item => item.id !== id) }
+              : i === to ? { ...value, items: [...value.items, item].sort((a, b) => a.time.localeCompare(b.time)) } : value)
+            update({ ...trip, days }); setDay(to)
+          }}/>
+        <button className="button secondary" onClick={() => setAdding(true)}><Plus size={17}/>{t('addPlace')}</button>
+      </section>
+      <aside className="editor-map"><DayMap day={current} prefs={trip.prefs} selected={selected} select={id => {
+        select(id)
+        document.getElementById('stop-' + id)?.scrollIntoView({ block: 'nearest' })
+      }}/><div className="map-caption"><span>{t('mode')}: {t(trip.prefs.mode)}</span><span>{t('legAssumptions')}</span></div></aside>
+    </div>
+    {adding && <AddStop onClose={() => setAdding(false)} select={(place, kind) => {
+      if (place) update(addToDraft(trip, index, place))
+      else updateDay(value => ({
+        ...value, items: value.items.length < 30 ? [...value.items, itemAt(null, value.items.at(-1)
+          ? asMinutes(value.items.at(-1)!.time) + value.items.at(-1)!.duration : 9 * 60, kind ?? 'rest')] : value.items,
+      }))
+      setAdding(false)
+    }}/>}
+    {removeItem && <Modal title={t('remove')} onClose={() => setRemoveItem(null)}><p>{t('confirmDelete')}</p>
+      <div className="actions"><button className="button secondary" onClick={() => setRemoveItem(null)}>{t('cancel')}</button>
+        <button className="button danger-fill" onClick={() => { updateDay(value => ({ ...value, items: value.items.filter(item => item.id !== removeItem) })); setRemoveItem(null) }}>{t('remove')}</button></div></Modal>}
+    {modal === 'replan' && <ReplanModal trip={trip} index={index} close={() => setModal(null)} apply={apply}/>}
+    {modal === 'share' && <ShareModal trip={trip} close={() => setModal(null)}/>}
+    {modal === 'history' && <HistoryModal trip={trip} close={() => setModal(null)} apply={apply}/>}
+  </div>
+}
+function AddStop({ onClose, select }: { onClose: () => void; select: (place: Place | null, kind?: 'meal' | 'rest') => void }) {
+  const { t, locale, places } = useApp()
+  const [query, setQuery] = useState('')
+  const list = places.filter(place => Object.values(place.names).join(' ').toLowerCase().includes(query.toLowerCase().trim())).slice(0, 15)
+  return <Modal title={t('addPlace')} onClose={onClose}>
+    <SearchBox label={t('search')} placeholder={t('defaultPlaceSearch')} value={query} change={setQuery}/>
+    {!list.length && <Empty>{t('noResults')}</Empty>}
+    <div className="picker-results">{list.map(place => <button className="place-option" onClick={() => select(place)} key={place.id}>
+      <span><strong>{placeName(place, locale)}</strong><small>{t(place.region)} · {t(place.category)}{place.island ? ' · ' + t('islandConflict') : ''}</small></span><Plus size={17}/>
+    </button>)}</div>
+    <div className="actions"><button className="button secondary" onClick={() => select(null, 'rest')}><Plus size={17}/>{t('rest')}</button>
+      <button className="button secondary" onClick={() => select(null, 'meal')}><Plus size={17}/>{t('meal')}</button></div>
+  </Modal>
+}
+function ReplanModal({ trip, index, close, apply }: { trip: Trip; index: number; close: () => void; apply: (trip: Trip) => void }) {
+  const { t, places } = useApp()
+  const [value, setValue] = useState<ReplanInput>({ day: index, trigger: 'rain', place: null, delay: 30, now: null })
+  const [proposal, setProposal] = useState<Replan | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [prefs, setPrefs] = useState(trip.prefs)
+  const [custom, setCustom] = useState(false)
+  const map = byPlace(places)
+  async function send() {
+    setError('')
+    if (!proposal && !replanSchema.safeParse({ ...value, preferences: custom ? prefs : undefined }).success) { setError('invalid'); return }
+    if (!proposal && (value.trigger === 'closure' || value.trigger === 'crowd') && !value.place) { setError('invalid'); return }
+    setBusy(true)
+    try {
+      if (proposal) apply(await api<Trip>('/trips/' + trip.id + '/replan/apply', 'POST', { proposal: proposal.id }))
+      else setProposal(await api<Replan>('/trips/' + trip.id + '/replan', 'POST', { ...value, preferences: custom ? prefs : undefined }))
+    } catch (error) { setError((error as { code: string }).code) }
+    finally { setBusy(false) }
+  }
+  const choices = trip.days[value.day].items.flatMap(item => item.place ? places.filter(place => item.place === place.id) : [])
+  return <Modal title={t(proposal ? 'compare' : 'replan')} onClose={close}>
+    <p className="muted">{t('demoWeather')}</p>
+    <Alert>{error ? t(error) : ''}</Alert>
+    {proposal ? <>
+      <ReplanChanges before={trip} after={proposal.trip} map={map}/>
+      <div className="compare-grid">{[[trip, 'before'], [proposal.trip, 'after']].map(([entry, label]) => {
+        const data = entry as Trip
+        const summary = totals(data, map)
+        return <div className="compare-panel" key={String(label)}><h3>{t(String(label))}</h3>
+          <p>{summary.km.toFixed(1)} km · ≈ {summary.minutes} {t('minute')} · <Money amount={cost(data, map).total}/></p>
+          {data.days.map((day, index) => <details key={day.date} open={index === value.day}><summary>{t('day')} {index + 1}</summary>
+            <Timeline day={day} prefs={data.prefs} map={map} selected=""/>
+          </details>)}
+        </div>
+      })}</div>
+      <Warnings warnings={proposal.warnings}/>
+    </> : <div className="form-stack">
+      <Select label={t('trigger')} options={triggers} value={value.trigger} onChange={key => setValue({ ...value, trigger: key as ReplanInput['trigger'] })}/>
+      <Select label={t('day')} options={trip.days.map((entry, i) => [String(i), entry.date])} value={String(value.day)}
+        onChange={day => setValue({ ...value, day: Number(day), place: null })}/>
+      {(value.trigger === 'closure' || value.trigger === 'crowd') && <PlacePicker label={t('place')} choices={choices} value={value.place} change={place => setValue({ ...value, place })}/>}
+      {value.trigger === 'delay' && <Field label={t('delayMinutes')}><input type="number" min={5} max={180} value={value.delay} onChange={e => setValue({ ...value, delay: Number(e.target.value) })}/></Field>}
+      <Field label={t('now')}><input type="time" value={value.now ?? ''} onChange={e => setValue({ ...value, now: e.target.value || null })}/></Field>
+      <Check label={t('changePreferences')} checked={custom} onChange={setCustom}/>
+      {custom && [0, 1, 2, 3].map(step => <PreferencesFields key={step} step={step} value={prefs} change={setPrefs} fixedStart/>)}
+    </div>}
+    <div className="form-actions"><button className="button secondary" onClick={close}>{t('cancel')}</button>
+      <button className="button primary" disabled={busy} onClick={() => void send()}>{busy && <Load small/>}{t(proposal ? 'apply' : 'compare')}</button></div>
+  </Modal>
+}
+function ReplanChanges({ before, after, map }: { before: Trip; after: Trip; map: Map<string, Place> }) {
+  const { locale, t } = useApp()
+  const old = new Map(before.days.flatMap(day => day.items.map(item => [item.id, { ...item, date: day.date }] as const)))
+  const next = new Map(after.days.flatMap(day => day.items.map(item => [item.id, { ...item, date: day.date }] as const)))
+  const label = (item: Item) => item.place ? placeName(map.get(item.place), locale, t('place')) : t(item.kind)
+  const changes = [...next.values()].flatMap(item => {
+    const previous = old.get(item.id)
+    if (!previous) return [{ key: 'changeAdded', item, detail: item.reasons.map(t).join(' · ') }]
+    if (previous.time !== item.time || previous.date !== item.date) return [{ key: 'changeTime', item, detail: previous.time + ' → ' + item.time }]
+    return []
+  })
+  for (const item of old.values()) if (!next.has(item.id)) changes.push({ key: 'changeRemoved', item, detail: '' })
+  const prev = totals(before, map), curr = totals(after, map)
+  const format = (n: number, digits = 0) => new Intl.NumberFormat(locale, { signDisplay: 'exceptZero', maximumFractionDigits: digits }).format(n)
+  return <div className="card panel change-summary">
+    <h3>{t('changeSummary')}</h3><p className="muted">{format(curr.km - prev.km, 1)} km · {format(curr.minutes - prev.minutes)} {t('minute')} · ₩{format(cost(after, map).total - cost(before, map).total)} · {t('estimated')}</p>
+    {changes.length ? <ul>{changes.map(({ key, item, detail }) => <li key={item.id + key}><strong>{t(key)}</strong> {label(item)} {detail && ' · ' + detail}</li>)}</ul>
+      : <p>{t('noChanges')}</p>}
+  </div>
+}
+function ShareModal({ trip, close }: { trip: Trip; close: () => void }) {
+  const { t, notify } = useApp()
+  const [output, setOutput] = useState<{ token: string; expires: string } | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const url = output ? location.origin + location.pathname + '#/share/' + output.token : ''
+  async function update(method: 'POST' | 'DELETE') {
+    setBusy(true); setError('')
+    try {
+      const result = await api<{ token: string; expires: string } | null>('/trips/' + trip.id + '/share', method)
+      setOutput(result)
+      notify(t('success'))
+    } catch (error) { setError((error as { code: string }).code) }
+    finally { setBusy(false) }
+  }
+  return <Modal title={t('share')} onClose={close}>
+    <p>{t('sharePreview')}</p><p className="muted">{t('confirmShare')}</p><Alert>{error ? t(error) : ''}</Alert>
+    <div className="actions"><button className="button primary" disabled={busy} onClick={() => void update('POST')}><Link2 size={17}/>{t('issueShare')}</button>
+      <Confirm label={t('revoke')} run={() => void update('DELETE')}>{t('confirmAction')}</Confirm></div>
+    {output && <div className="form-stack share-result"><Field label={t('share')}><input readOnly value={url} onFocus={e => e.currentTarget.select()}/></Field>
+      <p className="muted">{t('expiry')}: <LocalDate value={output.expires}/></p><div className="actions">
+        <button className="button secondary" onClick={() => navigator.clipboard.writeText(url).then(() => notify(t('success'))).catch(() => setError('offline'))}>
+          <Copy size={17}/>{t('copyLink')}</button><Link className="text-link" to={'/share/' + output.token}>{t('readOnly')}<Arrow/></Link></div></div>}
+  </Modal>
+}
+function HistoryModal({ trip, close, apply }: { trip: Trip; close: () => void; apply: (trip: Trip) => void }) {
+  const { t } = useApp()
+  const [error, setError] = useState('')
+  const history = useRemote<{ version: number; updated: string }[]>('/trips/' + trip.id + '/revisions')
+  return <Modal title={t('revision')} onClose={close}><Alert>{error ? t(error) : ''}</Alert><RemoteBlock remote={history}>{data =>
+    data.length ? data.map(entry => <div className="history-row" key={entry.version}><span>v{entry.version} · <LocalDate value={entry.updated}/></span>
+      <Confirm label={t('restore')} run={async () => {
+        try { apply(await api<Trip>('/trips/' + trip.id + '/restore', 'POST', { version: entry.version, revision: trip.revision })) }
+        catch (error) { setError((error as { code: string }).code) }
+      }}>{t('confirmAction')}</Confirm></div>) : <Empty>{t('noResults')}</Empty>
+  }</RemoteBlock></Modal>
+}
+
+export function SharedTrip() {
+  const { token } = useParams()
+  const { t, requireUser } = useApp()
+  const data = useRemote<{ snapshot: Snapshot; expires: string }>('/share/' + token)
+  const nav = useNavigate()
+  const [error, setError] = useState('')
+  const [key] = useState(() => crypto.randomUUID())
+  const [busy, setBusy] = useState(false)
+  return <div className="shell page"><RemoteBlock remote={data}>{entry => <>
+    <PageHead title={t('share')} eyebrow={<Badge tone="green">{t('readOnly')}</Badge>} actions={<button className="button primary" disabled={busy} onClick={async () => {
+      if (!requireUser()) return
+      setBusy(true)
+      try {
+        const trip = await api<Trip>('/share/' + token + '/import', 'POST', { key })
+        nav('/trips/' + trip.id)
+      } catch (error) { setError((error as { code: string }).code) }
+      finally { setBusy(false) }
+    }}><Bookmark size={17}/>{t('copyTrip')}</button>}>{t('expiry')} · <LocalDate value={entry.expires}/></PageHead>
+    <Alert>{error ? t(error) : ''}</Alert>
+    <p>{t('importedDate')}</p><PublicItinerary snapshot={entry.snapshot}/>
+  </>}</RemoteBlock></div>
+}
