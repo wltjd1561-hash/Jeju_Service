@@ -30,10 +30,9 @@ await once(front,'listening')
 const origin='https://127.0.0.1:'+front.address().port
 const root = fileURLToPath(new URL('..', import.meta.url))
 const password='isolated-synthetic-test-password-2026'
-const invite='isolated-synthetic-invite-code-2026'
 const db=join(folder,'qa.sqlite')
 const env={...process.env, PORT:String(port), APP_MODE:'production', APP_ORIGIN:origin, APP_DB:db,
-  APP_SIGNUP_CODE:invite, TRUST_PROXY_HOPS:'1'}
+  TRUST_PROXY_HOPS:'1'}
 let child
 async function start(){
   child=spawn(process.execPath,['--import','tsx','src/server/start.ts'],{cwd:root,env})
@@ -58,7 +57,6 @@ async function createMember(page,name) {
   await page.getByLabel('이메일').fill(name.replace(/[^a-z]/gi,'').toLowerCase()+'@integration.example')
   await page.getByLabel('닉네임').fill(name)
   await page.getByLabel('비밀번호').fill(password)
-  await page.getByLabel('가입 코드').fill(invite)
   await page.getByRole('button',{name:'회원가입',exact:true}).click()
   await expect(page).toHaveURL(/#\/trips$/)
   const cookies=await page.context().cookies()
@@ -71,6 +69,8 @@ try {
   const alice=await pc.newPage(), bob=await phone.newPage()
   await alice.goto(origin+'/#/login')
   await expect(alice.getByRole('button',{name:'여행자 A',exact:true})).toHaveCount(0)
+  await alice.getByRole('link',{name:'회원가입',exact:true}).click()
+  await expect(alice).toHaveURL(/#\/signup$/)
   await createMember(alice,'Desktop QA')
   await createMember(bob,'Mobile QA')
   const places=await alice.evaluate(async()=> (await (await fetch('/api/places/catalog')).json()).data)

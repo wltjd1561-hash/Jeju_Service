@@ -1,4 +1,3 @@
-import { timingSafeEqual } from 'node:crypto'
 import type { AppConfig } from './config'
 import { kmaForecast, weatherRisk } from './forecast'
 import { verifiedSignals } from './public-data'
@@ -28,6 +27,7 @@ const pagination = (req: Request) => z.coerce.number().int().min(1).max(10000).p
 const email = z.email().max(150).transform(value => value.toLowerCase())
 const nickname = z.string().trim().min(2).max(26)
 const credentials = z.object({ email, password: z.string().min(8).max(128) })
+const signupFields = credentials.extend({ nickname, locale: z.enum(locales) })
 const postFields = z.object({ title: z.string().trim().min(1).max(100), description: z.string().trim().min(1).max(500),
   tags: z.array(z.enum(themes)).max(5), travelled: z.boolean() })
 const publishFields = postFields.extend({ trip: idSchema, selected: z.array(z.number().int().min(0).max(13)).min(1).max(14), key: idSchema })
@@ -135,7 +135,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
   })
   api.use(express.json({ limit: '192kb' }))
   api.get('/health', routeHandler(() => ({ ready: true, connections })))
-  api.get('/runtime', routeHandler(() => ({ production: config.production, inviteSignup: !config.production || Boolean(config.invitation),
+  api.get('/runtime', routeHandler(() => ({ production: config.production,
     mapKey: config.mapKey ?? null, directions: Boolean(directions), forecasts: Boolean(forecasts) })))
   api.get('/session', routeHandler((_req, res) => res.locals.user ?? null))
   api.post('/auth/login', routeHandler((req, res) => {
@@ -148,10 +148,8 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
   }))
   api.post('/auth/signup', routeHandler((req, res) => {
     limit('signup:' + (req.ip ?? 'local'), 10)
-    const data = credentials.extend({ nickname, locale: z.enum(locales), invitation: z.string().max(200).optional() }).parse(req.body)
+    const data = signupFields.parse(req.body)
     if (config.production) {
-      if (!config.invitation || !timingSafeEqual(Buffer.from(digest(config.invitation)), Buffer.from(digest(data.invitation ?? ''))))
-        return fail(403, 'inviteRequired')
       if (data.email.endsWith('.test') || data.password.length < 12) return fail(400, 'invalid')
     } else if (!data.email.endsWith('.test')) fail(400, 'demoEmail')
     antiPrivate(data.nickname)

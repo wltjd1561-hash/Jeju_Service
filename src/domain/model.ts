@@ -133,6 +133,6 @@ export type RoadLeg = {
   points?: [number, number][]
 }
 export type RuntimeInfo = {
-  production: boolean; inviteSignup: boolean; mapKey: string | null
+  production: boolean; mapKey: string | null
   directions: boolean; forecasts: boolean
 }

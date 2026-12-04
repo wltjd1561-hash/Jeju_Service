@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import express from 'express'
-import { Store, demoPassword } from '../src/server/store'
+import { Store, demoPassword, password } from '../src/server/store'
 import { loadVerifiedData, verifiedSignals } from '../src/server/public-data'
 import { configuration } from '../src/server/config'
 import { buildApi } from '../src/server/api'
@@ -104,13 +104,12 @@ test('P03 — KMA forecast is keyed to KST and keeps out-of-range weather unknow
   assert.equal(await forecast(place, '2026-12-10', '19:10'), null)
   assert.equal(calls, 1)
 })
-test('P04 — public invite auth and SQLite restart, two independent sessions', async () => {
+test('P04 — public signup, abuse controls and existing data after SQLite restart', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'jeju-phase2-'))
   const database = join(dir, 'persistent.sqlite')
   const source = 'https://jeju.integration.example'
-  const invitation = 'local-integration-test-code-long'
   assert.throws(() => configuration({ APP_MODE: 'production', APP_ORIGIN: source, APP_DB: '.runtime/demo.sqlite' }))
-  const config = configuration({ APP_MODE: 'production', APP_ORIGIN: source, APP_DB: database, APP_SIGNUP_CODE: invitation })
+  const config = configuration({ APP_MODE: 'production', APP_ORIGIN: source, APP_DB: database })
   let store = new Store(database)
   let address: string
   let stop: () => Promise<void>
@@ -131,18 +130,34 @@ test('P04 — public invite auth and SQLite restart, two independent sessions', 
       headers: { 'X-Jeju-Request': '1', 'Content-Type': 'application/json', Origin: source, ...(cookie ? { Cookie: cookie } : {}) },
       body: payload === undefined ? undefined : JSON.stringify(payload),
     })
-    return { response, payload: (await response.json()).data }
+    const body = await response.json()
+    return { response, payload: body.data, code: body.error?.code }
   }
   const credentials = (name: string) => ({ email: name + '@integration.example', password: 'correct-horse-local-2026', nickname: 'Trip ' + name, locale: 'en' })
+  const existing = credentials('existing')
+  store.run("INSERT INTO users VALUES(?,?,?,?,'member',?,0)", 'existing-member', existing.email, password(existing.password), existing.nickname, existing.locale)
   await open()
   try {
     assert.equal((await client('/runtime')).payload.production, true)
     assert.equal((await client('/auth/login','POST',{ email: 'admin@example.test', password: demoPassword })).response.status, 401)
-    assert.equal((await client('/auth/signup','POST',credentials('first'))).response.status, 403)
-    const first = await client('/auth/signup','POST',{ ...credentials('first'), invitation })
-    const second = await client('/auth/signup','POST',{ ...credentials('second'), invitation })
-    assert.equal(first.payload.role, 'member')
+    const first = await client('/auth/login', 'POST', existing)
+    assert.equal(first.payload.id, 'existing-member')
+    const signup = (payload: object) => client('/auth/signup', 'POST', payload)
+    const second = await signup({ ...credentials('second'), role: 'admin' })
+    assert.equal(second.response.status, 200)
     assert.equal(second.payload.role, 'member')
+    assert.equal((await signup({ ...credentials('weak'), password: '12345678901' })).response.status, 400)
+    assert.equal((await signup({ ...credentials('long'), password: 'a'.repeat(129) })).response.status, 400)
+    assert.equal((await signup({ ...credentials('invalid'), email: 'bad-address' })).response.status, 400)
+    assert.equal((await signup({ ...credentials('fixture'), email: 'someone@example.test' })).response.status, 400)
+    assert.equal((await signup({ ...existing, email: existing.email.toUpperCase(), password: 'different-test-password' })).response.status, 400)
+    assert.equal((await client('/auth/login', 'POST', existing)).payload.id, 'existing-member')
+    for (let attempt = 7; attempt <= 10; attempt++) {
+      assert.equal((await signup({ ...credentials('invalid'), email: 'bad-address' })).response.status, 400)
+    }
+    const limited = await signup(credentials('limited'))
+    assert.equal(limited.response.status, 429)
+    assert.equal(limited.code, 'rateLimit')
     const cookie = (response: Response) => {
       const raw = response.headers.get('set-cookie') ?? ''
       assert.match(raw, /HttpOnly/)
