@@ -193,8 +193,16 @@ def read_osm(sources, official):
             doc = entry('osm-' + record['type'] + '-' + osm_id, name, category, lat, lng,
                 'https://www.openstreetmap.org/' + record['type'] + '/' + osm_id, updated, 'ODbL 1.0')
             doc['names'].update(en=tags.get('name:en', '')[:120], ja=tags.get('name:ja', '')[:120])
+            alias_fields = ('alt_name:ko', 'alt_name:en', 'alt_name:ja', 'alt_name', 'name:ja_kana', 'name:ja-Hira', 'name:ja-Latn', 'name:ko-Latn')
+            aliases = list(dict.fromkeys(value.strip()[:120] for field in alias_fields for value in tags.get(field, '').split(';')))
+            aliases = [value for value in aliases if value and value not in doc['names'].values()]
+            if aliases:
+                doc['aliases'] = aliases[:16]
             doc['sourceId'] = record['type'] + '-' + osm_id
             doc['hoursWeek'] = osm_hours(tags.get('opening_hours'))
+            # The record describes June hydrangeas, not a year-round road attraction.
+            if doc['id'] == 'osm-node-4826763640' and re.match(r'^6월\s+수국', name):
+                doc['activityMonths'] = [6]
             if tags.get('addr:street') and tags.get('addr:housenumber'):
                 doc['address'] = (tags['addr:street'] + ' ' + tags['addr:housenumber'])[:240]
             if tags.get('wheelchair') in ('yes', 'no'):

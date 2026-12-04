@@ -1,6 +1,7 @@
 import type { Locale } from '../domain/model'
 
 const dictionary = {
+  catalogRefsRemoved: ['선택한 카탈로그에서 찾을 수 없어 제외된 장소입니다.','These selections were unavailable in the selected catalog and were removed.','選択したカタログにない場所を除外しました。'],
   catalogMode: ['장소 데이터','Place data','スポットデータ'],
   verifiedCatalogTitle: ['출처가 있는 제주 장소를 찾아보세요','Explore Jeju places with documented sources','出典のある済州のスポットを探索'],
   verifiedCatalogHelp: ['주소와 운영시간은 공개 자료에서 확인된 항목만 표시합니다.','Addresses and hours appear when available in the public records.','住所や営業時間は公開資料で確認できた項目のみ表示します。'],
@@ -171,6 +172,20 @@ const dictionary = {
   noPlan: ['일정에 넣을 장소가 없습니다. 장소나 조건을 바꿔 보세요.','No places fit this itinerary. Try changing the places or constraints.','旅程に入れられる場所がありません。場所や条件を変更してください。'],
   emptyDay: ['이날의 일정이 비어 있습니다.','This day has no stops yet.','この日の予定はまだありません。'],
   requiredConflict: ['필수 장소와 시간·이동 제약 충돌','Must-visit conflicts with time or transport','必須の場所が時間・移動の条件と競合'],
+  provisionalHours: ['잠정 시각 · 운영시간 확인 필요','Provisional time · check opening hours','仮の時刻・営業時間は要確認'],
+  mealWindowUnavailable: ['점심시간(11:30~14:00)에 맞는 식사 시간을 배정할 수 없는 날이 있습니다.','Some days have no lunch slot within 11:30–14:00.','11:30〜14:00に昼食時間を確保できない日があります。'],
+  mealBudgetUnavailable: ['예산 범위에서 점심을 배정할 수 없는 날이 있습니다.','Some days have no lunch slot within budget.','予算内で昼食を組み込めない日があります。'],
+  seasonUnavailable: ['선택한 여행일에는 계절 한정 활동을 추천할 수 없습니다.','This seasonal activity falls outside your trip dates.','この季節限定の体験は旅行日程の対象外です。'],
+  activityMonths: ['이 자료에 표시된 활동 시기','Activity months in this source','資料に記載された体験時期'],
+  seasonalHours: ['시기별 운영시간','Seasonal opening hours','時期別の営業時間'],
+  lastEntry: ['입장 마감','Last entry','最終入場'],
+  adultAdmission: ['개인 성인 1명 기준','Per adult, individual rate','大人1名の個人料金'],
+  monthlyClosure: ['매월 첫째 월요일 휴무입니다. 공휴일이면 다음 날 휴무이므로 방문 전 공식 안내를 확인하세요.','Closed on the first Monday each month, or the next day if it is a holiday. Check the official notice.','毎月第1月曜日は休業（祝日の場合は翌日）。訪問前に公式案内をご確認ください。'],
+  communityFirstPost: ['아직 공개 일정이 없습니다. 일정을 만든 후 나의 여행에서 게시할 수 있어요.','No public trips yet. Build an itinerary, then publish it from My Trips.','公開旅程はまだありません。旅程を作成し、マイトリップから公開できます。'],
+  originalPlaceName: ['현지 원문 이름','Original local name','現地の原文表記'],
+  replanChooseTrip: ['저장한 여행을 열고 일정 재설계를 선택하세요. 변경안을 비교한 뒤 적용할 수 있습니다.','Open a saved trip and choose Replan to review changes before applying.','保存済みの旅程を開いて見直しを選ぶと、変更案を比較してから適用できます。'],
+  mapKakao: ['카카오 지도','Kakao Maps','Kakao Maps'],
+  checkedOn: ['확인일','Checked on','確認日'],
   hoursUnknown: ['운영시간 확인 필요','Check opening hours','営業時間の確認が必要'],
   hoursConflict: ['시연 운영시간과 충돌','Outside demo opening hours','デモ営業時間外'],
   overlap: ['앞 장소와 시간이 겹치거나 이동 시간이 부족합니다.','Stops overlap or travel time is too short.','前の予定と重複、または移動時間が不足しています。'],

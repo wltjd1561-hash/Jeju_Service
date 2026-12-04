@@ -96,6 +96,7 @@ export function SearchBox({ value, change, submit, label, placeholder, onComposi
   value: string; change: (value: string) => void; submit?: FormEventHandler; label: string; placeholder?: string; onComposition?: (value: boolean) => void
 }) {
   const input = <><Search size={21} aria-hidden="true"/><input type="search" aria-label={label} placeholder={placeholder ?? label} maxLength={100} value={value}
+    onKeyDown={event => { if (!submit && event.key === 'Enter') event.preventDefault() }}
     onCompositionStart={() => onComposition?.(true)} onCompositionEnd={() => onComposition?.(false)} onChange={event => change(event.target.value)}/></>
   return submit ? <form role="search" className="search-box" onSubmit={submit}>{input}<button className="button primary">{label}<Arrow/></button></form>
     : <div className="search-box">{input}</div>
@@ -121,13 +122,13 @@ export function PlaceImage({ place, className }: { place: Place; className?: str
   return place.photo ? <img className={className} src={photo(place.photo === 'east' ? 'east-800' : place.photo)} alt={placeName(place, locale)} loading="lazy"/>
     : <div className={'image-placeholder ' + (className ?? '')} data-region={place.region} aria-hidden="true"><Mountain size={55} strokeWidth={1.1}/></div>
 }
-export function PlaceCard({ place, active, select }: { place: Place; active?: boolean; select?: () => void }) {
+export function PlaceCard({ place, active, select, linkState }: { place: Place; active?: boolean; select?: () => void; linkState?: unknown }) {
   const { t, locale } = useApp()
   return <article className={'card place-card' + (active ? ' highlighted' : '')}>
-    <Link to={'/places/' + place.id} className="image-link" aria-label={placeName(place, locale)}><PlaceImage place={place}/></Link>
+    <Link to={'/places/' + place.id} state={linkState} className="image-link" aria-label={placeName(place, locale)}><PlaceImage place={place}/></Link>
     <div className="card-body"><div className="card-meta"><span><MapPin size={14}/>{t(place.region)}</span><Badge tone="amber">{t(place.state)}</Badge></div>
-      <div className="card-title"><h3><Link to={'/places/' + place.id}>{placeName(place, locale)}</Link></h3><Favorite id={place.id}/></div>
-      <p>{t(place.category)} · {t(place.setting)}</p>
+      <div className="card-title"><h3><Link to={'/places/' + place.id} state={linkState}>{placeName(place, locale)}</Link></h3><Favorite id={place.id}/></div>
+      <p>{t(place.category)} · {t(place.setting)}{!place.names[locale] && ' · ' + t('originalPlaceName')}</p>
       {place.season && place.seasonSource && <Badge tone="green">{t(place.season)} · {t('verified')}</Badge>}
       {select && <button className="text-button" onClick={select}>{t('map')} <Arrow/></button>}
     </div>

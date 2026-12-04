@@ -30,6 +30,7 @@ export default function Community() {
     return () => clearTimeout(timeout)
   }, [q, search, composing, setParams])
   const remote = useRemote<Results<Post>>('/community?' + params.toString())
+  const filtered = ['q', 'region', 'party', 'mode', 'tag', 'days', 'page'].some(key => params.has(key)) || params.get('sort') === 'saved'
   function change(key: string, value: string) {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
@@ -53,7 +54,9 @@ export default function Community() {
     <div className="results-bar"><strong>{t('results')} {remote.data?.total ?? '—'}</strong><span className="muted">{t('popularRule')}</span></div>
     <RemoteBlock remote={remote}>{data => <>
       {data.items.length > 0 ? <div className="grid three">{data.items.map(post => <PostCard key={post.id} post={post} refresh={remote.refresh}/>)}</div>
-        : <Empty>{t('noResults')}</Empty>}
+        : filtered ? <Empty action={<button className="button secondary" onClick={() => { setSearch(''); setParams({}) }}>{t('clear')}</button>}>
+          {t('noResults')}
+        </Empty> : <Empty action={<Link className="button secondary" to="/plan">{t('startPlan')}<Arrow/></Link>}>{t('communityFirstPost')}</Empty>}
       <Pagination data={data} page={Number(params.get('page') || '1')} setPage={value => change('page', String(value))}/>
     </>}</RemoteBlock>
   </div>

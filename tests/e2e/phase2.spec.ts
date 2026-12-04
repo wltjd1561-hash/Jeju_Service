@@ -32,7 +32,7 @@ test('P07 — official dashboard and recommendation evidence are separate from s
   await page.goto('/#/login')
   await page.getByRole('button', { name: '관리자 대시보드', exact: true }).click()
   await expect(page.getByRole('heading', { name: '추천 점수 근거 확인' })).toBeVisible()
-  await expect(page.getByText('rules-2.0.0', { exact: true }).last()).toBeVisible()
+  await expect(page.getByText('rules-2.1.0', { exact: true }).last()).toBeVisible()
   await page.getByLabel('데이터 출처', { exact: true }).selectOption('official')
   await expect(page.getByRole('heading', { name: '공표 지점의 과거 입장객 수' })).toBeVisible()
   await expect(page.getByText('관광 소비 · 데이터 미연동', { exact: true })).toBeVisible()

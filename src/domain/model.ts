@@ -8,7 +8,7 @@ export const themes = ['nature', 'beach', 'culture', 'food', 'cafe', 'indoor', '
 export const modes = ['car', 'transit', 'walk'] as const
 export const parties = ['couple', 'family', 'friends', 'solo'] as const
 export const costTypes = ['admission', 'food', 'transport', 'other'] as const
-export const version = '2.0.0'
+export const version = '2.1.0'
 export const demoUpdated = '2026-12-04'
 export const localDate = (now = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(now)
 export const addDays = (date: string, days: number) => new Date(Date.parse(date) + days * 86400000).toISOString().slice(0, 10)
@@ -35,6 +35,14 @@ export const placeSchema = z.object({
   sourceId: z.string().max(100).optional(), address: z.string().max(240).nullable().default(null),
   description: translated.optional(), season: z.enum(['spring', 'summer', 'autumn', 'winter']).nullable().default(null),
   seasonSource: z.url({ protocol: /^https$/ }).optional(),
+  aliases: z.array(z.string().min(1).max(120)).max(16).optional(),
+  activityMonths: z.array(z.number().int().min(1).max(12)).min(1).max(12).optional(),
+  visitInfo: z.object({
+    source: z.url({ protocol: /^https$/ }), checked: z.iso.date(), firstMonday: z.boolean(),
+    adultAdmission: z.boolean(),
+    hours: z.array(z.object({ months: z.array(z.number().int().min(1).max(12)).min(1), open: time, close: time, lastEntry: time })
+      .refine(h => h.open < h.lastEntry && h.lastEntry <= h.close)).min(1),
+  }).optional(),
   photo: z.enum(['east', 'west', 'north', 'south', 'forest']).optional(),
 }).refine(place => !place.hours || place.hours[0] < place.hours[1], { message: 'hours' })
 export type Place = z.infer<typeof placeSchema>

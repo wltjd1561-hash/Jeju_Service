@@ -1,3 +1,4 @@
+import { nameTerms, searchTerm } from '../domain/catalog'
 import type { AppConfig } from './config'
 import { kmaForecast, weatherRisk } from './forecast'
 import { verifiedSignals } from './public-data'
@@ -134,7 +135,9 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
     next()
   })
   api.use(express.json({ limit: '192kb' }))
-  api.get('/health', routeHandler(() => ({ ready: true, connections })))
+  const revision = process.env.RAILWAY_GIT_COMMIT_SHA
+  const release = revision && /^[0-9a-f]{40}$/i.test(revision) ? { revision, startedAt: stamp() } : undefined
+  api.get('/health', routeHandler(() => ({ ready: true, connections, release })))
   api.get('/runtime', routeHandler(() => ({ production: config.production,
     mapKey: config.mapKey ?? null, directions: Boolean(directions), forecasts: Boolean(forecasts) })))
   api.get('/session', routeHandler((_req, res) => res.locals.user ?? null))
@@ -179,7 +182,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
   }))
 
   api.get('/places', routeHandler(req => {
-    const search = queryString(req, 'q').normalize('NFKC').trim().toLowerCase()
+    const search = searchTerm(queryString(req, 'q'))
     const region = z.enum(['', ...regions]).parse(req.query.region ?? '')
     const tag = z.enum(['', ...themes]).parse(req.query.tag ?? '')
     const setting = z.enum(['', 'indoor', 'outdoor', 'mixed']).parse(req.query.setting ?? '')
@@ -199,10 +202,10 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
       && (!season || place.season === season)
       && (!area || (place.lng >= area[0] && place.lat >= area[1] && place.lng <= area[2] && place.lat <= area[3]))
       && (!needs || (needs === 'free' ? place.price === 0 : needs === 'paid' ? (place.price ?? 0) > 0 : place[needs] === true)))
-    if (sort === 'name') found.sort((a, b) => a.names[locale].localeCompare(b.names[locale], locale))
+    if (sort === 'name') found.sort((a, b) => (a.names[locale] || a.names.ko).localeCompare(b.names[locale] || b.names.ko, locale))
     if (sort === 'distance' && position) found.sort((a, b) => haversine(position, a) - haversine(position, b))
     if (sort === 'relevant' && search) found.sort((a, b) =>
-      Number(Object.values(b.names).some(name => name.toLowerCase().startsWith(search))) - Number(Object.values(a.names).some(name => name.toLowerCase().startsWith(search))))
+      Number(nameTerms(b).some(name => searchTerm(name).startsWith(search))) - Number(nameTerms(a).some(name => searchTerm(name).startsWith(search))))
     const page = pagination(req)
     return { items: found.slice((page - 1) * perPage, page * perPage), total: found.length, perPage }
   }))

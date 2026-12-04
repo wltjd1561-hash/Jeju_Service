@@ -7,7 +7,7 @@ import { api, readLocal, useRemote, writeLocal } from './api'
 type AppState = {
   locale: Locale; t: (key: string) => string; changeLocale: (locale: Locale) => void;
   user: SessionUser | null; sessionLoading: boolean; setUser: (user: SessionUser | null) => void;
-  runtime?: RuntimeInfo; places: Place[]; catalogError: string; reloadCatalog: () => void;
+  runtime?: RuntimeInfo; runtimeError: string; reloadRuntime: () => void; places: Place[]; catalogError: string; reloadCatalog: () => void;
   favoriteIds: string[]; favorite: (place: string) => Promise<void>; requireUser: () => boolean;
   notify: (message: string) => void;
 }
@@ -72,7 +72,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }
   return <Context.Provider value={{
     locale, t, changeLocale, user, sessionLoading: session.loading, setUser,
-    runtime: runtime.data, places: catalog.data ?? [], catalogError: catalog.error, reloadCatalog: catalog.refresh,
+    runtime: runtime.data, runtimeError: runtime.error, reloadRuntime: runtime.refresh, places: catalog.data ?? [], catalogError: catalog.error, reloadCatalog: catalog.refresh,
     favoriteIds: user ? favorites.data ?? [] : [], favorite, requireUser, notify: setMessage,
   }}>
     {children}

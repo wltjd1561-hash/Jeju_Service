@@ -204,3 +204,34 @@ test('P05 — official weather affects only the checked stop and preserves fixed
     assert(!result.trip.days[0].items.some(item => item.id === affected.id))
   } finally { demo.db.close() }
 })
+
+test('P1 — lunch stays within its window and the June activity respects dates and published hours', () => {
+  const store = new Store(':memory:')
+  try {
+    loadVerifiedData(store)
+    const places = store.places()
+    const hydrangeas = places.find(place => place.id === 'osm-node-4826763640')!
+    const summit = places.find(place => place.state === 'verified' && place.names.ko === '성산일출봉')!
+    assert.deepEqual(hydrangeas.activityMonths, [6])
+    assert.equal(summit.visitInfo?.checked, '2026-12-04')
+    assert.equal(summit.price, 5000)
+    assert.equal(summit.parking, true)
+    assert.deepEqual(windowsFor(summit, '2026-12-04'), [['06:00', '18:00']])
+    assert.deepEqual(windowsFor(summit, '2026-12-07'), [])
+    assert.deepEqual(windowsFor(summit, '2026-06-03'), [['04:30', '20:00']])
+    const prefs = { ...defaultPrefs(), catalog: 'verified' as const, region: 'east' as const, required: [hydrangeas.id] }
+    const june = generate({ ...prefs, start: '2026-06-03', end: '2026-06-05' }, places)
+    const winter = generate({ ...prefs, start: '2026-12-04', end: '2026-12-06' }, places)
+    assert(june.trip.days.some(day => day.items.some(item => item.place === hydrangeas.id && item.locked)))
+    assert(!winter.trip.days.some(day => day.items.some(item => item.place === hydrangeas.id)))
+    assert(winter.warnings.some(warning => warning.key === 'seasonUnavailable'))
+    for (const result of [june, winter]) {
+      const lunches = result.trip.days.flatMap(day => day.items.filter(item => item.kind === 'meal'))
+      assert(lunches.length > 0)
+      assert(lunches.every(item => item.time >= '11:30' && item.time <= '13:10'))
+    }
+    const early = generate({ ...prefs, start: '2026-12-04', end: '2026-12-04', required: [], deadline: '11:20' }, places)
+    assert(early.warnings.some(warning => warning.key === 'mealWindowUnavailable'))
+    assert(!early.trip.days.some(day => day.items.some(item => item.kind === 'meal')))
+  } finally { store.db.close() }
+})

@@ -40,7 +40,7 @@ export function CostPanel({ trip, roads }: { trip: Trip; roads?: RoadLeg[] }) {
   const money = cost(trip, map, roads)
   const travel = totals(trip, map, roads)
   return <div className="card cost-panel">
-    <div><p>{t('cost')} · {t('estimated')}</p><strong><Money amount={money.total}/></strong><small>{t('person')} <Money amount={money.perPerson}/></small></div>
+    <div><p>{t(money.unknown ? 'partial' : 'cost')} · {t('estimated')}</p><strong><Money amount={money.total}/></strong><small>{t('person')} <Money amount={money.perPerson}/>{money.unknown > 0 && ' · ' + t('missingCost') + ' ' + money.unknown}</small></div>
     <div><p>{t('travel')}{roads?.some(road => road.state === 'live') && ' · ' + t('roadPartial')}</p><strong>{travel.km.toFixed(1)} km</strong><small>≈ {travel.minutes} {t('minute')}{travel.unknown > 0 && ' · ' + t('unknown')}</small></div>
     <details>
       <summary>{t('assumptions')}</summary>
@@ -80,7 +80,7 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
           <div className="stop-content">
             <p className="stop-time"><Clock3 size={14}/>{span(item.time, item.duration)}{item.locked && <Badge>{t('locked')}</Badge>}</p>
             <h3>{place ? <Link to={'/places/' + place.id}>{name}</Link> : name}</h3>
-            {place && <p className="muted">{t(place.region)} · {t(place.state)}{!windowsFor(place, day.date) && ' · ' + t('hoursUnknown')}</p>}
+            {place && <p className="muted">{t(place.region)} · {t(place.state)}{!windowsFor(place, day.date) && ' · ' + t('provisionalHours')}</p>}
             {item.visit !== 'pending' && <Badge tone="green">{t(item.visit)}</Badge>}
             {item.reasons.length > 0 && <details className="stop-why"><summary>{t('reason')}</summary>
               <p>{item.reasons.map(t).join(' · ')}</p>

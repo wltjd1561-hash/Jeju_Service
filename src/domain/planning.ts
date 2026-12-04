@@ -103,13 +103,23 @@ export function eligible(place: Place, p: Preferences) {
 }
 export function windowsFor(place: Place, day: string) {
   const weekday = (['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const)[new Date(day + 'T00:00:00Z').getUTCDay()]
+  if (place.visitInfo?.firstMonday && weekday === 'Mo' && Number(day.slice(8, 10)) <= 7) return []
+  const published = hoursForMonth(place, day)
+  if (published) return [[published.open, published.close]] as [string, string][]
   return place.hoursWeek?.[weekday] ?? (place.hours ? [place.hours] : undefined)
 }
+const monthOf = (day: string) => Number(day.slice(5, 7))
+function hoursForMonth(place: Place, day: string) {
+  return place.visitInfo?.hours.find(hours => hours.months.includes(monthOf(day)))
+}
+const inActivitySeason = (place: Place, day: string) => !place.activityMonths || place.activityMonths.includes(monthOf(day))
 function openStart(place: Place, day: string, arrival: number, duration: number, deadline: number) {
+  if (!inActivitySeason(place, day)) return null
   const windows = windowsFor(place, day) ?? [['00:00', '23:59']]
+  const lastEntry = hoursForMonth(place, day)?.lastEntry
   for (const [open, close] of windows) {
     const start = Math.max(arrival, asMinutes(open))
-    if (start + duration <= Math.min(deadline, asMinutes(close))) return start
+    if ((!lastEntry || start <= asMinutes(lastEntry)) && start + duration <= Math.min(deadline, asMinutes(close))) return start
   }
   return null
 }
@@ -159,37 +169,62 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
   const target = { relaxed: 2, balanced: 3, active: 4 }[prefs.pace]
   const warnings: Warning[] = []
   let budgetLimited = false
+  const deadline = asMinutes(prefs.deadline)
+  const destination = findPlace(map, prefs.to ?? prefs.stay)
+  const lunch = (after: number, limit: number) => {
+    const start = Math.max(after, 11 * 60 + 30)
+    const item = itemAt(null, start, 'meal')
+    return start + item.duration <= Math.min(limit, 14 * 60) ? item : null
+  }
+  const canAfford = (day: Day, items: Item[]) => {
+    if (prefs.budget === null) return true
+    const proposed = { ...trip, days: trip.days.map(entry => entry === day ? { ...day, items: [...day.items, ...items] } : entry) }
+    const affordable = !cost(proposed, map).over
+    if (!affordable) budgetLimited = true
+    return affordable
+  }
   for (const day of trip.days) {
     let end = 9 * 60
     let current = findPlace(map, prefs.from ?? prefs.stay)
     let anchor = current
+    let hadLunch = false
     for (let count = 0; count < target; count++) {
-      const mealFirst = prefs.breaks && count === 1
-      const meal = mealFirst ? itemAt(null, end, 'meal') : null
-      const available = end + (meal ? meal.duration : 0)
       const candidates = pool.filter(place => !used.has(place.id)).flatMap(place => {
         const segment = leg(current, place, prefs.mode)
-        const arrival = available + (segment.minutes ?? 0)
-        const returnLeg = leg(place, findPlace(map, prefs.to ?? prefs.stay), prefs.mode).minutes ?? 0
-        const start = openStart(place, day.date, arrival, place.minutes, asMinutes(prefs.deadline) - returnLeg)
+        const travel = segment.minutes ?? 0
         const limit = prefs.mode === 'walk' ? 75 : prefs.mode === 'car' && prefs.driving === 'beginner' ? 60 : 105
-        if (start === null || (segment.minutes ?? 0) > limit) return []
-        const rank = score(place, prefs, current, quality, official, day.date)
-        const item = itemAt(place, start, 'place', rank.reasons)
-        item.evidence = { score: rank.score, version: algorithm, official: rank.official, reviews: rank.reviews }
-        if (prefs.budget !== null && !required.has(place.id)) {
-          const proposed = { ...trip, days: trip.days.map(entry => entry === day ? { ...day, items: [...day.items, ...(meal ? [meal] : []), item] } : entry) }
-          if (cost(proposed, map).over) {
-            budgetLimited = true
-            return []
+        if (travel > limit) return []
+        const finishBy = deadline - (leg(place, destination, prefs.mode).minutes ?? 0)
+        const earliest = openStart(place, day.date, end + travel, place.minutes, finishBy)
+        if (earliest === null) return []
+        let start = earliest
+        let meal: Item | null = null
+        if (prefs.breaks && !hadLunch && !lunch(earliest + place.minutes, finishBy)) {
+          const before = lunch(end, deadline)
+          const later = before && openStart(place, day.date, asMinutes(before.time) + before.duration + travel, place.minutes, finishBy)
+          if (before && later !== null) {
+            meal = before
+            start = later
           }
         }
+        const rank = score(place, prefs, current, quality, official, day.date)
+        let item = itemAt(place, start, 'place', rank.reasons)
+        item.evidence = { score: rank.score, version: algorithm, official: rank.official, reviews: rank.reviews }
+        if (meal && !canAfford(day, [meal, item])) {
+          meal = null
+          start = earliest
+          item = { ...item, time: minutes(start) }
+        }
+        if (!required.has(place.id) && !canAfford(day, meal ? [meal, item] : [item])) return []
         const local = place.region === (anchor?.region ?? prefs.region)
-        return [{ place, start, item, rank: rank.score + (required.has(place.id) ? 1 : 0) + (local ? 0.25 : 0) }]
+        return [{ place, start, item, meal, rank: rank.score + (required.has(place.id) ? 1 : 0) + (local ? 0.25 : 0) }]
       }).sort((a, b) => b.rank - a.rank || a.place.id.localeCompare(b.place.id))
       const chosen = candidates[0]
       if (!chosen) break
-      if (meal) day.items.push(meal)
+      if (chosen.meal) {
+        day.items.push(chosen.meal)
+        hadLunch = true
+      }
       const item = chosen.item
       item.locked = required.has(chosen.place.id)
       day.items.push(item)
@@ -198,9 +233,20 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
       anchor ??= current
       used.add(current.id)
     }
-    if (prefs.breaks && day.items.length >= 3 && end + 25 <= asMinutes(prefs.deadline)) day.items.push(itemAt(null, end, 'rest'))
+    const finishBy = deadline - (leg(current, destination, prefs.mode).minutes ?? 0)
+    if (prefs.breaks && day.items.length && !hadLunch) {
+      const meal = lunch(end, finishBy)
+      if (meal && canAfford(day, [meal])) {
+        day.items.push(meal)
+        end = asMinutes(meal.time) + meal.duration
+      } else warnings.push({ key: meal ? 'mealBudgetUnavailable' : 'mealWindowUnavailable' })
+    }
+    if (prefs.breaks && day.items.length >= 3 && end + 25 <= finishBy) day.items.push(itemAt(null, end, 'rest'))
   }
-  for (const id of required) if (!used.has(id)) warnings.push({ key: 'requiredConflict', place: id })
+  for (const id of required) if (!used.has(id)) {
+    const place = map.get(id)
+    warnings.push({ key: place && trip.days.every(day => !inActivitySeason(place, day.date)) ? 'seasonUnavailable' : 'requiredConflict', place: id })
+  }
   if (!used.size) warnings.push({ key: 'noPlan' })
   if (budgetLimited) warnings.push({ key: 'budgetLimited' })
   if (prefs.budget !== null && cost(trip, map).unknown > 0) warnings.push({ key: 'budgetUnknown' })
@@ -232,7 +278,8 @@ export function constraints(trip: Trip, places: Map<string, Place>, roads: RoadL
       if (place) {
         const windows = windowsFor(place, day.date)
         if (!windows) add('hoursUnknown', place.id)
-        if (windows && openStart(place, day.date, start, item.duration, 1439) !== start) add('hoursConflict', place.id)
+        if (!inActivitySeason(place, day.date)) add('seasonUnavailable', place.id)
+        else if (windows && openStart(place, day.date, start, item.duration, 1439) !== start) add('hoursConflict', place.id)
       }
       if ((segment?.minutes ?? 0) > 90) add('longLeg', place?.id)
     }

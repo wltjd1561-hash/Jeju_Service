@@ -2,14 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../app/state'
 import type { Place, RoadLeg } from '../domain/model'
 import { Badge, placeName } from './common'
-import { RouteDiagram } from './RouteDiagram'
+import { RouteDiagram, type MapBounds } from './RouteDiagram'
 
 type Point = { id: string; place: Place; number?: number }
 type LatLng = { getLat(): number; getLng(): number }
 type MapView = { setBounds(bounds: Bounds): void; getBounds(): Bounds; panTo(point: LatLng): void }
 type Bounds = { extend(point: LatLng): void; getSouthWest(): LatLng; getNorthEast(): LatLng }
 type Overlay = { setMap(map: MapView | null): void }
+export type { MapBounds }
+
 type Kakao = {
+  event: { addListener(map: MapView, name: 'idle', handler: () => void): void; removeListener(map: MapView, name: 'idle', handler: () => void): void }
   load(fn: () => void): void
   LatLng: new (lat: number, lng: number) => LatLng
   Map: new (node: HTMLElement, opts: { center: LatLng; level: number }) => MapView
@@ -40,7 +43,7 @@ function loadSdk(key: string) {
 type Props = {
   points: Point[]; selected?: string; pick?: (id: string) => void; connect?: boolean
   onArea?: (bounds: [number, number, number, number] | null) => void
-  roads?: RoadLeg[]
+  roads?: RoadLeg[]; initialBounds?: MapBounds; onViewport?: (bounds: MapBounds) => void
 }
 export function TravelMap(props: Props) {
   const { runtime } = useApp()
@@ -48,10 +51,13 @@ export function TravelMap(props: Props) {
   if (!key || !props.points.length || props.points.some(point => point.place.state !== 'verified')) return <RouteDiagram {...props}/>
   return <KakaoMap key={key} {...props} sdkKey={key}/>
 }
-function KakaoMap({ sdkKey, points, selected, pick, onArea, connect, roads }: Props & { sdkKey: string }) {
+function KakaoMap({ sdkKey, points, selected, pick, onArea, connect, roads, initialBounds, onViewport }: Props & { sdkKey: string }) {
   const { t, locale } = useApp()
   const node = useRef<HTMLDivElement>(null)
   const map = useRef<MapView | null>(null)
+  const restoredBounds = useRef(initialBounds)
+  const viewportHandler = useRef(onViewport)
+  viewportHandler.current = onViewport
   const key = points.map(point => [point.id, point.place.lat, point.place.lng, placeName(point.place, locale), point.number].join(':')).join('|')
   const segments = JSON.stringify(roads?.filter(road => road.state === 'live' || road.state === 'cached').map(road => road.points) ?? [])
   const next = useRef({ points, pick })
@@ -87,10 +93,29 @@ function KakaoMap({ sdkKey, points, selected, pick, onArea, connect, roads }: Pr
       marker.setMap(view)
       return marker
     })
-    if (markers.length > 1) view.setBounds(bounds)
+    const restored = restoredBounds.current
+    if (restored) {
+      const [left, bottom, right, top] = restored
+      const restoredView = new layout.LatLngBounds()
+      restoredView.extend(new layout.LatLng(bottom, left))
+      restoredView.extend(new layout.LatLng(top, right))
+      view.setBounds(restoredView)
+      restoredBounds.current = undefined
+    } else if (markers.length > 1) view.setBounds(bounds)
     else if (markers.length === 1) view.panTo(bounds.getSouthWest())
     return () => markers.forEach(marker => marker.setMap(null))
   }, [layout, key, locale])
+  useEffect(() => {
+    if (!layout || !map.current) return
+    const view = map.current
+    const changed = () => {
+      const bounds = view.getBounds()
+      const sw = bounds.getSouthWest(), ne = bounds.getNorthEast()
+      viewportHandler.current?.([sw.getLng(), sw.getLat(), ne.getLng(), ne.getLat()])
+    }
+    layout.event.addListener(view, 'idle', changed)
+    return () => layout.event.removeListener(view, 'idle', changed)
+  }, [layout])
   useEffect(() => {
     if (!layout || !map.current || !selected) return
     const point = next.current.points.find(point => point.id === selected)
@@ -108,7 +133,7 @@ function KakaoMap({ sdkKey, points, selected, pick, onArea, connect, roads }: Pr
     })
     return () => polylines.forEach(line => line.setMap(null))
   }, [layout, segments])
-  if (failed) return <><p className="muted">{t('mapSdkUnavailable')}</p><RouteDiagram points={points} selected={selected} pick={pick} connect={connect} onArea={onArea}/></>
+  if (failed) return <><p className="muted">{t('mapSdkUnavailable')}</p><RouteDiagram points={points} selected={selected} pick={pick} connect={connect} onArea={onArea} initialBounds={initialBounds} onViewport={onViewport}/></>
   return <section className="card map-card" aria-label={t('map')}>
     <div className="map-head"><div><h3>{t('map')}</h3><Badge>Kakao Maps</Badge></div>
       {ready && onArea && <button className="button small secondary" onClick={() => {

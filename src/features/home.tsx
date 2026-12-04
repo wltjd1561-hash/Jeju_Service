@@ -20,6 +20,7 @@ export default function Home() {
   const nav = useNavigate()
   const popular = useRemote<Results<Post>>('/community?sort=popular')
   const seongsan = places.find(place => place.state === 'verified' && place.names.ko === '성산일출봉')
+  const mapShortcut = runtime?.mapKey ? '/explore?catalog=verified&view=map' : '/explore?view=map'
   const heroPlace = runtime?.production ? seongsan ? '/places/' + seongsan.id : '/explore?catalog=verified' : '/places/seongsan'
   return <div className="shell home">
     <section className="hero">
@@ -45,8 +46,8 @@ export default function Home() {
     </div>
 
     <section aria-label={t('serviceTitle')} className="shortcut-grid">
-      {shortcuts.map(({ key, sub, icon: Icon, to, color }) => <Link key={key} to={to} className="shortcut">
-        <span className={'shortcut-icon ' + color}><Icon size={22} strokeWidth={1.8}/></span><div><strong>{t(key)}</strong><span>{t(sub)}</span></div><Arrow/>
+      {shortcuts.map(({ key, sub, icon: Icon, to, color }) => <Link key={key} to={key === 'mapExplore' ? mapShortcut : to} className="shortcut">
+        <span className={'shortcut-icon ' + color}><Icon size={22} strokeWidth={1.8}/></span><div><strong>{t(key)}</strong><span>{t(sub)}{key === 'mapExplore' && ' · ' + t(runtime?.mapKey ? 'mapKakao' : 'diagram')}</span></div><Arrow/>
       </Link>)}
     </section>
 

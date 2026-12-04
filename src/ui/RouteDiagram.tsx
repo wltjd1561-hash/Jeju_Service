@@ -5,21 +5,22 @@ import type { Place } from '../domain/model'
 import { Badge, IconButton, placeName } from './common'
 
 type Point = { id: string; place: Place; number?: number }
-type Bounds = [number, number, number, number]
-const initial: Bounds = [126.11, 33.17, 127.04, 33.61]
+export type MapBounds = [number, number, number, number]
+const initial: MapBounds = [126.11, 33.17, 127.04, 33.61]
 // Schematic coast. No tile service, navigational roads or administrative boundaries.
 const coast = [[126.16,33.29],[126.21,33.41],[126.30,33.46],[126.42,33.49],[126.51,33.52],[126.63,33.54],[126.74,33.55],
   [126.86,33.52],[126.94,33.46],[126.93,33.40],[126.86,33.34],[126.81,33.30],[126.72,33.27],[126.57,33.24],[126.43,33.23],
   [126.32,33.22],[126.27,33.20],[126.19,33.23],[126.16,33.29]]
-export function RouteDiagram({ points, selected, pick, connect = false, onArea }: {
-  points: Point[]; selected?: string; pick?: (id: string) => void; connect?: boolean; onArea?: (bounds: Bounds | null) => void
+export function RouteDiagram({ points, selected, pick, connect = false, onArea, initialBounds, onViewport }: {
+  points: Point[]; selected?: string; pick?: (id: string) => void; connect?: boolean; onArea?: (bounds: MapBounds | null) => void
+  initialBounds?: MapBounds; onViewport?: (bounds: MapBounds) => void
 }) {
   const { t, locale } = useApp()
-  const [bounds, setBounds] = useState(initial)
-  const [adjusted, setAdjusted] = useState(false)
+  const [bounds, setBounds] = useState(initialBounds ?? initial)
+  const [adjusted, setAdjusted] = useState(Boolean(initialBounds))
   const [size, setSize] = useState({ width: 400, height: 300 })
   const canvas = useRef<HTMLCanvasElement>(null)
-  const drag = useRef<{ x: number; y: number; bounds: Bounds } | null>(null)
+  const drag = useRef<{ x: number; y: number; bounds: MapBounds } | null>(null)
   const [left, bottom, right, top] = bounds
   const position = (lng: number, lat: number) => [(lng - left) / (right - left), (top - lat) / (top - bottom)]
   const boundsKey = bounds.join(',')
@@ -78,7 +79,9 @@ export function RouteDiagram({ points, selected, pick, connect = false, onArea }
     const y = (top + bottom) / 2
     const w = Math.min(2, Math.max(.12, (right - left) * factor))
     const h = w * .48
-    setBounds([x - w / 2, y - h / 2, x + w / 2, y + h / 2])
+    const next: MapBounds = [x - w / 2, y - h / 2, x + w / 2, y + h / 2]
+    setBounds(next)
+    onViewport?.(next)
   }
   const pins: { x: number; y: number; points: Point[] }[] = []
   for (const point of points) {
@@ -107,7 +110,7 @@ export function RouteDiagram({ points, selected, pick, connect = false, onArea }
         const dy = (event.clientY - drag.current.y) / event.currentTarget.clientHeight * (top - b)
         if (Math.abs(dx) + Math.abs(dy) > .002) setAdjusted(true)
         setBounds([l - dx, b + dy, r - dx, top + dy])
-      }} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}/>
+      }} onPointerUp={() => { if (drag.current && adjusted) onViewport?.(bounds); drag.current = null }} onPointerCancel={() => { drag.current = null }}/>
       {pins.map(pin => {
         const first = pin.points[0]
         const active = pin.points.findIndex(point => point.id === selected)

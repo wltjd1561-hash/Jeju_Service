@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Bookmark, CalendarPlus, Check as CheckIcon, Copy, Link2, Map as MapIcon, Plus, Route, Save, Send, Sparkles } from 'lucide-react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { api, useRemote, writeLocal } from '../app/api'
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { api, useRemote } from '../app/api'
 import { useApp } from '../app/state'
 import { addDays, asMinutes, defaultPrefs, minutes, modes, replanSchema, triggers, tripSchema,
   type Day, type Item, type Place, type Preferences, type Replan, type ReplanInput, type Snapshot, type Trip, type Warning } from '../domain/model'
@@ -9,7 +9,7 @@ import { blank, byPlace, constraints, cost, itemAt, totals } from '../domain/pla
 import { Alert, Arrow, Badge, Check, Confirm, Empty, Field, Load, LocalDate, Modal, Money, PageHead, PlaceCard, RemoteBlock, SearchBox, Select, Warnings, placeName } from '../ui/common'
 import { CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TripCard, useRoadRoute } from '../ui/itinerary'
 import { PlacePicker, PreferencesFields } from './planner'
-import { addToDraft, draftKey, savedDraft } from './trip-draft'
+import { addToDraft, clearDraft, draftPath, listDrafts, saveDraft, savedDraft } from './trip-draft'
 
 export function Trips() {
   const { t, user, places, favoriteIds, sessionLoading } = useApp()
@@ -17,16 +17,21 @@ export function Trips() {
   const tab = params.get('view') ?? 'allTrips'
   const data = useRemote<Trip[]>(user ? '/trips' : null)
   const options = ['allTrips', 'ai', 'manual', 'copied', 'ongoing', 'finished', 'favorite']
-  const draft = savedDraft()
+  const drafts = listDrafts()
   return <div className="shell page">
     <PageHead title={t(tab === 'replan' ? 'replan' : 'trips')} actions={<Link className="button primary" to="/trips/new"><CalendarPlus size={18}/>{t('manual')}</Link>}>
-      {t(tab === 'replan' ? 'demoWeather' : 'journeySubtitle')}
+      {t(tab === 'replan' ? 'replanChooseTrip' : 'journeySubtitle')}
     </PageHead>
     <div className="tabs" role="group" aria-label={t('trips')}>{options.map(key =>
       <button className="pill" key={key} aria-pressed={tab === key} onClick={() => setParams({ view: key })}>{t(key)}</button>)}</div>
     {!user && !sessionLoading && <Empty action={<div className="actions"><Link className="button primary" to="/login" state={{ back: '/trips' }}>{t('login')}</Link>
       <Link className="button secondary" to="/plan">{t('startPlan')}</Link>
-      {draft && <Link className="button secondary" to="/trips/new?draft=1">{t('unsaved')}</Link>}</div>}>{t('loginToContinue')}</Empty>}
+      </div>}>{t('loginToContinue')}</Empty>}
+    {drafts.length > 0 && <section className="card panel">
+      <h2>{t('unsaved')}</h2>
+      <ul>{drafts.map(draft => <li key={draft.id}><Link className="text-link" to={draftPath(draft.id)}>{draft.title || t('defaultTitle')}</Link>
+        {' · '}{t(draft.origin)}{' · '}{draft.days.length} {t('days')}{' · '}{Number.isFinite(Date.parse(draft.updated)) && <LocalDate value={draft.updated}/>}</li>)}</ul>
+    </section>}
     {sessionLoading && <Load/>}
     {user && tab === 'favorite' && <>{favoriteIds.length ? <div className="grid three">{places.filter(place => favoriteIds.includes(place.id)).map(place =>
       <PlaceCard key={place.id} place={place}/>)}</div> : <Empty>{t('noResults')}</Empty>}</>}
@@ -39,33 +44,39 @@ export function Trips() {
 }
 export function TripRoute() {
   const { id } = useParams()
-  const { t, user, sessionLoading, places } = useApp()
+  const { t, user, sessionLoading, places, catalogError, reloadCatalog } = useApp()
   const [params] = useSearchParams()
   const location = useLocation()
   const fromState = location.state as { draft?: Trip; warnings?: Warning[] } | null
   const data = useRemote<Trip>(id && user ? '/trips/' + id : null)
   if (!id) {
-    if (params.get('place') && !places.length) return <div className="shell page"><Load/></div>
-    return <NewTrip key={location.key} draft={params.has('draft')} place={places.find(place => place.id === params.get('place'))}
-      initial={fromState?.draft} warnings={fromState?.warnings}/>
+    if (params.get('place') && !places.length) return <div className="shell page">{catalogError ? <Alert retry={reloadCatalog}>{t(catalogError)}</Alert> : <Load/>}</div>
+    const draftId = params.get('id')
+    if (params.has('draft')) {
+      const restored = savedDraft(draftId ?? undefined) ?? (fromState?.draft?.id === draftId ? fromState?.draft : undefined)
+      if (restored) return <TripEditor key={restored.id} initial={restored} initialWarnings={fromState?.warnings}/>
+      return <div className="shell page"><Empty action={<Link className="button primary" to="/trips">{t('trips')}</Link>}>{t('notFound')}</Empty></div>
+    }
+    return <NewTrip key={location.key} place={places.find(place => place.id === params.get('place'))}/>
   }
   if (!user) return <div className="shell page">{sessionLoading ? <Load/> : <Empty action={<Link className="button primary" to="/login" state={{ back: location.pathname }}>{t('login')}</Link>}>{t('loginToContinue')}</Empty>}</div>
   return <RemoteBlock remote={data}>{trip => <TripEditor key={trip.id + ':' + trip.revision} initial={trip} updateRemote={data.setData} refresh={data.refresh}/>}</RemoteBlock>
 }
 
-function NewTrip({ draft, place, initial, warnings }: { draft: boolean; place?: Place; initial?: Trip; warnings?: Warning[] }) {
-  const { t } = useApp()
-  const [first] = useState(() => {
-    if (draft) {
-      const parsed = tripSchema.safeParse(initial ?? savedDraft())
-      if (parsed.success) return parsed.data
-    }
+function NewTrip({ place }: { place?: Place }) {
+  const { t, runtime, runtimeError, reloadRuntime } = useApp()
+  const [empty] = useState(() => {
     const prefs = defaultPrefs()
     prefs.end = prefs.start
     const trip = blank(prefs, t('defaultTitle'))
     return place ? addToDraft(trip, 0, place) : trip
   })
-  return <TripEditor initial={first} initialWarnings={warnings}/>
+  useEffect(() => {
+    if (place) saveDraft(empty)
+  }, [empty, place])
+  if (!runtime) return <div className="shell page">{runtimeError ? <Alert retry={reloadRuntime}>{t(runtimeError)}</Alert> : <Load/>}</div>
+  const draft = { ...empty, prefs: { ...empty.prefs, catalog: place?.state ?? (runtime.production ? 'verified' as const : 'demo' as const) } }
+  return <Navigate replace to={draftPath(draft.id)} state={{ draft }}/>
 }
 
 function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
@@ -94,15 +105,13 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
   const warnings = [...generatedWarnings, ...constraints(trip, map, roads.legs)]
   const remaining = current.items.filter(item => item.visit === 'pending' && item.place)
   useEffect(() => {
-    if (!trip.revision) writeLocal(draftKey, trip)
-  }, [trip])
-  useEffect(() => {
     if (!dirty) return
     const warn = (event: BeforeUnloadEvent) => event.preventDefault()
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
   function update(next: Trip) {
+    if (!next.revision && next !== trip) saveDraft(next)
     setTrip(next)
     setGeneratedWarnings([])
   }
@@ -138,8 +147,8 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
   async function commit(method: 'save' | 'delete' | 'duplicate') {
     setError('')
     if (!user) {
-      writeLocal(draftKey, trip)
-      nav('/login', { state: { back: '/trips/new?draft=1' } })
+      saveDraft(trip)
+      nav('/login', { state: { back: draftPath(trip.id) } })
       return
     }
     if (method !== 'delete' && !tripSchema.safeParse(trip).success) { setError('invalid'); return }
@@ -155,7 +164,7 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
       const value = await api<Trip>(updating ? '/trips/' + next.id : '/trips', updating ? 'PATCH' : 'POST', next)
       setTrip(value); setLastSaved(value)
       if (updating) updateRemote?.(value)
-      else { writeLocal(draftKey, null); nav('/trips/' + value.id, { replace: method === 'save' }) }
+      else { clearDraft(value.id); nav('/trips/' + value.id, { replace: method === 'save' }) }
       notify(t('tripSaved'))
     } catch (error) {
       setError((error as { code: string }).code)

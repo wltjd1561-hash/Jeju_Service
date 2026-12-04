@@ -1,22 +1,33 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ExternalLink, List, Locate, Map, MapPin, Plus, SlidersHorizontal } from 'lucide-react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, useRemote, type Results } from '../app/api'
 import { useApp } from '../app/state'
 import { regions, themes, type Place, type Trip } from '../domain/model'
 import { Alert, Badge, Empty, Favorite, Field, LocalDate, Modal, Money, PageHead, Pagination, PlaceCard, PlaceImage, RemoteBlock, SearchBox, Select, placeName } from '../ui/common'
-import { TravelMap } from '../ui/TravelMap'
+import { TravelMap, type MapBounds } from '../ui/TravelMap'
 import { addToDraft } from './trip-draft'
+
+type ExploreReturn = { path: string; position?: { lat: number; lng: number } | null }
+const boundsFrom = (value: string | null): MapBounds | null => {
+  const values = value?.split(',').map(Number)
+  if (!values || values.length !== 4 || !values.every(Number.isFinite)) return null
+  const [left, bottom, right, top] = values
+  return left >= -180 && right <= 180 && bottom >= -90 && top <= 90 && left < right && bottom < top
+    ? [left, bottom, right, top] : null
+}
 
 export default function Explore() {
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState(params.get('q') ?? '')
   const [composing, setComposing] = useState(false)
-  const [selected, setSelected] = useState('')
+  const selected = params.get('pin') ?? ''
   const [locationError, setLocationError] = useState('')
-  const [filters, setFilters] = useState(false)
-  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null)
-  const [area, setArea] = useState<number[] | null>(null)
+  const filters = params.get('filters') === '1'
+  const context = useLocation()
+  const [location, setLocation] = useState<ExploreReturn['position']>(() => (context.state as ExploreReturn | null)?.position)
+  const viewport = boundsFrom(params.get('viewport'))
+  const area = boundsFrom(params.get('area'))
   const { t, locale, runtime } = useApp()
   const view = params.get('view') === 'map' ? 'map' : 'list'
   const currentQuery = params.get('q') ?? ''
@@ -24,8 +35,9 @@ export default function Explore() {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
     else next.delete(key)
-    if (!['view', 'page'].includes(key)) next.delete('page')
-    setParams(next)
+    if (!['view', 'page', 'pin', 'viewport', 'filters'].includes(key)) next.delete('page')
+    if (!['view', 'pin', 'viewport', 'filters'].includes(key)) next.delete('pin')
+    setParams(next, { replace: ['pin', 'viewport', 'filters'].includes(key), state: context.state })
   }
   useEffect(() => setQuery(currentQuery), [currentQuery])
   useEffect(() => {
@@ -35,12 +47,13 @@ export default function Explore() {
       if (query.trim()) next.set('q', query.trim())
       else next.delete('q')
       next.delete('page')
+      next.delete('pin')
       return next
-    }, { replace: true }), 320)
+    }, { replace: true, state: context.state }), 320)
     return () => clearTimeout(handle)
-  }, [query, currentQuery, composing, setParams])
+  }, [query, currentQuery, composing, setParams, context.state])
   const apiParams = new URLSearchParams(params)
-  apiParams.delete('view')
+  for (const key of ['view', 'pin', 'viewport', 'filters', 'area']) apiParams.delete(key)
   apiParams.set('locale', locale)
   if (location) {
     apiParams.set('lat', location.lat.toFixed(3))
@@ -48,6 +61,8 @@ export default function Explore() {
   } else if (apiParams.get('sort') === 'distance') apiParams.delete('sort')
   if (area) apiParams.set('area', area.join(','))
   const data = useRemote<Results<Place>>('/places?' + apiParams.toString())
+  const returnState = { explore: { path: context.pathname + context.search, position: location } satisfies ExploreReturn }
+  const setSelected = (id: string) => changed('pin', id)
   const chosen = data.data?.items.find(place => place.id === selected)
   const osm = data.data?.items.some(place => place.rights === 'ODbL 1.0')
   return <div className="shell page">
@@ -61,8 +76,8 @@ export default function Explore() {
           const key = label === 'theme' ? 'tag' : String(label)
           return <Select key={key} label={t(String(label))} value={params.get(key) ?? ''} options={values as readonly string[]} empty={t('all')} onChange={value => changed(key, value)}/>
         })}
-        <button className="button secondary" onClick={() => setFilters(!filters)} aria-expanded={filters}><SlidersHorizontal size={17}/>{t('moreFilters')}</button>
-        <button className="text-button" onClick={() => { setQuery(''); setParams(view === 'map' ? { view } : {}); setArea(null); setLocation(null) }}>{t('clear')}</button>
+        <button className="button secondary" onClick={() => changed('filters', filters ? '' : '1')} aria-expanded={filters}><SlidersHorizontal size={17}/>{t('moreFilters')}</button>
+        <button className="text-button" onClick={() => { setQuery(''); setParams(view === 'map' ? { view } : {}); setLocation(null) }}>{t('clear')}</button>
       </div>
       {filters && <div className="filter-row">
         <Select label={t('place')} value={params.get('needs') ?? ''} empty={t('all')} options={['free', 'paid', 'parking', 'charging', 'accessible']} onChange={value => changed('needs', value)}/>
@@ -71,8 +86,12 @@ export default function Explore() {
           if (!navigator.geolocation) { setLocationError('positionUnavailable'); return }
           setLocationError('')
           navigator.geolocation.getCurrentPosition(pos => {
-            setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude })
-            changed('sort', 'distance')
+            const position = { lat: Number(pos.coords.latitude.toFixed(3)), lng: Number(pos.coords.longitude.toFixed(3)) }
+            setLocation(position)
+            const next = new URLSearchParams(params)
+            next.set('sort', 'distance')
+            next.delete('page')
+            setParams(next, { state: { position } })
           }, () => setLocationError('locationDenied'), { timeout: 8000 })
         }}><Locate size={17}/>{t('location')}</button>
       </div>}
@@ -85,12 +104,20 @@ export default function Explore() {
     <RemoteBlock remote={data}>{result => <>
       {view === 'map' ? <div className="map-layout">
         <TravelMap points={result.items.map(place => ({ id: place.id, place }))} selected={selected} pick={setSelected}
-          onArea={bounds => { setArea(bounds); changed('page', '') }}/>
-        <div className="map-places card">{chosen && <PlaceCard place={chosen} active/>}
+          initialBounds={viewport ?? area ?? undefined} onViewport={bounds => changed('viewport', bounds.map(value => value.toFixed(6)).join(','))}
+          onArea={bounds => {
+            if (bounds) changed('area', bounds.map(value => value.toFixed(6)).join(','))
+            else setParams(previous => {
+              const next = new URLSearchParams(previous)
+              for (const key of ['area', 'viewport', 'page', 'pin']) next.delete(key)
+              return next
+            })
+          }}/>
+        <div className="map-places card">{chosen && <PlaceCard place={chosen} active linkState={returnState}/>}
           {result.items.map(place => <div className="map-list-row" key={place.id}><button aria-pressed={selected === place.id} className="text-button" onClick={() => setSelected(place.id)}><MapPin size={15}/>{placeName(place, locale)}</button>
-            <Link className="text-link" to={'/places/' + place.id} aria-label={placeName(place, locale)}><ExternalLink size={15}/></Link></div>)}
+            <Link className="text-link" to={'/places/' + place.id} state={returnState} aria-label={placeName(place, locale)}><ExternalLink size={15}/></Link></div>)}
         </div>
-      </div> : <div className="grid three">{result.items.map(place => <PlaceCard key={place.id} place={place}/>)}</div>}
+      </div> : <div className="grid three">{result.items.map(place => <PlaceCard key={place.id} place={place} linkState={returnState}/>)}</div>}
       {result.total === 0 && <Empty>{params.get('season') ? t('noVerifiedSeason') : t('noResults')}</Empty>}
       {osm && <p className="muted">© <a className="text-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · ODbL 1.0</p>}
       <Pagination data={result} page={Number(params.get('page') ?? 1)} setPage={page => changed('page', String(page))}/>
@@ -100,26 +127,31 @@ export default function Explore() {
 
 export function PlaceDetail() {
   const { id } = useParams()
+  const context = useLocation()
+  const previous = (context.state as { explore?: ExploreReturn } | null)?.explore
+  const back = previous && /^\/explore(?:\?|$)/.test(previous.path) ? previous.path : '/explore'
   const { t, locale, user, notify } = useApp()
   const data = useRemote<Place>('/places/' + id)
   const trips = useRemote<Trip[]>(user ? '/trips' : null)
   const [add, setAdd] = useState(false)
   const [tripId, setTripId] = useState('')
+  const [dayIndex, setDayIndex] = useState(0)
+  const selectedTrip = trips.data?.find(trip => trip.id === tripId)
   const [error, setError] = useState('')
   const nav = useNavigate()
   function maybe(value: boolean | null) { return t(value === null ? 'unknown' : value ? 'available' : 'unavailable') }
   return <div className="shell page">
-    <Link className="text-link back-link" to="/explore"><ChevronLeft size={18}/>{t('explore')}</Link>
+    <Link className="text-link back-link" to={back} state={previous}><ChevronLeft size={18}/>{t('explore')}</Link>
     <RemoteBlock remote={data}>{place => <>
-      <PageHead eyebrow={t(place.region)} title={placeName(place, locale)} actions={<><Favorite id={place.id}/><button className="button primary" onClick={() => setAdd(true)}><Plus size={18}/>{t('addToTrip')}</button></>}>{t(place.category)} · {t(place.setting)} · {t('regionPolicy')}</PageHead>
+      <PageHead eyebrow={t(place.region)} title={placeName(place, locale)} actions={<><Favorite id={place.id}/><button className="button primary" onClick={() => setAdd(true)}><Plus size={18}/>{t('addToTrip')}</button></>}>{t(place.category)} · {t(place.setting)} · {t('regionPolicy')}{!place.names[locale] && ' · ' + t('originalPlaceName')}</PageHead>
       <div className="detail-layout">
         <PlaceImage className="detail-image" place={place}/>
         <div className="card panel">
           <div className="actions"><Badge tone="amber">{t(place.state)}</Badge><span className="muted">{t('updated')} <LocalDate value={place.updated}/></span></div>
           {place.description && <p>{place.description[locale] || place.description.ko}</p>}
           <dl className="facts">
-            <div><dt>{t('hours')}</dt><dd>{place.hours?.join('–') ?? t('unknown')}</dd></div>
-            <div><dt>{t('admission')}</dt><dd>{place.price === null ? t('unknown') : place.price === 0 ? t('free') : <Money amount={place.price}/>}</dd></div>
+            <div><dt>{t('hours')}</dt><dd>{place.visitInfo ? t('seasonalHours') : place.hours?.join('–') ?? t('unknown')}</dd></div>
+            <div><dt>{t('admission')}</dt><dd>{place.price === null ? t('unknown') : place.price === 0 ? t('free') : <Money amount={place.price}/>} {place.visitInfo?.adultAdmission && ' · ' + t('adultAdmission')}</dd></div>
             <div><dt>{t('address')}</dt><dd>{place.address ?? t('unknown')}</dd></div>
             <div><dt>{t('coordinates')}</dt><dd>{place.lat.toFixed(3)}, {place.lng.toFixed(3)}</dd></div>
             <div><dt>{t('visitMinutes')}</dt><dd>{place.minutes} {t('minute')} · {t('estimated')}</dd></div>
@@ -135,6 +167,16 @@ export function PlaceDetail() {
               <dd>{windows.length ? windows.map(window => window.join('–')).join(' / ') : t('closed')}</dd></div>)}</dl>
             {place.hoursSource && <a className="text-link" href={place.hoursSource} target="_blank" rel="noreferrer">{t('hoursSource')}</a>}
           </details>}
+          {place.activityMonths && <p className="muted">{t('activityMonths')} {place.activityMonths.map(month => new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, month - 1)))).join(', ')}</p>}
+          {place.visitInfo && <section className="place-hours">
+            <h2>{t('seasonalHours')}</h2>
+            <ul>{place.visitInfo.hours.map(hours => <li key={hours.open}>
+              {hours.months.map(month => new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, month - 1)))).join(', ')}
+              {' · '}{hours.open}–{hours.close}{' · '}{t('lastEntry')} {hours.lastEntry}</li>)}</ul>
+            {place.visitInfo.firstMonday && <p>{t('monthlyClosure')}</p>}
+            <p><a className="text-link" href={place.visitInfo.source} target="_blank" rel="noreferrer">{t('officialPlace')} <ExternalLink size={14}/></a>
+              {' · '}{t('checkedOn')} <LocalDate value={place.visitInfo.checked}/></p>
+          </section>}
           {place.infoDeskAccessible && <p className="muted">{t('infoDeskAccessible')}</p>}
           <p className="muted">{t(place.state === 'demo' ? 'placeNotice' : 'verifiedPlaceNotice')}</p>
           {place.rights && <p className="muted">{t('dataRights')} · {place.rights}{place.rights === 'ODbL 1.0' && <> · <a className="text-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></>}</p>}{place.island && <Alert>{t('islandConflict')}</Alert>}
@@ -143,14 +185,18 @@ export function PlaceDetail() {
       </div>
       {add && <Modal title={t('addToTrip')} onClose={() => setAdd(false)}>
         <Alert>{error ? t(error) : ''}</Alert>
-        {!!trips.data?.length && <Field label={t('trips')}><select value={tripId} onChange={event => setTripId(event.target.value)}>
+        {!!trips.data?.length && <Field label={t('trips')}><select value={tripId} onChange={event => { setTripId(event.target.value); setDayIndex(0) }}>
           <option value="">{t('manual')}</option>{trips.data.map(trip => <option value={trip.id} key={trip.id}>{trip.title}</option>)}
         </select></Field>}
+        {selectedTrip && <Select label={t('day')} value={String(dayIndex)}
+          options={selectedTrip.days.map((day, index) => [String(index), day.date])} onChange={value => setDayIndex(Number(value))}/>}
         <button className="button primary" onClick={async () => {
           try {
             if (!tripId) { nav('/trips/new?place=' + place.id); return }
             const trip = await api<Trip>('/trips/' + tripId)
-            const updated = addToDraft(trip, 0, place)
+            if (!trip.days[dayIndex] || trip.days[dayIndex].items.length >= 30) { setError('invalid'); return }
+            if (trip.prefs.catalog && trip.prefs.catalog !== place.state) { setError('catalogMismatch'); return }
+            const updated = addToDraft(trip, dayIndex, place)
             await api('/trips/' + trip.id, 'PATCH', updated)
             notify(t('tripSaved')); nav('/trips/' + tripId)
           } catch (error) { setError((error as { code: string }).code) }

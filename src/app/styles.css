@@ -412,7 +412,9 @@ dialog .map-plane { height: 216px; }
   .header-inner { height: 59px; gap: 8px; }
   .brand { font-size: 22px; gap: 6px; }
   .brand-icon { height: 32px; width: 32px; border-radius: 9px; }
-  .header-actions .account-link { max-width: 98px; padding-inline: 8px; min-height: 43px; font-size: 12px; }
+  .header-actions .account-link { min-width: 44px; max-width: 98px; padding-inline: 8px; min-height: 44px; font-size: 12px; }
+  .account-link span { min-width: 0; }
+  .account-link svg { flex-shrink: 0; }
   .language { gap: 2px; padding: 0; }
   .language svg { width: 14px; }
   .header-actions .header-search { width: 34px; height: 44px; }

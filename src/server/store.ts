@@ -1,3 +1,4 @@
+import { nameTerms, searchTerm } from '../domain/catalog'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -59,7 +60,7 @@ export class Store {
     return this.all('SELECT document FROM places' + (visible ? " WHERE json_extract(document,'$.hidden')=0" : '')).map(row => parse<Place>(row.document))
   }
   upsertPlace(place: Place) {
-    const search = [...Object.values(place.names), ...place.tags, place.region, place.category, place.address ?? ''].join(' ').normalize('NFKC').toLowerCase()
+    const search = searchTerm([...nameTerms(place), ...place.tags, place.region, place.category, place.address ?? ''].join(' '))
     this.run('INSERT INTO places VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET region=excluded.region,search=excluded.search,document=excluded.document',
       place.id, place.region, search, json(place))
   }
