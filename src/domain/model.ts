@@ -95,10 +95,24 @@ export const itemSchema = z.object({
 export type Item = z.infer<typeof itemSchema>
 export const daySchema = z.object({ date, items: z.array(itemSchema).max(30) })
 export type Day = z.infer<typeof daySchema>
+export const weatherEvidenceSchema = z.object({
+  from: z.literal('https://www.data.go.kr/data/15084084/openapi.do'),
+  issuedAt: z.iso.datetime().optional(), validAt: z.iso.datetime(), checkedAt: z.iso.datetime(),
+  precipitation: z.enum(['0', '1', '2', '3', '4']).nullable(), wind: z.number().nonnegative().nullable(),
+})
+export type WeatherEvidence = z.infer<typeof weatherEvidenceSchema>
+const weatherDecisionSchema = z.object({
+  date, place: idSchema, time, evidence: weatherEvidenceSchema, laterEvidence: weatherEvidenceSchema.optional(),
+  risk: z.enum(['clear', 'rain', 'wind', 'rainWind']),
+  action: z.enum(['kept', 'protected', 'substituted', 'rescheduled']),
+  result: z.object({ id: idSchema, place: idSchema, time, duration: z.number().int().min(5).max(480) }),
+  swapped: z.object({ id: idSchema, place: idSchema, time, duration: z.number().int().min(5).max(480) }).optional(),
+})
+export type WeatherDecision = z.infer<typeof weatherDecisionSchema>
 export const tripSchema = z.object({
   id: idSchema, title: z.string().trim().min(1).max(100), origin: z.enum(['ai', 'manual', 'copied']),
   sourcePost: nullableId, run: nullableId, prefs: preferencesSchema,
-  days: z.array(daySchema).min(1).max(14), status: z.enum(['planned', 'ongoing', 'finished']),
+  days: z.array(daySchema).min(1).max(14), weatherChecks: z.array(weatherDecisionSchema).max(56).optional(), status: z.enum(['planned', 'ongoing', 'finished']),
   revision: z.number().int().min(0), updated: z.string().max(40),
 }).refine(trip => trip.days.length === dateSpan(trip.prefs.start, trip.prefs.end)
   && trip.days.every((day, index) => day.date === addDays(trip.prefs.start, index))
@@ -139,7 +153,6 @@ export const replanSchema = z.object({
 })
 export type ReplanInput = z.infer<typeof replanSchema>
 export type Warning = { key: string; place?: string }
-export type WeatherEvidence = { from: string; validAt: string; checkedAt: string; precipitation: string | null; wind: number | null }
 export type Replan = { id: string; trip: Trip; warnings: Warning[]; base: number; trigger: string; weather?: WeatherEvidence }
 export const statSchema = z.object({
   id: idSchema, source: z.url({ protocol: /^https$/ }), agency: z.string().min(1).max(100),

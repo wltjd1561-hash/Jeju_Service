@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { Place, WeatherEvidence } from '../domain/model'
 import { requestJson, weatherSource } from './providers'
 
-const forecast = z.object({ response: z.object({
+const forecastResponse = z.object({ response: z.object({
   header: z.object({ resultCode: z.string() }),
   body: z.object({ items: z.object({ item: z.array(z.object({
     category: z.string(), fcstValue: z.coerce.string(), fcstDate: z.string(), fcstTime: z.string(),
@@ -32,28 +32,78 @@ function latestCycle(clock: Date) {
   return { base_date: kst.toISOString().slice(0, 10).replaceAll('-', ''),
     base_time: String(2 + 3 * Math.floor((hour - 2) / 3)).padStart(2, '0') + '00' }
 }
+const forecastHour = (day: string, time: string) => new Date(day + 'T' + time.slice(0, 2) + ':00:00+09:00')
+export function withinForecastWindow(day: string, time: string, now: Date) {
+  const delta = forecastHour(day, time).getTime() - now.getTime()
+  return Number.isFinite(delta) && delta > -3600000 && delta <= 72 * 3600000
+}
+
+type GridForecast = { checkedAt: string; hours: Map<string, Map<string, string>> }
+
 export function kmaForecast(key: string, client = fetch, clock = () => new Date()) {
-  return async (place: Pick<Place, 'lat' | 'lng'>, day: string, time: string): Promise<WeatherEvidence | null> => {
-    const now = clock()
-    const validAt = new Date(day + 'T' + time.slice(0, 2) + ':00:00+09:00')
-    const delta = validAt.getTime() - now.getTime()
-    if (!Number.isFinite(delta) || delta < -3600000 || delta > 72 * 3600000) return null
-    const { nx, ny } = jejuGrid(place)
+  const cache = new Map<string, { data: GridForecast | null; expires: number }>()
+  const inflight = new Map<string, Promise<GridForecast | null>>()
+  let quotaDay = ''
+  let dayCalls = 0
+  let minuteCalls: number[] = []
+
+  async function lookup(now: Date, grid: ReturnType<typeof jejuGrid>, cycle: ReturnType<typeof latestCycle>) {
+    const cacheKey = [cycle.base_date, cycle.base_time, grid.nx, grid.ny].join('/')
+    const current = now.getTime()
+    const cached = cache.get(cacheKey)
+    if (cached && current < cached.expires) return cached.data
+    const pending = inflight.get(cacheKey)
+    if (pending) return pending
+    const today = new Date(current + 9 * 3600000).toISOString().slice(0, 10)
+    if (quotaDay !== today) {
+      quotaDay = today
+      dayCalls = 0
+    }
+    minuteCalls = minuteCalls.filter(at => current - at < 60000)
+    if (minuteCalls.length >= 24 || dayCalls >= 1500 || inflight.size >= 12) return null
+    minuteCalls.push(current)
+    dayCalls++
     const url = new URL('https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst')
     url.search = new URLSearchParams({ serviceKey: key, pageNo: '1', numOfRows: '1200', dataType: 'JSON',
-      ...latestCycle(now), nx: String(nx), ny: String(ny) }).toString()
-    const query = await requestJson(url, {}, client)
-    const read = forecast.safeParse(query.payload)
-    if (!read.success || !['00', '0'].includes(read.data.response.header.resultCode)) return null
-    const values = new Map((read.data.response.body?.items.item ?? []).filter(row =>
-      row.fcstDate === day.replaceAll('-', '') && row.fcstTime === time.slice(0, 2) + '00').map(row => [row.category, row.fcstValue]))
+      ...cycle, nx: String(grid.nx), ny: String(grid.ny) }).toString()
+    const request = requestJson(url, {}, client).then(query => {
+      const read = forecastResponse.safeParse(query.payload)
+      const rows = read.success && ['00', '0'].includes(read.data.response.header.resultCode)
+        ? read.data.response.body?.items.item ?? [] : []
+      const hours = new Map<string, Map<string, string>>()
+      for (const row of rows) {
+        if (!['PTY', 'WSD'].includes(row.category)) continue
+        const key = row.fcstDate + row.fcstTime
+        if (!hours.has(key)) hours.set(key, new Map())
+        hours.get(key)!.set(row.category, row.fcstValue)
+      }
+      const data = hours.size ? { hours, checkedAt: now.toISOString() } : null
+      if (cache.size >= 150) cache.delete(cache.keys().next().value!)
+      cache.set(cacheKey, { data, expires: current + (data ? 15 * 60000 : 60000) })
+      return data
+    }).finally(() => inflight.delete(cacheKey))
+    inflight.set(cacheKey, request)
+    return request
+  }
+
+  return async (place: Pick<Place, 'lat' | 'lng'>, day: string, time: string): Promise<WeatherEvidence | null> => {
+    const now = clock()
+    if (!withinForecastWindow(day, time, now)) return null
+    const cycle = latestCycle(now)
+    const date = cycle.base_date
+    const issuedAt = forecastHour(date.slice(0, 4) + '-' + date.slice(4, 6) + '-' + date.slice(6), cycle.base_time).toISOString()
+    const grid = await lookup(now, jejuGrid(place), cycle)
+    const values = grid?.hours.get(day.replaceAll('-', '') + time.slice(0, 2) + '00')
+    if (!grid || !values) return null
     const pty = values.get('PTY')
     const wind = values.get('WSD')
-    const precipitation = pty && /^[0-9]$/.test(pty) ? pty : null
+    const precipitation = (['0', '1', '2', '3', '4'] as const).find(code => code === pty) ?? null
     const speed = wind && /^\d+(?:\.\d+)?$/.test(wind) ? Number(wind) : null
     if (precipitation === null && speed === null) return null
-    return { from: weatherSource, validAt: validAt.toISOString(), checkedAt: now.toISOString(), precipitation, wind: speed }
+    return { from: weatherSource, issuedAt, validAt: forecastHour(day, time).toISOString(),
+      checkedAt: grid.checkedAt, precipitation, wind: speed }
   }
 }
+export type ForecastLookup = ReturnType<typeof kmaForecast>
 export const weatherRisk = (value: WeatherEvidence) =>
   ['1', '2', '3', '4'].includes(value.precipitation ?? '') || (value.wind ?? 0) >= 10

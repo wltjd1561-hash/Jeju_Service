@@ -4,12 +4,53 @@ import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } 
 import { api, useRemote } from '../app/api'
 import { useApp } from '../app/state'
 import { addDays, asMinutes, defaultPrefs, minutes, modes, replanSchema, triggers, tripSchema,
-  type Day, type Item, type Place, type Preferences, type Replan, type ReplanInput, type Snapshot, type Trip, type Warning } from '../domain/model'
+  type Day, type Item, type Place, type Preferences, type Replan, type ReplanInput, type Snapshot, type Trip, type Warning, type WeatherEvidence } from '../domain/model'
 import { blank, byPlace, constraints, cost, itemAt, totals } from '../domain/planning'
 import { Alert, Arrow, Badge, Check, Confirm, Empty, Field, Load, LocalDate, Modal, Money, PageHead, PlaceCard, RemoteBlock, SearchBox, Select, Warnings, placeName } from '../ui/common'
 import { CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TripCard, useRoadRoute } from '../ui/itinerary'
 import { PlacePicker, PreferencesFields } from './planner'
 import { addToDraft, clearDraft, draftPath, listDrafts, saveDraft, savedDraft } from './trip-draft'
+
+function ForecastSource({ evidence }: { evidence: WeatherEvidence }) {
+  const { t, locale } = useApp()
+  const format = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' })
+  return <div className="muted">
+    <a className="text-link" href={evidence.from} target="_blank" rel="noreferrer">{t('officialWeather')}</a>
+    {evidence.issuedAt && <> · {t('forecastIssued')} <time dateTime={evidence.issuedAt}>{format.format(new Date(evidence.issuedAt))}</time> (KST)</>}
+    {' · '}{t('forecastValid')} <time dateTime={evidence.validAt}>{format.format(new Date(evidence.validAt))}</time> (KST)
+    {evidence.precipitation !== null && ' · ' + t(evidence.precipitation === '0' ? 'forecastDry' : 'forecastPrecipitation')}
+    {evidence.wind !== null && ' · ' + new Intl.NumberFormat(locale).format(evidence.wind) + ' m/s'}
+  </div>
+}
+
+function DraftForecast({ trip, day, map }: { trip: Trip; day: Day; map: Map<string, Place> }) {
+  const { t, locale } = useApp()
+  if (trip.origin !== 'ai' || trip.prefs.catalog !== 'verified') return null
+  const checks = trip.weatherChecks?.filter(check => {
+    const present = ({ id, place, time, duration }: typeof check.result) =>
+      day.items.some(item => item.id === id && item.place === place && item.time === time && item.duration === duration)
+    return check.date === day.date && present(check.result) && (!check.swapped || present(check.swapped))
+  }) ?? []
+  if (!checks.length) return <p className="muted">{t('forecastNoDraftData')}</p>
+  const riskLabels = { clear: 'forecastClear', rain: 'forecastRain', wind: 'forecastWind', rainWind: 'forecastRainWind' }
+  const actions = { kept: 'forecastKept', protected: 'forecastProtected', rescheduled: 'forecastRescheduled', substituted: 'weatherIndoor' }
+  const name = (id: string) => placeName(map.get(id), locale, t('unknown'))
+  return <details className="card panel" open={checks.some(check => check.risk !== 'clear')}>
+    <summary>{t('forecastDraft')}</summary>
+    <ul>
+      {checks.map(check => <li key={check.result.id}>
+        <strong>{check.time} {name(check.place)} · {t(riskLabels[check.risk])}</strong>
+        {check.risk !== 'clear' && <div>{t(actions[check.action])}
+          {check.action === 'substituted' && ' · ' + name(check.result.place)}
+          {check.swapped && ' · ' + name(check.swapped.place) + ' ' + check.swapped.time + ' / ' + name(check.result.place) + ' ' + check.result.time}
+        </div>}
+        <ForecastSource evidence={check.evidence}/>
+        {check.laterEvidence && <div><strong>{t('forecastAfter')}</strong> <ForecastSource evidence={check.laterEvidence}/></div>}
+      </li>)}
+    </ul>
+    <p className="muted">{t('forecastScope')}</p>
+  </details>
+}
 
 export function Trips() {
   const { t, user, places, favoriteIds, sessionLoading } = useApp()
@@ -246,6 +287,7 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
     <Warnings warnings={warnings}/>
     {warnings.some(warning => warning.key === 'budgetConflict') && <Link className="text-link" to="/explore?needs=free">{t('addFree')}<Arrow/></Link>}
     <div className="results-bar"><DayTabs count={trip.days.length} day={index} setDay={i => { setDay(i); select('') }}/><span className="muted"><LocalDate value={current.date}/></span></div>
+    <DraftForecast trip={trip} day={current} map={map}/>
     <div className="segmented mobile-map-switch">
       <button aria-pressed={mobileView === 'list'} onClick={() => setMobileView('list')}>{t('list')}</button>
       <button aria-pressed={mobileView === 'map'} onClick={() => setMobileView('map')}><MapIcon size={17}/>{t('map')}</button>
@@ -307,7 +349,7 @@ function AddStop({ onClose, select, initialCatalog }: { initialCatalog?: Place['
   </Modal>
 }
 function ReplanModal({ trip, index, close, apply }: { trip: Trip; index: number; close: () => void; apply: (trip: Trip) => void }) {
-  const { t, places, runtime, locale } = useApp()
+  const { t, places, runtime } = useApp()
   const [value, setValue] = useState<ReplanInput>({ day: index, trigger: 'rain', place: null, delay: 30, now: null })
   const [proposal, setProposal] = useState<Replan | null>(null)
   const [error, setError] = useState('')
@@ -330,9 +372,7 @@ function ReplanModal({ trip, index, close, apply }: { trip: Trip; index: number;
   const choices = trip.days[value.day].items.flatMap(item => item.place ? places.filter(place => item.place === place.id) : [])
   return <Modal title={t(proposal ? 'compare' : 'replan')} onClose={close}>
     <p className="muted">{t(useOfficial ? 'officialWeatherHelp' : 'demoWeather')}</p>
-    {proposal?.weather && <p className="notice"><a className="text-link" href={proposal.weather.from} target="_blank" rel="noreferrer">{t('officialWeather')}</a>
-      {' · ' + new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' }).format(new Date(proposal.weather.validAt))}
-      {proposal.weather.wind !== null && ' · ' + proposal.weather.wind + ' m/s'}</p>}
+    {proposal?.weather && <div className="notice"><ForecastSource evidence={proposal.weather}/></div>}
     <Alert>{error ? t(error) : ''}</Alert>
     {proposal ? <>
       <ReplanChanges before={trip} after={proposal.trip} map={map}/>

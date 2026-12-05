@@ -56,6 +56,6 @@ location / {
 - 운영 호스트 비밀 환경에서만 `APP_ADMIN_EMAIL`과 `APP_ADMIN_PASSWORD`를 전달해 `npm run auth:admin`을 실행한다. CLI는 기존 계정을 승격하지 않는다. 실행 후 초기 비밀번호 환경변수는 제거하고 사용자와 별도로 전달한다.
 - [카카오 Developers 지도 Web 가이드](https://apis.map.kakao.com/web/guide/)에서 앱을 생성하고 **플랫폼 키 → JavaScript 키 → JavaScript SDK 도메인**에 실제 프런트 주소를 등록한다. 제한된 공개 키를 `KAKAO_MAP_JS_KEY`에 넣고 서버를 재시작한다.
 - [카카오모빌리티 자동차 길찾기](https://developers.kakaomobility.com/guide/navi-api/directions) 사용 권한·쿼터를 확인하고 REST 키를 서버 변수 `KAKAO_MOBILITY_REST_API_KEY`에 설정한다. 검증 카탈로그를 사용하는 로그인 회원의 자동차 일정만 실제 도로 구간을 조회한다. 지도 SDK만 연결한 경우에는 지도 위 위치를 볼 수 있고 도로 거리는 추정으로 유지한다.
-- [기상청 단기예보 API](https://www.data.go.kr/data/15084084/openapi.do) 활용 신청 후 발급받은 **디코딩된** 키를 서버 변수 `KMA_SERVICE_KEY`에 설정한다. 일정 재설계 화면의 기상청 단기예보 모드는 첫 미완료 야외 일정의 격자와 시간대에서 72시간 범위의 강수·풍속을 확인한다. 해당 예보의 시각, 출처, 풍속을 비교 화면에 표시한다. 키가 없거나 예보가 없으면 기존 DB 일정을 유지한다.
+- [기상청 단기예보 API](https://www.data.go.kr/data/15084084/openapi.do) 활용 신청 후 발급받은 **디코딩된** 키를 서버 변수 `KMA_SERVICE_KEY`에 설정한다. 일정 재설계 화면의 기상청 단기예보 모드는 첫 미완료 야외 일정의 격자와 시간대에서 72시간 범위의 강수·풍속을 확인한다. 예보 발표·대상 시각, 출처, 강수와 풍속을 비교 화면에 표시한다. 키가 없거나 예보가 없으면 기존 DB 일정을 유지한다. 새 일정에서도 검증 장소와 방문 시간대에 확보된 예보로 대안을 제안한다. [예보 검증 및 갱신 기준](FORECAST_PLANNING.md)
 
 저장소에는 쿠키·REST 키·사용자 DB를 업로드하지 않는다. 배포용 환경 파일은 읽기 범위를 최소화하고 DB는 SQLite 온라인 백업 또는 서비스 정지 후 볼륨 단위 백업을 사용한다. 실제 외부 검증에는 서버 호스트명·도메인·접속 수단 및 운영 권한이 필요하다.

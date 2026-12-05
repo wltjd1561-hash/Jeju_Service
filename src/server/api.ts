@@ -1,7 +1,8 @@
 import { readArrivals } from './arrivals'
 import { nameTerms, searchTerm } from '../domain/catalog'
 import type { AppConfig } from './config'
-import { kmaForecast, weatherRisk } from './forecast'
+import { kmaForecast, weatherRisk, type ForecastLookup } from './forecast'
+import { weatherPlan } from './weather-plan'
 import { verifiedSignals } from './public-data'
 import express, { type Request, type Response, type NextFunction } from 'express'
 import { z } from 'zod'
@@ -46,13 +47,13 @@ function routeHandler(handler: (req: Request, res: Response) => unknown) {
   }
 }
 
-export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: AppConfig = { production: false, trustProxy: 0 }) {
+export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: AppConfig = { production: false, trustProxy: 0 }, forecastProvider?: ForecastLookup) {
   const api = express.Router()
   const weatherKey = process.env.KMA_SERVICE_KEY
   const directionsKey = process.env.KAKAO_MOBILITY_REST_API_KEY
   const weather = weatherKey ? cachedProvider(kmaObservations(weatherKey), 15 * 60 * 1000) : null
   const directions = directionsKey ? kakaoDirections(directionsKey) : null
-  const forecasts = weatherKey ? kmaForecast(weatherKey) : null
+  const forecasts = forecastProvider ?? (weatherKey?.trim() ? kmaForecast(weatherKey.trim()) : null)
   const availablePlaces = (visible = true) => store.places(visible).filter(place => !config.production || place.state === 'verified')
   const prefsFor = (prefs: ReturnType<typeof defaultPrefs>) => ({ ...prefs, age: '' as const,
     catalog: config.production ? 'verified' as const : prefs.catalog ?? 'demo' as const })
@@ -244,7 +245,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
     }
     return segments
   }))
-  api.post('/plans/generate', routeHandler(req => {
+  api.post('/plans/generate', routeHandler(async req => {
     limit('plan:' + (req.ip ?? 'local'), 45)
     const input = z.object({ prefs: preferencesSchema, title: z.string().trim().min(1).max(100), key: idSchema }).parse(req.body)
     const prefs = prefsFor(input.prefs)
@@ -252,6 +253,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
     const ids = new Set(places.map(place => place.id))
     if ([prefs.from, prefs.to, prefs.stay, ...prefs.required].some(id => id && !ids.has(id))) fail(400, 'catalogMismatch')
     const output = generate(prefs, places, store.quality(prefs), input.title, verifiedSignals(store, places))
+    if (forecasts) output.trip = await weatherPlan(output.trip, places, forecasts)
     output.trip.run = input.key
     if (prefs.consent) store.event('generation:' + input.key, 'generate', input.key, safeData(output.trip, places))
     return { ...output, warnings: [...output.warnings, ...constraints(output.trip, byPlace(places))] }
@@ -334,7 +336,10 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
       limit('weather-provider', 30)
       weather = await forecasts(place, day.date, location.time)
       if (!weather) return fail(503, 'weatherUnavailable')
-      if (!weatherRisk(weather)) return fail(422, 'weatherNoRisk')
+      if (!weatherRisk(weather)) {
+        if (weather.precipitation === null || weather.wind === null) return fail(503, 'weatherUnavailable')
+        return fail(422, 'weatherNoRisk')
+      }
       weatherPlace = place.id
     }
     const proposed: Replan = { id: crypto.randomUUID(),
