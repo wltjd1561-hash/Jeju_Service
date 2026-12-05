@@ -21,7 +21,7 @@ app.set('trust proxy', config.trustProxy)
 app.use(compression())
 app.use('/api', buildApi(store, config.origin, config))
 app.use((_req, res, next) => {
-  const kakaoScripts = config.mapKey ? ' https://dapi.kakao.com https://t1.daumcdn.net' : ''
+  const kakaoScripts = config.mapKey ? ' https://dapi.kakao.com https://t1.daumcdn.net https://t1.kakaocdn.net' : ''
   const kakaoImages = config.mapKey ? ' https://*.daumcdn.net https://*.kakaocdn.net https://*.daum.net' : ''
   res.set({
     'Content-Security-Policy': `default-src 'self'; script-src 'self'${kakaoScripts}; style-src 'self' 'unsafe-inline'; img-src 'self' data:${kakaoImages}; connect-src 'self'${kakaoScripts}${kakaoImages}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`,
