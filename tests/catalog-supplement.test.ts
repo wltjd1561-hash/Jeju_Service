@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { defaultPrefs, type Place, placeSchema } from '../src/domain/model'
+import { blank, itemAt, windowsFor } from '../src/domain/planning'
+import { loadVerifiedData } from '../src/server/public-data'
+import { Store } from '../src/server/store'
+
+const official = new URL('../data/official/', import.meta.url)
+const read = (name: string) => JSON.parse(readFileSync(new URL(name, official), 'utf8'))
+const baseline = ['jeju-tourism.json', 'osm-jeju.json'].flatMap(file => read(file).map((row: unknown) => placeSchema.parse(row))) as Place[]
+
+test('catalog startup supplements an existing database and preserves a stored trip, favorite and local fields', () => {
+  const store = new Store(':memory:')
+  try {
+    store.seed()
+    for (const place of baseline) store.upsertPlace(place)
+    for (const id of ['catalog-2026-12-v2', 'catalog-visit-2026-12-04'])
+      store.run('INSERT INTO sources VALUES(?,?)', id, '{}')
+
+    const original = baseline.find(place => place.id === 'jto-3221')!
+    const owner = String(store.one('SELECT id FROM users LIMIT 1')?.id)
+    const custom = { ...original, hoursWeek: { Mo: [['10:00', '14:00'] as [string, string]] }, price: 500 }
+    store.upsertPlace(custom)
+    store.run('INSERT INTO favorites VALUES(?,?)', owner, original.id)
+    const trip = blank({ ...defaultPrefs(), catalog: 'verified', required: [original.id] }, 'Saved Jeju trip')
+    trip.days[0].items.push(itemAt(original, 12 * 60))
+    const document = JSON.stringify(trip)
+    store.run('INSERT INTO trips VALUES(?,?,?,?)', trip.id, owner, trip.revision, document)
+    loadVerifiedData(store)
+    loadVerifiedData(store)
+
+    const current = new Map(store.places().map(place => [place.id, place]))
+    assert(baseline.every(place => current.has(place.id)))
+    assert.equal(store.one('SELECT document FROM trips WHERE id=?', trip.id)?.document, document)
+    assert.equal(store.one('SELECT place FROM favorites WHERE user_id=?', owner)?.place, original.id)
+    const updated = current.get(original.id)!
+    assert.equal(updated.price, 500)
+    assert.deepEqual(updated.hoursWeek?.Mo, [['10:00', '14:00']])
+    assert.equal(updated.catalogFacts?.find(fact => fact.provider === 'visitjeju')?.facilities?.accessibleElevator, false)
+    assert.equal(updated.accessible, original.accessible)
+    assert.equal(store.one("SELECT count(*) AS n FROM sources WHERE id LIKE 'catalog-supplement-%'")?.n, 1)
+    assert.equal(store.all('PRAGMA foreign_key_check').length, 0)
+  } finally { store.db.close() }
+})
+
+test('museum opening, closing and fee reach planning and are tied to an official dated source', () => {
+  const store = new Store(':memory:')
+  try {
+    loadVerifiedData(store)
+    const museum = store.places().find(place => place.names.ko === '소암기념관')!
+    assert.equal(museum.price, 0)
+    assert.deepEqual(windowsFor(museum, '2026-12-07'), [])
+    assert.deepEqual(windowsFor(museum, '2026-12-08'), [['09:00', '18:00']])
+    assert.equal(museum.catalogFacts?.[0].observed, '2026-09-30')
+    const coast = store.places().find(place => place.id === 'jto-6939')!
+    assert.match(coast.source, /CNTS_200000000007625$/)
+    assert.equal(coast.price, null)
+    assert.equal(coast.hoursWeek, undefined)
+    assert.equal(store.places().filter(place => place.names.ko === '넥슨뮤지엄').length, 0)
+  } finally { store.db.close() }
+})

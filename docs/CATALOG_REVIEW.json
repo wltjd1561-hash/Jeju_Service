@@ -1,0 +1,3008 @@
+{
+  "baseline": 312,
+  "matchedExisting": 69,
+  "enrichedExisting": 30,
+  "new": 42,
+  "review": [
+    {
+      "provider": "visitjeju",
+      "name": "9.81 파크",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "4707",
+        "4712",
+        "4273",
+        "5653"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "ㅇㅇㄹㅇㄹㄴㅇㅍㅇㄹ",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "4186",
+        "4187",
+        "4188",
+        "3492",
+        "3493"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "고흐의 정원",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "2972",
+        "3056"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "곶자왈",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "6278",
+        "4508",
+        "7627"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "곽지해수욕장",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1831",
+        "2256",
+        "4513",
+        "2705",
+        "4985",
+        "7334"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "광치기해변",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1030",
+        "744",
+        "4502",
+        "7534",
+        "5530",
+        "6445",
+        "6932"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "교래자연휴양림",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1360",
+        "292",
+        "2767"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "국립제주박물관",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1038",
+        "4366"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "금능해수욕장",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "4311",
+        "4183"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "김녕해수욕장",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "4494",
+        "3892",
+        "3341",
+        "7530",
+        "7637"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "논짓물",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "873",
+        "4774"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "답다니수국밭",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "6428",
+        "5269",
+        "5330"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "더마파크",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "2095",
+        "2275"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "따라비오름",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1032",
+        "1240",
+        "5423"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "루나폴",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "6556",
+        "6046",
+        "5684",
+        "6221",
+        "5683",
+        "6304",
+        "5677",
+        "5886"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "메이즈랜드",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1033",
+        "2547",
+        "2995",
+        "5633"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "모슬포항",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "487",
+        "4635",
+        "3934",
+        "7514"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "방주교회",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1017",
+        "2191",
+        "1525",
+        "625"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "베케",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "4446",
+        "3235",
+        "4459"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "비밀의 숲",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "4433",
+        "6951",
+        "5989",
+        "6977",
+        "6662"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "비양도",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "316",
+        "1210",
+        "7521",
+        "7332"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "비자림",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "2536",
+        "2211",
+        "2369",
+        "3082",
+        "4497",
+        "4126",
+        "7630",
+        "4793",
+        "5142",
+        "6130",
+        "5657",
+        "5533",
+        "7336",
+        "7676"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "빛의 벙커",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1900",
+        "2043",
+        "2160",
+        "1936",
+        "1951",
+        "4265",
+        "3044",
+        "3307",
+        "2943",
+        "3954",
+        "3955",
+        "4131",
+        "2901",
+        "3461",
+        "2887",
+        "5308",
+        "5365",
+        "5216"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "사진놀이터",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "6732",
+        "4303"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "산굼부리",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1591",
+        "1293",
+        "5534"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "산방산",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "486",
+        "2557",
+        "1016",
+        "7558",
+        "5055",
+        "6238",
+        "6239",
+        "5662",
+        "7254",
+        "7509"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "삼다수목장",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "4247",
+        "5816"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "삼양해수욕장",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "714",
+        "6587"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "상가리야자숲",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "4457",
+        "5285"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "새섬",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "734",
+        "6448"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "새연교",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1925",
+        "4308",
+        "3303"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "서귀포유람선",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "6215",
+        "5279"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "서귀포자연휴양림",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "6300",
+        "5504",
+        "7538"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "서우봉",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "3655",
+        "3104"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "서프라이즈테마파크",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "2466",
+        "2456"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "섭지코지",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "2413",
+        "2437",
+        "2189",
+        "742",
+        "743",
+        "478",
+        "2085",
+        "1930",
+        "2055",
+        "871",
+        "2425",
+        "4503",
+        "3996",
+        "6654",
+        "4795",
+        "7535",
+        "5384",
+        "5529"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "성산항",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "663",
+        "1979"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "성이시돌목장",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1613",
+        "729",
+        "350",
+        "785",
+        "718",
+        "627"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "세화해변",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1202",
+        "5890"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "송악산",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "3400",
+        "7513",
+        "5523"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "쇠소깍",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1239",
+        "737",
+        "2186",
+        "1932",
+        "2434",
+        "4505",
+        "3385",
+        "3995",
+        "2909",
+        "4133",
+        "5528",
+        "6251"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "스누피가든",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "5005",
+        "5410"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "신도포구",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "7099",
+        "5798"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "신창풍차해안도로",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1461",
+        "4970"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "약천사",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "3166",
+        "3931"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "에코랜드 테마파크",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "2289",
+        "2288"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "오설록티뮤지엄",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "2405",
+        "2416",
+        "7319"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "외돌개",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "732",
+        "2550",
+        "3165"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "용두암",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "659",
+        "492",
+        "746",
+        "2422",
+        "1152",
+        "3157",
+        "3012"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "용머리해안",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "731",
+        "2192",
+        "2373",
+        "2674",
+        "2091",
+        "1519",
+        "4310",
+        "3691",
+        "5525",
+        "4977",
+        "6240",
+        "7510"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "용연구름다리",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "2322",
+        "3108"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "우도천진항",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "2427",
+        "3142",
+        "5194"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "월정리해수욕장",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "872",
+        "1952",
+        "632",
+        "3987",
+        "4124",
+        "7531",
+        "5178",
+        "7412",
+        "6832",
+        "7638"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "이중섭미술관",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1026",
+        "4135"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "이호테우해수욕장",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "2707",
+        "6144"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "정방폭포",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "2435",
+        "1082",
+        "2089",
+        "736",
+        "485",
+        "1927",
+        "2277",
+        "3164",
+        "4177",
+        "6272",
+        "4979"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "제주",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "520",
+        "2026",
+        "2024"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "제주4.3평화공원",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1664",
+        "1838"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "제주국제공항",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1052",
+        "1148",
+        "1858",
+        "517",
+        "1599",
+        "436",
+        "1715",
+        "2631",
+        "874",
+        "1428",
+        "1528",
+        "2497",
+        "889",
+        "910",
+        "2044",
+        "1926",
+        "853",
+        "953",
+        "977",
+        "1456",
+        "1916",
+        "2050",
+        "793",
+        "2265",
+        "440",
+        "532",
+        "1150",
+        "1842",
+        "1843",
+        "2315",
+        "1654",
+        "2176",
+        "2247",
+        "2250",
+        "1534",
+        "2459",
+        "3604",
+        "3629",
+        "3060",
+        "3641",
+        "6438",
+        "4889",
+        "4328",
+        "3006",
+        "3036",
+        "3730",
+        "2686",
+        "3637",
+        "2467",
+        "2615",
+        "3973",
+        "3974",
+        "3985",
+        "3413",
+        "4032",
+        "4095",
+        "3131",
+        "3276",
+        "3310",
+        "3935",
+        "4827",
+        "6636",
+        "2834",
+        "6649",
+        "3586",
+        "4771",
+        "4928",
+        "5141",
+        "5240",
+        "6059",
+        "6519",
+        "5605",
+        "6606",
+        "6161",
+        "6396",
+        "6549",
+        "5260",
+        "6768",
+        "6983",
+        "7103",
+        "7276",
+        "6752",
+        "6996",
+        "7492",
+        "6800",
+        "7369",
+        "7021"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "제주민속촌",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "568",
+        "7664"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "제주양떼목장",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "845",
+        "1845"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "제주절물자연휴양림",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "826",
+        "6301"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "중문색달해수욕장",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "4102",
+        "5660",
+        "5661"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "차귀도",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "4633",
+        "7519"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "천제연폭포",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "2193",
+        "752",
+        "704",
+        "2676"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "천지연폭포",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1235",
+        "480",
+        "1079",
+        "4315",
+        "2906",
+        "5527"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "카멜리아힐",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1186",
+        "624",
+        "730",
+        "2560",
+        "6444",
+        "4306",
+        "2554",
+        "3118",
+        "3930",
+        "4545",
+        "4789",
+        "3304",
+        "5799",
+        "6756",
+        "6806",
+        "7539"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "큰엉해안경승지",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "755",
+        "4989",
+        "4941"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "탐라승마장",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "5238",
+        "5130"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "파더스가든",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "3213",
+        "5895",
+        "5777",
+        "5239"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "평대해변",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "4495",
+        "4500"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "표선해수욕장",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "4397",
+        "5479",
+        "7536"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "한담해변",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "4514",
+        "3474",
+        "7522"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "한라수목원",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "2386",
+        "3168",
+        "7631",
+        "5795"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "한림바다 체험마을 ",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "373"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "함덕해수욕장",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "6647",
+        "970",
+        "1953",
+        "2156",
+        "2371",
+        "679",
+        "4395",
+        "5116",
+        "4728",
+        "4493",
+        "3159",
+        "4100",
+        "4563",
+        "2836",
+        "7528",
+        "4323",
+        "5900",
+        "6127",
+        "5536",
+        "6586",
+        "5210",
+        "5659",
+        "6852",
+        "7318",
+        "7410"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "협재해수욕장",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "1498",
+        "2097",
+        "284",
+        "2266",
+        "2323",
+        "1224",
+        "2704",
+        "4632",
+        "4512",
+        "4724",
+        "3581",
+        "6891",
+        "5996",
+        "6588",
+        "4965",
+        "7216"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "흑돼지거리",
+      "reason": "ambiguous-source",
+      "sourceIds": [
+        "3220",
+        "3120"
+      ]
+    },
+    {
+      "provider": "museum",
+      "name": "SOS박물관 / 휴관",
+      "reason": "closure-status-review"
+    },
+    {
+      "provider": "museum",
+      "name": "세계오지민속박물관 (베니스랜드) / 휴관",
+      "reason": "closure-status-review"
+    },
+    {
+      "provider": "museum",
+      "name": "한라산국립공원산악박물관(휴관중)",
+      "reason": "closure-status-review"
+    },
+    {
+      "provider": "visitjeju",
+      "name": "갯깍주상절리",
+      "sourceIds": [
+        "3442"
+      ],
+      "existingIds": [],
+      "reason": "new-visitjeju-needs-location-review"
+    },
+    {
+      "provider": "visitjeju",
+      "name": "고스트타운",
+      "sourceIds": [
+        "4404"
+      ],
+      "existingIds": [],
+      "reason": "new-visitjeju-needs-location-review"
+    },
+    {
+      "provider": "visitjeju",
+      "name": "마방목지",
+      "sourceIds": [
+        "3404"
+      ],
+      "existingIds": [],
+      "reason": "new-visitjeju-needs-location-review"
+    },
+    {
+      "provider": "visitjeju",
+      "name": "사려니",
+      "sourceIds": [
+        "1488"
+      ],
+      "existingIds": [],
+      "reason": "new-visitjeju-needs-location-review"
+    },
+    {
+      "provider": "visitjeju",
+      "name": "설쿰바당",
+      "sourceIds": [
+        "5416"
+      ],
+      "existingIds": [],
+      "reason": "new-visitjeju-needs-location-review"
+    },
+    {
+      "provider": "visitjeju",
+      "name": "어승생",
+      "sourceIds": [
+        "1128"
+      ],
+      "existingIds": [],
+      "reason": "new-visitjeju-needs-location-review"
+    },
+    {
+      "provider": "visitjeju",
+      "name": "에밀리파크",
+      "sourceIds": [
+        "1574"
+      ],
+      "existingIds": [],
+      "reason": "new-visitjeju-needs-location-review"
+    },
+    {
+      "provider": "visitjeju",
+      "name": "오라동 청보리 메밀꽃밭",
+      "sourceIds": [
+        "1183"
+      ],
+      "existingIds": [],
+      "reason": "new-visitjeju-needs-location-review"
+    },
+    {
+      "provider": "visitjeju",
+      "name": "취다선리조트",
+      "sourceIds": [
+        "2637"
+      ],
+      "existingIds": [],
+      "reason": "new-visitjeju-needs-location-review"
+    },
+    {
+      "provider": "visitjeju",
+      "name": "토끼섬",
+      "sourceIds": [
+        "5028"
+      ],
+      "existingIds": [],
+      "reason": "new-visitjeju-needs-location-review"
+    },
+    {
+      "provider": "visitjeju",
+      "name": "평수포구",
+      "sourceIds": [
+        "4631"
+      ],
+      "existingIds": [],
+      "reason": "new-visitjeju-needs-location-review"
+    },
+    {
+      "provider": "visitjeju",
+      "name": "플레이케이팝",
+      "sourceIds": [
+        "1179"
+      ],
+      "existingIds": [],
+      "reason": "new-visitjeju-needs-location-review"
+    },
+    {
+      "provider": "visitjeju",
+      "name": "현애원",
+      "sourceIds": [
+        "6526"
+      ],
+      "existingIds": [],
+      "reason": "new-visitjeju-needs-location-review"
+    },
+    {
+      "provider": "visitjeju",
+      "name": "SOS 박물관",
+      "sourceIds": [
+        "3483"
+      ],
+      "existingIds": [
+        "osm-relation-8162397"
+      ],
+      "reason": "possible-duplicate"
+    },
+    {
+      "provider": "museum",
+      "name": "감귤박물관",
+      "sourceIds": [
+        "ecd1e42bcf41aa2"
+      ],
+      "reason": "possible-duplicate",
+      "existingIds": [
+        "osm-node-368735788"
+      ]
+    },
+    {
+      "provider": "museum",
+      "name": "넥슨뮤지엄",
+      "sourceIds": [
+        "7b4c3dc3b9dceba"
+      ],
+      "reason": "possible-duplicate",
+      "existingIds": [
+        "jto-4414"
+      ]
+    },
+    {
+      "provider": "museum",
+      "name": "돌하르방미술관",
+      "sourceIds": [
+        "5f5ff2edc3c9783"
+      ],
+      "reason": "possible-duplicate",
+      "existingIds": [
+        "osm-node-368632448"
+      ]
+    },
+    {
+      "provider": "museum",
+      "name": "러브랜드미술관",
+      "sourceIds": [
+        "c1d97f462ccf401"
+      ],
+      "reason": "possible-duplicate",
+      "existingIds": [
+        "jto-3119"
+      ]
+    },
+    {
+      "provider": "museum",
+      "name": "메이즈 뮤지엄",
+      "sourceIds": [
+        "eb36bb612b81650"
+      ],
+      "existingIds": [
+        "osm-way-372521660"
+      ],
+      "reason": "possible-duplicate"
+    },
+    {
+      "provider": "museum",
+      "name": "민속자연사박물관",
+      "sourceIds": [
+        "8ca0f617935f44e"
+      ],
+      "reason": "possible-duplicate",
+      "existingIds": [
+        "osm-way-1513358325"
+      ]
+    },
+    {
+      "provider": "museum",
+      "name": "박살2: K-아일랜드 제주",
+      "sourceIds": [
+        "ec4d9ab5597cb28"
+      ],
+      "existingIds": [
+        "jto-1232"
+      ],
+      "reason": "possible-duplicate"
+    },
+    {
+      "provider": "museum",
+      "name": "세계자동차&피아노 박물관",
+      "sourceIds": [
+        "ea0d5f27e0d2057"
+      ],
+      "existingIds": [
+        "osm-way-370361739"
+      ],
+      "reason": "possible-duplicate"
+    },
+    {
+      "provider": "museum",
+      "name": "소인국테마파크전시관",
+      "sourceIds": [
+        "5de0c2a31409d4e"
+      ],
+      "reason": "possible-duplicate",
+      "existingIds": [
+        "jto-1081"
+      ]
+    },
+    {
+      "provider": "museum",
+      "name": "아이스뮤지엄",
+      "sourceIds": [
+        "736eec8aac4a4be"
+      ],
+      "existingIds": [
+        "osm-node-3787121775",
+        "osm-node-12035271992",
+        "osm-node-12035271993"
+      ],
+      "reason": "possible-duplicate"
+    },
+    {
+      "provider": "museum",
+      "name": "에코랜드",
+      "sourceIds": [
+        "eb2819d38d57480"
+      ],
+      "reason": "possible-duplicate",
+      "existingIds": [
+        "osm-node-4826762936"
+      ]
+    },
+    {
+      "provider": "visitjeju",
+      "name": "월령선인장군락지",
+      "sourceIds": [
+        "3437"
+      ],
+      "existingIds": [
+        "osm-node-3785829076"
+      ],
+      "reason": "possible-duplicate"
+    },
+    {
+      "provider": "museum",
+      "name": "이중섭미술관",
+      "sourceIds": [
+        "3be0c3f02c483e4"
+      ],
+      "existingIds": [
+        "osm-way-375049062",
+        "jto-1238"
+      ],
+      "reason": "possible-duplicate"
+    },
+    {
+      "provider": "museum",
+      "name": "일출랜드식물원",
+      "sourceIds": [
+        "ac7ce4ee93496eb"
+      ],
+      "reason": "possible-duplicate",
+      "existingIds": [
+        "jto-741"
+      ]
+    },
+    {
+      "provider": "museum",
+      "name": "제주건강과 성 박물관",
+      "sourceIds": [
+        "1bc244ce228ce0f"
+      ],
+      "reason": "possible-duplicate",
+      "existingIds": [
+        "jto-3535"
+      ]
+    },
+    {
+      "provider": "museum",
+      "name": "제주돌문화공원",
+      "sourceIds": [
+        "6677389f675859e"
+      ],
+      "existingIds": [
+        "osm-way-375490037"
+      ],
+      "reason": "possible-duplicate"
+    },
+    {
+      "provider": "museum",
+      "name": "제주민속촌",
+      "sourceIds": [
+        "3ed95aa0ca67dfd"
+      ],
+      "existingIds": [
+        "osm-way-370264619"
+      ],
+      "reason": "possible-duplicate"
+    },
+    {
+      "provider": "museum",
+      "name": "제주세계자연유산센터 세계유산전시관",
+      "sourceIds": [
+        "5882bc3361e6347"
+      ],
+      "existingIds": [
+        "osm-way-375489404"
+      ],
+      "reason": "possible-duplicate"
+    },
+    {
+      "provider": "museum",
+      "name": "제주추사관",
+      "sourceIds": [
+        "7e9c66b3eec66ea"
+      ],
+      "existingIds": [
+        "osm-way-375190745",
+        "osm-node-368636059"
+      ],
+      "reason": "possible-duplicate"
+    },
+    {
+      "provider": "museum",
+      "name": "카멜리아힐",
+      "sourceIds": [
+        "a48b5f9499a114d"
+      ],
+      "existingIds": [
+        "osm-node-4826763642"
+      ],
+      "reason": "possible-duplicate"
+    },
+    {
+      "provider": "museum",
+      "name": "테마공원 선녀와나무꾼",
+      "sourceIds": [
+        "6370582dc2ff643"
+      ],
+      "reason": "possible-duplicate",
+      "existingIds": [
+        "osm-way-372139574"
+      ]
+    },
+    {
+      "provider": "museum",
+      "name": "포도뮤지엄",
+      "sourceIds": [
+        "35ada310b028b66"
+      ],
+      "existingIds": [
+        "jto-5309"
+      ],
+      "reason": "possible-duplicate"
+    },
+    {
+      "provider": "visitjeju",
+      "name": "한라산아래첫마을",
+      "sourceIds": [
+        "6936"
+      ],
+      "existingIds": [
+        "osm-node-11518512738"
+      ],
+      "reason": "possible-duplicate"
+    },
+    {
+      "provider": "museum",
+      "name": "해녀박물관",
+      "sourceIds": [
+        "5852fa0113b973e"
+      ],
+      "existingIds": [
+        "osm-way-375882010",
+        "osm-node-368735470"
+      ],
+      "reason": "possible-duplicate"
+    },
+    {
+      "provider": "museum",
+      "name": "헬로키티아일랜드",
+      "sourceIds": [
+        "37bacf70cd7df99"
+      ],
+      "existingIds": [
+        "jto-3117",
+        "osm-node-4826763726"
+      ],
+      "reason": "possible-duplicate"
+    },
+    {
+      "provider": "museum",
+      "name": "휴애리",
+      "sourceIds": [
+        "8eb509b53e41ac8"
+      ],
+      "reason": "possible-duplicate",
+      "existingIds": [
+        "osm-way-375036950"
+      ]
+    }
+  ],
+  "reviewReasons": {
+    "ambiguous-source": 78,
+    "closure-status-review": 3,
+    "new-visitjeju-needs-location-review": 13,
+    "no-linked-location": 1545,
+    "possible-duplicate": 27
+  },
+  "existingPlaces": [
+    {
+      "id": "jto-3609",
+      "name": "보롬왓",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-630",
+      "name": "백약이오름",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-1018",
+      "name": "본태박물관",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-1568",
+      "name": "캔디원",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-3447",
+      "name": "황우지해안 열두굴",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-642",
+      "name": "아침미소목장",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-6714",
+      "name": "김녕항",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-1238",
+      "name": "이중섭거리",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-2115",
+      "name": "한울랜드",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-7504",
+      "name": "대포포구",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-7501",
+      "name": "법환포구",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-741",
+      "name": "일출랜드",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-3221",
+      "name": "제주목관아",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-7503",
+      "name": "월평포구",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-4127",
+      "name": "용눈이오름",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-1521",
+      "name": "수월봉",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-1188",
+      "name": "중문관광단지",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-6703",
+      "name": "초콜릿랜드",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-1837",
+      "name": "알프스승마장포니",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-1232",
+      "name": "박물관은 살아있다",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-3119",
+      "name": "제주러브랜드",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-6164",
+      "name": "액트몬 제주점",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-3158",
+      "name": "제주향교",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-1941",
+      "name": "우도등대",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-4414",
+      "name": "넥슨컴퓨터박물관",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-495",
+      "name": "사려니숲길",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-3163",
+      "name": "성읍민속마을",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-3933",
+      "name": "이니스프리제주하우스",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-3535",
+      "name": "건강과성박물관",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-2271",
+      "name": "우도박물관",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-2098",
+      "name": "저지 예술인 마을",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-4042",
+      "name": "검은오름",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-3475",
+      "name": "새별오름",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-2088",
+      "name": "쇠소깍해변",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-3007",
+      "name": "신비의도로",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-5309",
+      "name": "포도뮤지엄",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-6292",
+      "name": "제주레일바이크",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-283",
+      "name": "애월해안도로",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-4270",
+      "name": "무민랜드",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-6843",
+      "name": "백록담",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-5409",
+      "name": "종달리해안도로",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-1081",
+      "name": "소인국테마파크",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-2309",
+      "name": "관음사",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-6237",
+      "name": "가파도",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-4138",
+      "name": "제주곶자왈도립공원",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-7508",
+      "name": "대평포구",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-7529",
+      "name": "북촌포구",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-1184",
+      "name": "애월한담해안산책로",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-3436",
+      "name": "판포포구",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-1622",
+      "name": "김녕해안도로",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-1836",
+      "name": "다이나믹메이즈",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-4368",
+      "name": "제주레포츠랜드",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-3117",
+      "name": "헬로키티아일랜드",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-5917",
+      "name": "서귀포치유의숲",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-1832",
+      "name": "신화워터파크",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-2648",
+      "name": "제주아트센터",
+      "state": "enriched"
+    },
+    {
+      "id": "jto-4451",
+      "name": "노형수퍼마켙",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "jto-3352",
+      "name": "M1971 요트투어",
+      "state": "matched-without-new-fields"
+    },
+    {
+      "id": "osm-node-330006952",
+      "name": "성산일출봉",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4295663990",
+      "name": "제주 도깨비도로(신비의 도로)",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4403097489",
+      "name": "한라산국립공원",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-2501640367",
+      "name": "섭지코지",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4826762936",
+      "name": "에코랜드 테마파크",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4250505002",
+      "name": "천지연폭포",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-371532831",
+      "name": "알뜨르비행장",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-relation-9742044",
+      "name": "우도",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-5783364454",
+      "name": "해녀의집",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-2499083607",
+      "name": "천제연폭포",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4296443292",
+      "name": "곽지 해수욕장",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-5783367756",
+      "name": "우진해장국",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3752231625",
+      "name": "원앙폭포",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8710951817",
+      "name": "돌고래 포인트",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-569009766",
+      "name": "우도등대 (Udodeungdae)",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-5783397753",
+      "name": "마구로쇼쿠도",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3752300848",
+      "name": "제주올레",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10301719655",
+      "name": "용수리 방사탑",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-1075451809",
+      "name": "스누피가든",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-6731890112",
+      "name": "사려니숲길입구",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3752301147",
+      "name": "신평곶자왈",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-264998406",
+      "name": "혼인지",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4826763638",
+      "name": "홍가시나무 군락지(길)",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3785776723",
+      "name": "노리매",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3788435359",
+      "name": "동복관광체험어장",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4524470591",
+      "name": "제주레포츠",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4826763642",
+      "name": "카멜리아힐병",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3785781732",
+      "name": "절부암",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4826763640",
+      "name": "6월  수국  종다리부터 감영까지 1132번 국도",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-5783385153",
+      "name": "칠돈가 본점",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-5783360554",
+      "name": "바다다 카페",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3785817103",
+      "name": "황금굴",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-7832586385",
+      "name": "촬영히든스팟",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-5783364258",
+      "name": "삼다뚝배기",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3785817104",
+      "name": "쌍용굴",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-5873595885",
+      "name": "라이트아트페스타",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3785817147",
+      "name": "조롱굴",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-7155123485",
+      "name": "노노레타",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-5891530786",
+      "name": "악근천 & 강정천",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3785817148",
+      "name": "정구수굴",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-7260086586",
+      "name": "표선해수욕장",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4826763029",
+      "name": "소남머리",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3785829076",
+      "name": "월령선인장자생지",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-7260086587",
+      "name": "남태안로 241",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4826763030",
+      "name": "소정방폭포",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3785829092",
+      "name": "명월대",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-5873385188",
+      "name": "서연의 집(건축학 개론)",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3787014093",
+      "name": "빌레못동굴(미개방)",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3787052685",
+      "name": "곽지패총",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-relation-17727931",
+      "name": "산촌",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4826763726",
+      "name": "송하농장",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8413551464",
+      "name": "비체올린 카약파크",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8735720418",
+      "name": "모모공방",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8761009017",
+      "name": "돌고래 출몰지",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375168060",
+      "name": "오설록티뮤지엄",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375192032",
+      "name": "수월봉전망대",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-253976811",
+      "name": "김녕미로공원",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-982162082",
+      "name": "9.81 파크 제주",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-373866672",
+      "name": "세리월드 카트월드",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-680532671",
+      "name": "신화테마파크",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-288933009",
+      "name": "만장굴",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-373866673",
+      "name": "세리월드",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375021152",
+      "name": "마린파크",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-372521658",
+      "name": "메이즈랜드",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375490037",
+      "name": "제주돌문화공원",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3772967609",
+      "name": "세리월드 미로공원",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3774680569",
+      "name": "산방산랜드",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368632448",
+      "name": "북촌돌하르방공원",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375034170",
+      "name": "돈내코유원지",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-370342656",
+      "name": "비자림",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3786976069",
+      "name": "제주승마공원",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375036950",
+      "name": "휴애리자연생활공원",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-371667202",
+      "name": "생각하는 정원",
+      "state": "enriched"
+    },
+    {
+      "id": "osm-way-372083147",
+      "name": "셰프라인월드",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-256952833",
+      "name": "제주미니랜드",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-592000932",
+      "name": "상효원수목원",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375032707",
+      "name": "제주조각공원-포레스트판타지아",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-372139574",
+      "name": "선녀와나무꾼 테마공원",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-372140869",
+      "name": "렛츠런팜제주",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375163877",
+      "name": "대유랜드",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375165907",
+      "name": "서광카트장",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-372521662",
+      "name": "비자림 청소년 수련원",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375163886",
+      "name": "초원승마장",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-581436753",
+      "name": "노리매공원",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375189171",
+      "name": "제주허브동산",
+      "state": "enriched"
+    },
+    {
+      "id": "osm-node-2854517041",
+      "name": "제주조각공원 (Jeju Art Park)",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375498496",
+      "name": "설문대할망테마공원",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375480940",
+      "name": "노루생태관찰원",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3785615950",
+      "name": "백록담흰사슴테마파크",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375489180",
+      "name": "도깨비공원",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368735470",
+      "name": "제주해녀박물관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3784282403",
+      "name": "제주월드컵경기장 세계성문화박물관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-290489123",
+      "name": "아르떼뮤지엄",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368734160",
+      "name": "탈과도깨비박물관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3784282404",
+      "name": "닥종이인형박물관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375190745",
+      "name": "제주추사관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368735623",
+      "name": "성산포조가비박물관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-relation-20364165",
+      "name": "국립제주박물관",
+      "state": "enriched"
+    },
+    {
+      "id": "osm-relation-8162397",
+      "name": "SOS박물관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-12084662291",
+      "name": "용머리해안 기후변화홍보관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368735739",
+      "name": "한주에이엠씨신영제주영화박물관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368733805",
+      "name": "초콜릿박물관",
+      "state": "enriched"
+    },
+    {
+      "id": "osm-way-1495676219",
+      "name": "지니어스로사이",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-2457564574",
+      "name": "제주도립미술관",
+      "state": "enriched"
+    },
+    {
+      "id": "osm-way-375045060",
+      "name": "세계 조가비 박물관",
+      "state": "enriched"
+    },
+    {
+      "id": "osm-way-242707873",
+      "name": "올인 하우스",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-1513358325",
+      "name": "제주도 민속자연사박물관;제주민속자연사박물관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375049062",
+      "name": "이중섭미술관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-370361739",
+      "name": "세계자동차제주박물관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-345944857",
+      "name": "정석항공관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368636079",
+      "name": "올림픽기념관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-370264619",
+      "name": "제주민속촌",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-12035271992",
+      "name": "3D착시아트",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368636059",
+      "name": "추사적거지기념관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-372521660",
+      "name": "미로박물관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-12035271993",
+      "name": "인피니티 갤러리",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368735788",
+      "name": "서귀포감귤박물관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368734171",
+      "name": "수컷돌거북이 수석박물관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375489404",
+      "name": "제주세계자연유산센터",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368734526",
+      "name": "제주교육박물관",
+      "state": "enriched"
+    },
+    {
+      "id": "osm-node-368735956",
+      "name": "몽골징기스칸박물관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368898206",
+      "name": "나비레 전시관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3787121775",
+      "name": "아이스뮤지엄",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368898290",
+      "name": "서복전시관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3752031628",
+      "name": "제주전쟁역사평화박물관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375507283",
+      "name": "제주씨월드",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4456385890",
+      "name": "제주삼양동유적전시관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368898408",
+      "name": "한라불교전시관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3752036034",
+      "name": "유리의 성 (Glass Castle)",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375882010",
+      "name": "해녀박물관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-1475508857",
+      "name": "제주안전체험관",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-6678640494",
+      "name": "석화갤러리",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-290804999",
+      "name": "그리스 신화 박물관",
+      "state": "enriched"
+    },
+    {
+      "id": "osm-way-572528367",
+      "name": "제주화석박물관",
+      "state": "enriched"
+    },
+    {
+      "id": "osm-way-246702019",
+      "name": "어리목탐방안내소",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-249857724",
+      "name": "테디베어뮤지엄",
+      "state": "enriched"
+    },
+    {
+      "id": "osm-way-352594467",
+      "name": "제주항공우주박물관",
+      "state": "enriched"
+    },
+    {
+      "id": "osm-way-375056041",
+      "name": "코코몽에코파크",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-370354346",
+      "name": "조천만세동산",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-375056043",
+      "name": "제주코코몽에코파크",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10943818530",
+      "name": "아스론가 제주",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10706898660",
+      "name": "교촌치킨",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10705714158",
+      "name": "보름숲",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4200239830",
+      "name": "춘미향식당",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368971364",
+      "name": "전망좋은횟집",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-5378863825",
+      "name": "늘봄흑돼지",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3182949524",
+      "name": "그때그집",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4631514689",
+      "name": "양가형제",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4200239827",
+      "name": "톰톰카레",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10711591236",
+      "name": "스시테이카이센동",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-6705843685",
+      "name": "칠십리 고기완자",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4876639922",
+      "name": "거멍국수",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4200240217",
+      "name": "춘자멸치국수",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10768104192",
+      "name": "홀리데이홀릭",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8441483989",
+      "name": "코우",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-11936843481",
+      "name": "슈닛츠",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-569009157",
+      "name": "시흥해녀의집",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-11204006309",
+      "name": "갓포효",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8441491171",
+      "name": "고집돌활우럭전문점",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-11939245602",
+      "name": "바베큐쉑",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-6476841655",
+      "name": "미향해장국성산점",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-12803428461",
+      "name": "고국수",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-11501799003",
+      "name": "카페텐저린",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-11939247471",
+      "name": "고바진",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-6919567786",
+      "name": "범일분식",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-12860383108",
+      "name": "제주우대",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-13817417564",
+      "name": "부에 난소라",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4424619790",
+      "name": "라스또르따스",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-7579663785",
+      "name": "우도아름다운소풍",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-13829851273",
+      "name": "동진식당",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368971249",
+      "name": "논짓물횟집",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-6699787381",
+      "name": "스카이 온 파이브 다이닝",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8441493394",
+      "name": "피자아일랜드",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4793248821",
+      "name": "흑소랑",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368971446",
+      "name": "방파제횟집",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8441444614",
+      "name": "몬딱",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8441898001",
+      "name": "돌담애 성산 흑돼지",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-5834075933",
+      "name": "이승굴닭해장국",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4200240216",
+      "name": "자구리국수",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8441491230",
+      "name": "오들락",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8442066372",
+      "name": "꽃담가마솥팥집",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-6249895685",
+      "name": "서문떡볶이",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4416285795",
+      "name": "안거리밖거리",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8441981368",
+      "name": "남경미락",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10586897805",
+      "name": "지미스 아이스크림",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-7878125027",
+      "name": "짱구분식",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4905767722",
+      "name": "소울키친",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8441984018",
+      "name": "부두식당",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10594047405",
+      "name": "풍원",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10127833317",
+      "name": "화로위",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8441486874",
+      "name": "구럼비나무",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10639107622",
+      "name": "와플칸",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368970916",
+      "name": "동복미락횟집",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10570356326",
+      "name": "취미생활",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8441492486",
+      "name": "서양국수공방",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368970902",
+      "name": "고내포구횟집",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368970965",
+      "name": "어화횟집",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10707040896",
+      "name": "아살람 레스토랑",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8442079451",
+      "name": "무인라면",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368970904",
+      "name": "차귀횟집",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-368950786",
+      "name": "협재 해수욕장",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-6081413885",
+      "name": "블랑로쉐",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10228558515",
+      "name": "페이퍼룸",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3201140842",
+      "name": "유동커피",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-6711414985",
+      "name": "Cafe 닻별",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-7111581786",
+      "name": "산티아고가는길",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10700886461",
+      "name": "치지레이지 CHEESYLAZY",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-5189080353",
+      "name": "옐로우카페 제주점",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-12035270710",
+      "name": "혼디인 2714",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-6698397985",
+      "name": "카페 동백",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-5821389153",
+      "name": "티티카카",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10705713498",
+      "name": "오버더센스",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-13611104164",
+      "name": "카페 모멍트",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-7475193658",
+      "name": "머문카페",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-6435171585",
+      "name": "니모메 빈티지 라운지",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-11518512738",
+      "name": "한라산아래첫마을영농조합법인",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10924303137",
+      "name": "하소로커피",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10904573088",
+      "name": "비수기애호가",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10548334243",
+      "name": "리부아르",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-2500291954",
+      "name": "엔제리너스",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-12873436255",
+      "name": "투썸플레이스",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4200238203",
+      "name": "미엘드세화",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10596620112",
+      "name": "딜레탕트 제주",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8442036358",
+      "name": "설빙",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-13366182170",
+      "name": "띠크",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-9805299529",
+      "name": "카페뷰",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10720813592",
+      "name": "딜레탕트커피",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8442066403",
+      "name": "빽다방",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4200240209",
+      "name": "몽상드애월",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-414940107",
+      "name": "(만장굴휴게소) (( Manjanggul Service Station ))",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10824611861",
+      "name": "글러트니커피",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-8442122173",
+      "name": "스타벅스",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4202246789",
+      "name": "마노르불랑",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4200238208",
+      "name": "쪼끌락",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-11338113775",
+      "name": "브리프애월 brief",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4856453024",
+      "name": "분홍씨",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4200238210",
+      "name": "평대스낵",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-13172257245",
+      "name": "유지커피웍스",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-12094627525",
+      "name": "메가커피",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4200239825",
+      "name": "바보카페",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-13536039726",
+      "name": "윈드스톤",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-13754411455",
+      "name": "메가MGC커피",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-6699787380",
+      "name": "풀사이드 카페",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4200293192",
+      "name": "카페공작소",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-13720038508",
+      "name": "셔링",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-2500291958",
+      "name": "스타벅스 제주중문점",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-10992052200",
+      "name": "그래듀얼",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4200321390",
+      "name": "아일랜드조르바",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-3787314630",
+      "name": "스타벅스 신제주점",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4199987993",
+      "name": "스르륵",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-12084317711",
+      "name": "앤트러사이트",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4202233193",
+      "name": "샐리",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-node-4640181278",
+      "name": "이디야커피",
+      "state": "no-confirmed-match"
+    },
+    {
+      "id": "osm-way-1071173810",
+      "name": "동문시장",
+      "state": "no-confirmed-match"
+    }
+  ]
+}

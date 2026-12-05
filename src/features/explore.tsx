@@ -3,7 +3,7 @@ import { ChevronLeft, ExternalLink, List, Locate, Map, MapPin, Plus, SlidersHori
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, useRemote, type Results } from '../app/api'
 import { useApp } from '../app/state'
-import { regions, themes, type Place, type Trip } from '../domain/model'
+import { catalogFacilityKeys, regions, themes, type Place, type Trip } from '../domain/model'
 import { Alert, Badge, Empty, Favorite, Field, LocalDate, Modal, Money, PageHead, Pagination, PlaceCard, PlaceImage, RemoteBlock, SearchBox, Select, placeName } from '../ui/common'
 import { TravelMap, type MapBounds } from '../ui/TravelMap'
 import { addToDraft } from './trip-draft'
@@ -150,8 +150,8 @@ export function PlaceDetail() {
           <div className="actions"><Badge tone="amber">{t(place.state)}</Badge><span className="muted">{t('updated')} <LocalDate value={place.updated}/></span></div>
           {place.description && <p>{place.description[locale] || place.description.ko}</p>}
           <dl className="facts">
-            <div><dt>{t('hours')}</dt><dd>{place.visitInfo ? t('seasonalHours') : place.hours?.join('–') ?? t('unknown')}</dd></div>
-            <div><dt>{t('admission')}</dt><dd>{place.price === null ? t('unknown') : place.price === 0 ? t('free') : <Money amount={place.price}/>} {place.visitInfo?.adultAdmission && ' · ' + t('adultAdmission')}</dd></div>
+            <div><dt>{t('hours')}</dt><dd>{place.visitInfo ? t('seasonalHours') : place.hours?.join('–') ?? (Object.values(place.hoursWeek ?? {}).some(windows => windows.length) ? t('weeklyHours') : t('unknown'))}</dd></div>
+            <div><dt>{t('admission')}</dt><dd>{place.price === null ? t('unknown') : place.price === 0 ? t('free') : <Money amount={place.price}/>} {(place.visitInfo?.adultAdmission || (place.price !== null && place.catalogFacts?.some(fact => fact.adultPrice === place.price))) && ' · ' + t('adultAdmission')}</dd></div>
             <div><dt>{t('address')}</dt><dd>{place.address ?? t('unknown')}</dd></div>
             <div><dt>{t('coordinates')}</dt><dd>{place.lat.toFixed(3)}, {place.lng.toFixed(3)}</dd></div>
             <div><dt>{t('visitMinutes')}</dt><dd>{place.minutes} {t('minute')} · {t('estimated')}</dd></div>
@@ -177,6 +177,26 @@ export function PlaceDetail() {
             <p><a className="text-link" href={place.visitInfo.source} target="_blank" rel="noreferrer">{t('officialPlace')} <ExternalLink size={14}/></a>
               {' · '}{t('checkedOn')} <LocalDate value={place.visitInfo.checked}/></p>
           </section>}
+          {!!place.catalogFacts?.length && <details className="place-hours">
+            <summary>{t('catalogEvidence')}</summary>
+            {place.catalogFacts.map(fact => <section key={fact.provider} className="place-hours">
+              <p><a className="text-link" href={fact.source} target="_blank" rel="noreferrer">
+                {t(fact.provider === 'museum' ? 'museumStandard' : fact.provider)} <ExternalLink size={14}/>
+              </a>{' · '}{t('catalogDate')} <LocalDate value={fact.observed}/></p>
+              <dl className="facts small-facts">
+                {fact.rest && <div><dt>{t('catalogBreak')}</dt><dd>{fact.rest.join('–')}</dd></div>}
+                {fact.holidayHours && <div><dt>{t('catalogHolidayHours')}</dt><dd>{fact.holidayHours.join('–')}</dd></div>}
+                {fact.openingNotice && <div><dt>{t('hours')}</dt><dd>{fact.openingNotice}</dd></div>}
+                {fact.closureNotice && <div><dt>{t('catalogClosure')}</dt><dd>{fact.closureNotice}</dd></div>}
+                {fact.admissionNotice && <div><dt>{t('catalogAdmission')}</dt><dd>{fact.admissionNotice}</dd></div>}
+                {fact.facilityNote && <div><dt>{t('catalogFacilities')}</dt><dd>{fact.facilityNote}</dd></div>}
+                {catalogFacilityKeys.map(key => {
+                  const value = fact.facilities?.[key]
+                  return value !== undefined && <div key={key}><dt>{t(key)}</dt><dd>{maybe(value)}</dd></div>
+                })}
+              </dl>
+            </section>)}
+          </details>}
           {place.infoDeskAccessible && <p className="muted">{t('infoDeskAccessible')}</p>}
           <p className="muted">{t(place.state === 'demo' ? 'placeNotice' : 'verifiedPlaceNotice')}</p>
           {place.rights && <p className="muted">{t('dataRights')} · {place.rights}{place.rights === 'ODbL 1.0' && <> · <a className="text-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></>}</p>}{place.island && <Alert>{t('islandConflict')}</Alert>}

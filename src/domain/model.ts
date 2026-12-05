@@ -19,9 +19,23 @@ export const idSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/)
 const nullableId = idSchema.nullable()
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 const translated = z.object({ ko: z.string().min(1).max(300), en: z.string().max(300), ja: z.string().max(300) })
+const weekdays = z.enum(['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'])
+const windowSchema = z.tuple([time, time]).refine(([open, close]) => open < close)
+export const weeklyHoursSchema = z.partialRecord(weekdays, z.array(windowSchema).max(6))
+const catalogProvider = z.enum(['visitjeju', 'tourapi', 'museum'])
+export const catalogFacilityKeys = ['accessibleParking', 'accessibleElevator', 'accessibleToilet', 'toiletTurningSpace', 'accessibleSeating', 'childcare', 'infoDesk'] as const
+const notice = z.string().min(1).max(300)
+export const catalogFactsSchema = z.array(z.object({
+  provider: catalogProvider, source: z.url({ protocol: /^https$/ }), observed: z.iso.date(),
+  hoursDays: z.array(weekdays).max(7).optional(), rest: windowSchema.optional(), holidayHours: windowSchema.optional(),
+  facilities: z.partialRecord(z.enum(catalogFacilityKeys), z.boolean()).optional(), facilityNote: notice.optional(),
+  openingNotice: notice.optional(), closureNotice: notice.optional(), admissionNotice: notice.optional(),
+  adultPrice: z.number().int().min(0).max(1000000).optional(),
+})).max(3)
+export const catalogRefsSchema = z.partialRecord(catalogProvider, z.string().min(1).max(100))
 export const placeSchema = z.object({
   id: idSchema, names: translated, region: z.enum(regions), tags: z.array(z.enum(themes)).min(1).max(7),
-  category: z.enum(['landmark', 'beach', 'museum', 'market', 'cafe', 'restaurant', 'experience']),
+  category: z.enum(['landmark', 'beach', 'museum', 'market', 'cafe', 'restaurant', 'experience', 'shopping']),
   lat: z.number().min(33).max(34), lng: z.number().min(125).max(128),
   setting: z.enum(['indoor', 'outdoor', 'mixed', 'unknown']), minutes: z.number().int().min(15).max(240),
   price: z.number().int().min(0).max(1000000).nullable(), hours: z.tuple([time, time]).nullable(),
@@ -30,8 +44,9 @@ export const placeSchema = z.object({
   source: z.url({ protocol: /^https$/ }), state: z.enum(['demo', 'verified']), updated: z.iso.date(),
   rights: z.string().max(200).optional(),
   infoDeskAccessible: z.boolean().optional(),
-  hoursWeek: z.partialRecord(z.enum(['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']), z.array(z.tuple([time, time]).refine(([open, close]) => open < close)).max(6)).optional(),
+  hoursWeek: weeklyHoursSchema.optional(),
   hoursSource: z.url({ protocol: /^https$/ }).optional(),
+  catalogFacts: catalogFactsSchema.optional(), catalogRefs: catalogRefsSchema.optional(),
   sourceId: z.string().max(100).optional(), address: z.string().max(240).nullable().default(null),
   description: translated.optional(), season: z.enum(['spring', 'summer', 'autumn', 'winter']).nullable().default(null),
   seasonSource: z.url({ protocol: /^https$/ }).optional(),

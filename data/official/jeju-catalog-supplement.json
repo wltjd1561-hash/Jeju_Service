@@ -1,0 +1,4322 @@
+{
+  "checked": "2026-03-03",
+  "contentSha256": "75b916387a2334f3a3560dbc2f156fbb0934dd1f40efffaa62a5117b52aba856",
+  "locationsSha256": "62415d38b70d715562c0f7d694672bcbaab3bb9c11838bc0b5142b5f06e4fc2e",
+  "patches": [
+    {
+      "id": "jto-1018",
+      "name": "본태박물관",
+      "catalogRefs": {
+        "museum": "cdf726b1309e37e"
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "10:00",
+            "18:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 30000
+        }
+      ],
+      "price": 30000
+    },
+    {
+      "id": "jto-2115",
+      "name": "한울랜드",
+      "catalogRefs": {
+        "visitjeju": "2115"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": true,
+            "accessibleElevator": false,
+            "accessibleToilet": true,
+            "toiletTurningSpace": true,
+            "childcare": false,
+            "infoDesk": true
+          },
+          "facilityNote": "휠체어, 유모차"
+        }
+      ]
+    },
+    {
+      "id": "jto-741",
+      "name": "일출랜드",
+      "catalogRefs": {
+        "visitjeju": "741"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": true,
+            "accessibleElevator": false,
+            "accessibleToilet": true,
+            "toiletTurningSpace": true,
+            "childcare": true,
+            "infoDesk": true
+          },
+          "facilityNote": "휠체어, 유모차"
+        }
+      ]
+    },
+    {
+      "id": "jto-3221",
+      "name": "제주목관아",
+      "catalogRefs": {
+        "visitjeju": "3221"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": true,
+            "accessibleElevator": false,
+            "accessibleToilet": true,
+            "toiletTurningSpace": true,
+            "accessibleSeating": false,
+            "childcare": false,
+            "infoDesk": true
+          },
+          "facilityNote": "휠체어"
+        }
+      ]
+    },
+    {
+      "id": "jto-1521",
+      "name": "수월봉",
+      "catalogRefs": {
+        "visitjeju": "1521"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": false,
+            "accessibleToilet": true,
+            "toiletTurningSpace": true,
+            "childcare": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "jto-1232",
+      "name": "박물관은 살아있다",
+      "catalogRefs": {
+        "visitjeju": "1232"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": true,
+            "accessibleElevator": false,
+            "accessibleToilet": true,
+            "toiletTurningSpace": true,
+            "accessibleSeating": false,
+            "childcare": false,
+            "infoDesk": true
+          },
+          "facilityNote": "휠체어, 유모차"
+        }
+      ]
+    },
+    {
+      "id": "jto-3119",
+      "name": "제주러브랜드",
+      "catalogRefs": {
+        "visitjeju": "3119"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": true,
+            "accessibleElevator": false,
+            "accessibleToilet": true,
+            "toiletTurningSpace": true,
+            "childcare": false,
+            "infoDesk": true
+          },
+          "facilityNote": "휠체어, 유모차,"
+        }
+      ]
+    },
+    {
+      "id": "jto-6164",
+      "name": "액트몬 제주점",
+      "catalogRefs": {
+        "visitjeju": "6164"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": false,
+            "accessibleElevator": false,
+            "accessibleToilet": false,
+            "toiletTurningSpace": false,
+            "accessibleSeating": false,
+            "childcare": false,
+            "infoDesk": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "jto-4414",
+      "name": "넥슨컴퓨터박물관",
+      "catalogRefs": {
+        "visitjeju": "4414"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": true,
+            "accessibleElevator": true,
+            "accessibleToilet": true,
+            "toiletTurningSpace": true,
+            "childcare": false,
+            "infoDesk": true
+          },
+          "facilityNote": "x"
+        }
+      ]
+    },
+    {
+      "id": "jto-3163",
+      "name": "성읍민속마을",
+      "catalogRefs": {
+        "visitjeju": "3163"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": true,
+            "accessibleToilet": true,
+            "toiletTurningSpace": true,
+            "childcare": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "jto-3535",
+      "name": "건강과성박물관",
+      "catalogRefs": {
+        "visitjeju": "3535"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": true,
+            "accessibleElevator": true,
+            "accessibleToilet": true,
+            "toiletTurningSpace": true,
+            "accessibleSeating": false,
+            "childcare": false,
+            "infoDesk": true
+          },
+          "facilityNote": "휠체어(2대)및 유모차(3대)무료대여 물품보관함 무료(20개,캐리어 사무실 보관가능)/"
+        }
+      ]
+    },
+    {
+      "id": "jto-3007",
+      "name": "신비의도로",
+      "catalogRefs": {
+        "visitjeju": "3007"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": true,
+            "accessibleToilet": true,
+            "toiletTurningSpace": true,
+            "childcare": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "jto-6292",
+      "name": "제주레일바이크",
+      "catalogRefs": {
+        "visitjeju": "6292"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": true,
+            "accessibleElevator": false,
+            "accessibleToilet": false,
+            "toiletTurningSpace": false,
+            "accessibleSeating": false,
+            "childcare": false,
+            "infoDesk": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "jto-1081",
+      "name": "소인국테마파크",
+      "catalogRefs": {
+        "visitjeju": "1081"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": true,
+            "accessibleElevator": false,
+            "accessibleToilet": true,
+            "toiletTurningSpace": true,
+            "accessibleSeating": false,
+            "childcare": false,
+            "infoDesk": true
+          },
+          "facilityNote": "휠체어, 유모차."
+        }
+      ]
+    },
+    {
+      "id": "jto-4138",
+      "name": "제주곶자왈도립공원",
+      "catalogRefs": {
+        "visitjeju": "4138"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": true,
+            "accessibleElevator": true,
+            "accessibleToilet": true,
+            "toiletTurningSpace": true,
+            "childcare": false,
+            "infoDesk": true
+          },
+          "facilityNote": "휠체어"
+        }
+      ]
+    },
+    {
+      "id": "jto-1836",
+      "name": "다이나믹메이즈",
+      "catalogRefs": {
+        "visitjeju": "1836"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": true,
+            "accessibleToilet": true,
+            "toiletTurningSpace": true,
+            "childcare": false,
+            "infoDesk": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "jto-5917",
+      "name": "서귀포치유의숲",
+      "catalogRefs": {
+        "visitjeju": "5917"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": false,
+            "accessibleToilet": true,
+            "toiletTurningSpace": true,
+            "childcare": true,
+            "infoDesk": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "jto-1832",
+      "name": "신화워터파크",
+      "catalogRefs": {
+        "visitjeju": "1832"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": true,
+            "accessibleElevator": true,
+            "accessibleToilet": true,
+            "toiletTurningSpace": true,
+            "accessibleSeating": false,
+            "childcare": false
+          },
+          "facilityNote": "실내외 수영장, 키즈풀, 카바나, 썬베드, 자쿠지, 노천탕, 찜질방, 레스토랑, 스낵바, 기념품점 등"
+        }
+      ]
+    },
+    {
+      "id": "jto-2648",
+      "name": "제주아트센터",
+      "catalogRefs": {
+        "visitjeju": "2648"
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleParking": true,
+            "accessibleToilet": true,
+            "toiletTurningSpace": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "osm-way-375189171",
+      "name": "제주허브동산",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "22:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "22:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "22:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "22:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "22:00"
+          ]
+        ]
+      },
+      "catalogRefs": {
+        "museum": "1e528c842cb4aee"
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "22:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 13000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do",
+      "price": 13000,
+      "address": "제주특별자치도 서귀포시 표선면 돈오름로 170"
+    },
+    {
+      "id": "osm-node-2457564574",
+      "name": "제주도립미술관",
+      "hoursWeek": {
+        "Mo": [],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogRefs": {
+        "museum": "eae9d2c03d4efb8"
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "월+1월 1일+설 연휴+추석 연휴",
+          "adultPrice": 2000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do",
+      "price": 2000
+    },
+    {
+      "id": "osm-way-352594467",
+      "name": "제주항공우주박물관",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogRefs": {
+        "museum": "8c454561c5f7974"
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "월 (매월 셋째주)",
+          "adultPrice": 10000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do",
+      "price": 10000,
+      "address": "제주특별자치도 서귀포시 안덕면 녹차분재로 218"
+    },
+    {
+      "id": "osm-way-375045060",
+      "name": "세계 조가비 박물관",
+      "catalogRefs": {
+        "museum": "613a68d4f090478"
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:30"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 7000
+        }
+      ],
+      "price": 7000,
+      "address": "제주특별자치도 서귀포시 태평로 284"
+    },
+    {
+      "id": "osm-way-371667202",
+      "name": "생각하는 정원",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogRefs": {
+        "museum": "0b74639bfcc14f1"
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 15000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do",
+      "price": 15000,
+      "address": "제주특별자치도 제주시 한경면 녹차분재로 675"
+    },
+    {
+      "id": "osm-way-290804999",
+      "name": "그리스 신화 박물관",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogRefs": {
+        "museum": "4fcf8bcb9baf203"
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 9000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do",
+      "price": 9000,
+      "address": "제주특별자치도 제주시 한림읍 광산로 942"
+    },
+    {
+      "id": "osm-way-572528367",
+      "name": "제주화석박물관",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "10:00",
+            "17:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "10:00",
+            "17:00"
+          ]
+        ],
+        "We": [
+          [
+            "10:00",
+            "17:00"
+          ]
+        ],
+        "Th": [
+          [
+            "10:00",
+            "17:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "10:00",
+            "17:00"
+          ]
+        ],
+        "Su": []
+      },
+      "catalogRefs": {
+        "museum": "f184cb38d13bea6"
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "10:00",
+            "17:00"
+          ],
+          "closureNotice": "일",
+          "adultPrice": 0,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr",
+            "Su"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do",
+      "price": 0,
+      "address": "제주특별자치도 서귀포시 표선면 하천로 11"
+    },
+    {
+      "id": "osm-way-249857724",
+      "name": "테디베어뮤지엄",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogRefs": {
+        "museum": "86bd188565ce706"
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 12000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do",
+      "price": 12000,
+      "address": "제주특별자치도 서귀포시 중문관광로110번길 31"
+    },
+    {
+      "id": "osm-node-368733805",
+      "name": "초콜릿박물관",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "10:30",
+            "17:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "10:30",
+            "17:00"
+          ]
+        ],
+        "We": [
+          [
+            "10:30",
+            "17:00"
+          ]
+        ],
+        "Th": [
+          [
+            "10:30",
+            "17:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "10:30",
+            "17:00"
+          ]
+        ]
+      },
+      "catalogRefs": {
+        "museum": "b20444b8f50526a"
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "10:30",
+            "17:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 8000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do",
+      "price": 8000,
+      "address": "제주특별자치도 서귀포시 대정읍 일주서로3000번길 144"
+    },
+    {
+      "id": "osm-node-368734526",
+      "name": "제주교육박물관",
+      "hoursWeek": {
+        "Mo": [],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogRefs": {
+        "museum": "21b8f2e9036eb4f"
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "월+1월 1일+설 연휴+추석 연휴+임시공휴일",
+          "adultPrice": 0,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do",
+      "price": 0,
+      "address": "제주특별자치도 제주시 오복4길 25"
+    },
+    {
+      "id": "osm-relation-20364165",
+      "name": "국립제주박물관",
+      "hoursWeek": {
+        "Mo": [],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogRefs": {
+        "museum": "bee8b7f7b6049cb"
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "월+1월 1일+설 연휴+추석 연휴",
+          "adultPrice": 0,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do",
+      "price": 0,
+      "address": "제주특별자치도 제주시 일주동로 17"
+    }
+  ],
+  "additions": [
+    {
+      "id": "jto-7203",
+      "names": {
+        "ko": "싱계물공원",
+        "en": "",
+        "ja": ""
+      },
+      "region": "west",
+      "tags": [
+        "nature"
+      ],
+      "category": "landmark",
+      "lat": 33.343376,
+      "lng": 126.173996,
+      "setting": "outdoor",
+      "minutes": 50,
+      "price": null,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000020871",
+      "state": "verified",
+      "updated": "2026-03-03",
+      "rights": "공공데이터포털 이용허락범위 제한 없음",
+      "catalogRefs": {
+        "visitjeju": "7203"
+      },
+      "address": "제주특별자치도 제주시 한경면 신창리 1322-1",
+      "sourceId": "7203",
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "facilities": {
+            "accessibleToilet": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "jto-641",
+      "names": {
+        "ko": "김경숙해바라기농장",
+        "en": "",
+        "ja": ""
+      },
+      "region": "north",
+      "tags": [
+        "nature"
+      ],
+      "category": "landmark",
+      "lat": 33.47736,
+      "lng": 126.62767,
+      "setting": "outdoor",
+      "minutes": 50,
+      "price": null,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000018385",
+      "state": "verified",
+      "updated": "2026-03-03",
+      "rights": "공공데이터포털 이용허락범위 제한 없음",
+      "catalogRefs": {
+        "visitjeju": "641"
+      },
+      "address": "제주특별자치도 제주시 번영로 854-1",
+      "sourceId": "641",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "Sa": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "Su": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr",
+            "Sa",
+            "Su"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15041982/fileData.do"
+    },
+    {
+      "id": "jto-6939",
+      "names": {
+        "ko": "도두동무지개해안도로",
+        "en": "",
+        "ja": ""
+      },
+      "region": "north",
+      "tags": [
+        "nature"
+      ],
+      "category": "landmark",
+      "lat": 33.5093109,
+      "lng": 126.4739327,
+      "setting": "outdoor",
+      "minutes": 50,
+      "price": null,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_200000000007625",
+      "state": "verified",
+      "updated": "2026-03-03",
+      "rights": "공공데이터포털 이용허락범위 제한 없음",
+      "catalogRefs": {
+        "visitjeju": "6939"
+      },
+      "address": "제주특별자치도 제주시 도두1동 1734",
+      "sourceId": "6939"
+    },
+    {
+      "id": "jto-6236",
+      "names": {
+        "ko": "서부두명품횟집거리",
+        "en": "",
+        "ja": ""
+      },
+      "region": "north",
+      "tags": [
+        "nature"
+      ],
+      "category": "landmark",
+      "lat": 33.5176631,
+      "lng": 126.5284004,
+      "setting": "outdoor",
+      "minutes": 50,
+      "price": null,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_200000000012455",
+      "state": "verified",
+      "updated": "2026-03-03",
+      "rights": "공공데이터포털 이용허락범위 제한 없음",
+      "catalogRefs": {
+        "visitjeju": "6236"
+      },
+      "address": "제주특별자치도 제주시 서부두길 16",
+      "sourceId": "6236"
+    },
+    {
+      "id": "jto-582",
+      "names": {
+        "ko": "어영공원",
+        "en": "",
+        "ja": ""
+      },
+      "region": "north",
+      "tags": [
+        "nature"
+      ],
+      "category": "landmark",
+      "lat": 33.51774,
+      "lng": 126.4878545,
+      "setting": "outdoor",
+      "minutes": 50,
+      "price": null,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_200000000008020",
+      "state": "verified",
+      "updated": "2026-03-03",
+      "rights": "공공데이터포털 이용허락범위 제한 없음",
+      "catalogRefs": {
+        "visitjeju": "582"
+      },
+      "address": "제주특별자치도 제주시 서해안로 452 (맞은편 공원)",
+      "sourceId": "582"
+    },
+    {
+      "id": "jto-6285",
+      "names": {
+        "ko": "목장카페 드르쿰다",
+        "en": "",
+        "ja": ""
+      },
+      "region": "east",
+      "tags": [
+        "cafe"
+      ],
+      "category": "cafe",
+      "lat": 33.4091347,
+      "lng": 126.7701478,
+      "setting": "mixed",
+      "minutes": 45,
+      "price": null,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_200000000009866",
+      "state": "verified",
+      "updated": "2026-03-03",
+      "rights": "공공데이터포털 이용허락범위 제한 없음",
+      "catalogRefs": {
+        "visitjeju": "6285"
+      },
+      "address": "제주특별자치도 서귀포시 표선면 번영로 2454",
+      "sourceId": "6285",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Sa": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Su": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "visitjeju",
+          "source": "https://www.data.go.kr/data/15041982/fileData.do",
+          "observed": "2026-03-03",
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr",
+            "Sa",
+            "Su"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15041982/fileData.do"
+    },
+    {
+      "id": "museum-1a84d9e0971e116",
+      "names": {
+        "ko": "한라디지털아트뮤지엄",
+        "en": "",
+        "ja": ""
+      },
+      "region": "north",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.47678976,
+      "lng": 126.4741519,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 15000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "1a84d9e0971e116"
+      },
+      "address": "제주특별자치도 제주시 한라대학로38",
+      "sourceId": "1a84d9e0971e116",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "10:00",
+            "19:30"
+          ]
+        ],
+        "Tu": [
+          [
+            "10:00",
+            "19:30"
+          ]
+        ],
+        "We": [
+          [
+            "10:00",
+            "19:30"
+          ]
+        ],
+        "Th": [
+          [
+            "10:00",
+            "19:30"
+          ]
+        ],
+        "Fr": [
+          [
+            "10:00",
+            "19:30"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "10:00",
+            "19:30"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 15000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-c574ffee760f8a4",
+      "names": {
+        "ko": "소암기념관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "south",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.2451236,
+      "lng": 126.5674212,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 0,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "c574ffee760f8a4"
+      },
+      "address": "제주특별자치도 서귀포시 소암로 15",
+      "sourceId": "c574ffee760f8a4",
+      "hoursWeek": {
+        "Mo": [],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "월",
+          "adultPrice": 0,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-82195d8bd8b866a",
+      "names": {
+        "ko": "제주도립 김창열미술관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "west",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.33907132,
+      "lng": 126.2686717,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 2000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "82195d8bd8b866a"
+      },
+      "address": "제주특별자치도 제주시 한림읍 용금로 883-5",
+      "sourceId": "82195d8bd8b866a",
+      "hoursWeek": {
+        "Mo": [],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "월+1월 1일+설 연휴+추석 연휴",
+          "adultPrice": 2000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-c647dfb7c1f055c",
+      "names": {
+        "ko": "루나폴",
+        "en": "",
+        "ja": ""
+      },
+      "region": "west",
+      "tags": [
+        "activity"
+      ],
+      "category": "experience",
+      "lat": 33.2541298,
+      "lng": 126.3222874,
+      "setting": "mixed",
+      "minutes": 80,
+      "price": 22000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "c647dfb7c1f055c"
+      },
+      "address": "제주특별자치도 서귀포시 안덕면 일주서로 1836",
+      "sourceId": "c647dfb7c1f055c",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "19:30",
+            "23:59"
+          ]
+        ],
+        "Tu": [
+          [
+            "19:30",
+            "23:59"
+          ]
+        ],
+        "We": [
+          [
+            "19:30",
+            "23:59"
+          ]
+        ],
+        "Th": [
+          [
+            "19:30",
+            "23:59"
+          ]
+        ],
+        "Fr": [
+          [
+            "19:30",
+            "23:59"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "19:30",
+            "23:59"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 22000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-df0c828dd165374",
+      "names": {
+        "ko": "제주 현대미술관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "west",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.33969288,
+      "lng": 126.2656919,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 2000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "df0c828dd165374"
+      },
+      "address": "제주특별자치도 제주시 한경면 저지14길 35",
+      "sourceId": "df0c828dd165374",
+      "hoursWeek": {
+        "Mo": [],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "월+1월 1일+설 연휴+추석 연휴",
+          "adultPrice": 2000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-a322198b06f07be",
+      "names": {
+        "ko": "자연사랑 미술관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "east",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.35564999,
+      "lng": 126.7719331,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 3000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "a322198b06f07be"
+      },
+      "address": "제주특별자치도 서귀포시 표선면 가시로613번길 46",
+      "sourceId": "a322198b06f07be",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "10:00",
+            "17:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "10:00",
+            "17:00"
+          ]
+        ],
+        "We": [
+          [
+            "10:00",
+            "17:00"
+          ]
+        ],
+        "Th": [
+          [
+            "10:00",
+            "17:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "10:00",
+            "17:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "10:00",
+            "17:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 3000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-66ebd64f0c20970",
+      "names": {
+        "ko": "김영갑갤러리 (두모악)",
+        "en": "",
+        "ja": ""
+      },
+      "region": "east",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.37236763,
+      "lng": 126.8542458,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 5000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "66ebd64f0c20970"
+      },
+      "address": "제주특별자치도 서귀포시 성산읍 삼달로 137",
+      "sourceId": "66ebd64f0c20970",
+      "hoursWeek": {
+        "Mo": [],
+        "Tu": [
+          [
+            "09:30",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:30",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:30",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:30",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:30",
+            "18:00"
+          ],
+          "closureNotice": "월+1월 1일+설 연휴+추석 연휴",
+          "adultPrice": 5000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-6356bd0707bccc2",
+      "names": {
+        "ko": "기당미술관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "south",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.24484755,
+      "lng": 126.5511958,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 1000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "6356bd0707bccc2"
+      },
+      "address": "제주특별자치도 서귀포시 남성중로 153번길 15",
+      "sourceId": "6356bd0707bccc2",
+      "hoursWeek": {
+        "Mo": [],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "월+1월 1일+설 연휴+추석 연휴",
+          "adultPrice": 1000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-c84e15de6122e86",
+      "names": {
+        "ko": "제주커피박물관 바움",
+        "en": "",
+        "ja": ""
+      },
+      "region": "east",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.43987482,
+      "lng": 126.8992119,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 0,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "c84e15de6122e86"
+      },
+      "address": "제주특별자치도 서귀포시 성산읍 서성일로1168번길 89-17",
+      "sourceId": "c84e15de6122e86",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 0,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-dec3e6bc2ce910b",
+      "names": {
+        "ko": "설문대여성문화센터여성역사문화전시관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "north",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.48439696,
+      "lng": 126.5003713,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 0,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "dec3e6bc2ce910b"
+      },
+      "address": "제주특별자치도 제주시 선덕로8길 12",
+      "sourceId": "dec3e6bc2ce910b",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "1.1일 /설연휴 추석연휴",
+          "adultPrice": 0,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-aea9e4867c111f5",
+      "names": {
+        "ko": "제주4·3 평화기념관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "north",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.44982559,
+      "lng": 126.6177477,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 0,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "aea9e4867c111f5"
+      },
+      "address": "제주특별자치도 제주시 명림로 430",
+      "sourceId": "aea9e4867c111f5",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "첫·셋째주월요일",
+          "adultPrice": 0,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-f83d59a8d21ec47",
+      "names": {
+        "ko": "제주유리박물관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "south",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.27851386,
+      "lng": 126.3701574,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 9000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "f83d59a8d21ec47"
+      },
+      "address": "제주특별자치도 서귀포시 중산간서로 1403",
+      "sourceId": "f83d59a8d21ec47",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "10:00",
+            "19:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "10:00",
+            "19:00"
+          ]
+        ],
+        "We": [
+          [
+            "10:00",
+            "19:00"
+          ]
+        ],
+        "Th": [
+          [
+            "10:00",
+            "19:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "10:00",
+            "19:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "10:00",
+            "19:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 9000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-e55a377b838a84e",
+      "names": {
+        "ko": "북앤토이 뮤지엄",
+        "en": "",
+        "ja": ""
+      },
+      "region": "west",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.31897122,
+      "lng": 126.345363,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 8000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "e55a377b838a84e"
+      },
+      "address": "제주특별자치도 서귀포시 안덕면 동광로 267-7",
+      "sourceId": "e55a377b838a84e",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 8000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-008a6d4785ef4bd",
+      "names": {
+        "ko": "유동룡미술관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "west",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.34061683,
+      "lng": 126.2707159,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 26000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "008a6d4785ef4bd"
+      },
+      "address": "제주특별자치도 제주시 한림읍 용금로906-10",
+      "sourceId": "008a6d4785ef4bd",
+      "hoursWeek": {
+        "Mo": [],
+        "Tu": [
+          [
+            "10:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "10:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "10:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "10:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "10:00",
+            "18:00"
+          ],
+          "closureNotice": "매주 월+설 당일+추석 당일",
+          "adultPrice": 26000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-7041038bba7d5c6",
+      "names": {
+        "ko": "세계술박물관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "east",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.35397099,
+      "lng": 126.8175928,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 7000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "7041038bba7d5c6"
+      },
+      "address": "제주특별자치도 서귀포시 표선면 한마음초등로431",
+      "sourceId": "7041038bba7d5c6",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 7000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-efb93bb5081ab47",
+      "names": {
+        "ko": "세계미니어처 전시관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "north",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.4342519,
+      "lng": 126.6749133,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 7000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "efb93bb5081ab47"
+      },
+      "address": "제주특별자치도 제주시 조천읍 비자림로606",
+      "sourceId": "efb93bb5081ab47",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 7000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-395c5e879b01c7a",
+      "names": {
+        "ko": "김택화미술관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "north",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.544049,
+      "lng": 126.652878,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 7500,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "395c5e879b01c7a"
+      },
+      "address": "제주특별자치도 제주시 조첩읍 신흥로1",
+      "sourceId": "395c5e879b01c7a",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "10:00",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "10:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "10:00",
+            "18:00"
+          ]
+        ],
+        "Th": [],
+        "Fr": [
+          [
+            "10:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "10:00",
+            "18:00"
+          ],
+          "closureNotice": "매주 목요일",
+          "adultPrice": 7500,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-8d182de0868a236",
+      "names": {
+        "ko": "제주항일기념관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "north",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.54102729,
+      "lng": 126.6407255,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 0,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "8d182de0868a236"
+      },
+      "address": "제주특별자치도 제주시 조천읍 신북로 303",
+      "sourceId": "8d182de0868a236",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "1월1일 설연휴(3일) 추석연휴(3일)",
+          "adultPrice": 0,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-29c6a84a3ff1359",
+      "names": {
+        "ko": "유민미술관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "east",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.42603156,
+      "lng": 126.9264499,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 20000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "29c6a84a3ff1359"
+      },
+      "address": "제주특별자치도 서귀포시 성산읍 섭지코지로 107",
+      "sourceId": "29c6a84a3ff1359",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 20000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-52f257fd507ca52",
+      "names": {
+        "ko": "아라리오뮤지엄",
+        "en": "",
+        "ja": ""
+      },
+      "region": "north",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.51742062,
+      "lng": 126.5233925,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 15000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "52f257fd507ca52"
+      },
+      "address": "제주특별자치도 제주시 탑동로 14",
+      "sourceId": "52f257fd507ca52",
+      "hoursWeek": {
+        "Mo": [],
+        "Tu": [
+          [
+            "10:00",
+            "19:00"
+          ]
+        ],
+        "We": [
+          [
+            "10:00",
+            "19:00"
+          ]
+        ],
+        "Th": [
+          [
+            "10:00",
+            "19:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "10:00",
+            "19:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "10:00",
+            "19:00"
+          ],
+          "closureNotice": "월",
+          "adultPrice": 15000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-e41f66838b0fc0d",
+      "names": {
+        "ko": "왈종미술관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "south",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.24530212,
+      "lng": 126.5736629,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 10000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "e41f66838b0fc0d"
+      },
+      "address": "제주특별자치도 서귀포시 칠십리로214번길 30",
+      "sourceId": "e41f66838b0fc0d",
+      "hoursWeek": {
+        "Mo": [],
+        "Tu": [
+          [
+            "10:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "10:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "10:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "10:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "10:00",
+            "18:00"
+          ],
+          "closureNotice": "월",
+          "adultPrice": 10000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-514a65e2c6ad916",
+      "names": {
+        "ko": "숨도 귤림성",
+        "en": "",
+        "ja": ""
+      },
+      "region": "south",
+      "tags": [
+        "nature"
+      ],
+      "category": "landmark",
+      "lat": 33.25029067,
+      "lng": 126.5360068,
+      "setting": "mixed",
+      "minutes": 50,
+      "price": 8000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "514a65e2c6ad916"
+      },
+      "address": "제주특별자치도 서귀포시 일주동로 8941",
+      "sourceId": "514a65e2c6ad916",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "08:00",
+            "17:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "08:00",
+            "17:00"
+          ]
+        ],
+        "We": [
+          [
+            "08:00",
+            "17:00"
+          ]
+        ],
+        "Th": [
+          [
+            "08:00",
+            "17:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "08:00",
+            "17:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "08:00",
+            "17:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 8000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-9fd0eed01726f5d",
+      "names": {
+        "ko": "방림원",
+        "en": "",
+        "ja": ""
+      },
+      "region": "west",
+      "tags": [
+        "nature"
+      ],
+      "category": "landmark",
+      "lat": 33.33722842,
+      "lng": 126.2685129,
+      "setting": "mixed",
+      "minutes": 50,
+      "price": 10000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "9fd0eed01726f5d"
+      },
+      "address": "제주특별자치도 제주시 한경면 용금로 864",
+      "sourceId": "9fd0eed01726f5d",
+      "hoursWeek": {
+        "Mo": [],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "매주 월요일 휴관",
+          "adultPrice": 10000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-6da4eda62bd674b",
+      "names": {
+        "ko": "피규어뮤지엄",
+        "en": "",
+        "ja": ""
+      },
+      "region": "west",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.28190379,
+      "lng": 126.3553569,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 14000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "6da4eda62bd674b"
+      },
+      "address": "제주특별자치도 서귀포시 안덕면 한창로 243",
+      "sourceId": "6da4eda62bd674b",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:30",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:30",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:30",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:30",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:30",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:30",
+            "18:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 14000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-4f2e41fb05a464e",
+      "names": {
+        "ko": "여미지식물원",
+        "en": "",
+        "ja": ""
+      },
+      "region": "south",
+      "tags": [
+        "nature"
+      ],
+      "category": "landmark",
+      "lat": 33.2544646,
+      "lng": 126.4144764,
+      "setting": "mixed",
+      "minutes": 50,
+      "price": 12000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "4f2e41fb05a464e"
+      },
+      "address": "제주특별자치도 서귀포시 중문관광로93",
+      "sourceId": "4f2e41fb05a464e",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 12000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-119f56cf166a051",
+      "names": {
+        "ko": "제주해양동물박물관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "east",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.42948623,
+      "lng": 126.8551274,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 10000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "119f56cf166a051"
+      },
+      "address": "제주특별자치도 서귀포시 성산읍 서성일로 689-21",
+      "sourceId": "119f56cf166a051",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "수",
+          "adultPrice": 10000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-85b9e85bcc3e1c8",
+      "names": {
+        "ko": "한림공원",
+        "en": "",
+        "ja": ""
+      },
+      "region": "west",
+      "tags": [
+        "nature"
+      ],
+      "category": "landmark",
+      "lat": 33.39022486,
+      "lng": 126.2396912,
+      "setting": "mixed",
+      "minutes": 50,
+      "price": 15000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "85b9e85bcc3e1c8"
+      },
+      "address": "제주특별자치도 제주시 한림읍 한림로 300",
+      "sourceId": "85b9e85bcc3e1c8",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "17:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "17:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "17:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "17:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "17:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "17:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 15000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-5c4ff8f4a8d8451",
+      "names": {
+        "ko": "이랜드뮤지엄",
+        "en": "",
+        "ja": ""
+      },
+      "region": "west",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.43576319,
+      "lng": 126.274436,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 15000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "5c4ff8f4a8d8451"
+      },
+      "address": "제주특별자치도 제주시 한림읍 한림해안로 530",
+      "sourceId": "5c4ff8f4a8d8451",
+      "hoursWeek": {
+        "Mo": [],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "월",
+          "adultPrice": 15000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-82bd6e32ed78315",
+      "names": {
+        "ko": "테디베어하우스",
+        "en": "",
+        "ja": ""
+      },
+      "region": "north",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.4122175,
+      "lng": 126.3935364,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 12500,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "82bd6e32ed78315"
+      },
+      "address": "제주특별자치도 제주시 애월읍 평화로 2159",
+      "sourceId": "82bd6e32ed78315",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "08:30",
+            "19:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "08:30",
+            "19:00"
+          ]
+        ],
+        "We": [
+          [
+            "08:30",
+            "19:00"
+          ]
+        ],
+        "Th": [
+          [
+            "08:30",
+            "19:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "08:30",
+            "19:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "08:30",
+            "19:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 12500,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-2ee0aef1d9ec319",
+      "names": {
+        "ko": "훈데르트바서파크",
+        "en": "",
+        "ja": ""
+      },
+      "region": "east",
+      "tags": [
+        "activity"
+      ],
+      "category": "experience",
+      "lat": 33.49298366,
+      "lng": 126.9562278,
+      "setting": "mixed",
+      "minutes": 80,
+      "price": 9900,
+      "hours": null,
+      "island": true,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "2ee0aef1d9ec319"
+      },
+      "address": "제주특별자치도 제주시 우도면 우도해안길 32-12",
+      "sourceId": "2ee0aef1d9ec319",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:30",
+            "18:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:30",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:30",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:30",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:30",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:30",
+            "18:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 9900,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-3cf1cf5bdbde9d0",
+      "names": {
+        "ko": "예나르공예박물관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "west",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.34002436,
+      "lng": 126.2669211,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 5000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "3cf1cf5bdbde9d0"
+      },
+      "address": "제주특별자치도 제주시 한경면 저지14길 36",
+      "sourceId": "3cf1cf5bdbde9d0",
+      "hoursWeek": {
+        "Mo": [],
+        "Tu": [
+          [
+            "10:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "10:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "10:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "10:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "10:00",
+            "18:00"
+          ],
+          "closureNotice": "월",
+          "adultPrice": 5000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-a58223beb9f557d",
+      "names": {
+        "ko": "SN박물관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "east",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.4435165,
+      "lng": 126.7785708,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 19000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "a58223beb9f557d"
+      },
+      "address": "제주특별자치도 제주시 구좌읍 금백조로 930",
+      "sourceId": "a58223beb9f557d",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "19:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 19000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-94f461ea07e67ee",
+      "names": {
+        "ko": "김만덕기념관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "north",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.51587498,
+      "lng": 126.5303913,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 0,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "94f461ea07e67ee"
+      },
+      "address": "제주특별자치도 제주시 산지로 7",
+      "sourceId": "94f461ea07e67ee",
+      "hoursWeek": {
+        "Mo": [],
+        "Tu": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "18:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "18:00"
+          ],
+          "closureNotice": "월+1월 1일+설 연휴+추석 연휴",
+          "adultPrice": 0,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-20c3346e150f93d",
+      "names": {
+        "ko": "조안베어뮤지엄",
+        "en": "",
+        "ja": ""
+      },
+      "region": "south",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.24025015,
+      "lng": 126.4341101,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 12000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "20c3346e150f93d"
+      },
+      "address": "제주특별자치도 서귀포시 대포로 113",
+      "sourceId": "20c3346e150f93d",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "17:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "17:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "17:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "17:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "17:00"
+          ]
+        ],
+        "Su": []
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "17:00"
+          ],
+          "closureNotice": "일",
+          "adultPrice": 12000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr",
+            "Su"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-48462e417fa7fec",
+      "names": {
+        "ko": "아프리카 박물관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "south",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.23997655,
+      "lng": 126.4288137,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 10000,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "48462e417fa7fec"
+      },
+      "address": "제주특별자치도 서귀포시 이어도로 49",
+      "sourceId": "48462e417fa7fec",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "We": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "Th": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ]
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "holidayHours": [
+            "09:00",
+            "19:00"
+          ],
+          "closureNotice": "연중무휴",
+          "adultPrice": 10000,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "id": "museum-a39e467ae9349e9",
+      "names": {
+        "ko": "제주대학교박물관",
+        "en": "",
+        "ja": ""
+      },
+      "region": "north",
+      "tags": [
+        "culture",
+        "indoor"
+      ],
+      "category": "museum",
+      "lat": 33.45723698,
+      "lng": 126.5642939,
+      "setting": "indoor",
+      "minutes": 65,
+      "price": 0,
+      "hours": null,
+      "island": false,
+      "hidden": false,
+      "source": "https://www.data.go.kr/data/15017323/standard.do",
+      "state": "verified",
+      "updated": "2026-09-30",
+      "rights": "공공데이터포털 제주특별자치도 표준 자료, 출처 표시",
+      "catalogRefs": {
+        "museum": "a39e467ae9349e9"
+      },
+      "address": "제주특별자치도 제주시 제주대학로 102",
+      "sourceId": "a39e467ae9349e9",
+      "hoursWeek": {
+        "Mo": [
+          [
+            "10:00",
+            "17:00"
+          ]
+        ],
+        "Tu": [
+          [
+            "10:00",
+            "17:00"
+          ]
+        ],
+        "We": [
+          [
+            "10:00",
+            "17:00"
+          ]
+        ],
+        "Th": [
+          [
+            "10:00",
+            "17:00"
+          ]
+        ],
+        "Fr": [
+          [
+            "10:00",
+            "17:00"
+          ]
+        ],
+        "Sa": [],
+        "Su": []
+      },
+      "catalogFacts": [
+        {
+          "provider": "museum",
+          "source": "https://www.data.go.kr/data/15017323/standard.do",
+          "observed": "2026-09-30",
+          "closureNotice": "주말+공휴일",
+          "adultPrice": 0,
+          "hoursDays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr",
+            "Sa",
+            "Su"
+          ]
+        }
+      ],
+      "hoursSource": "https://www.data.go.kr/data/15017323/standard.do"
+    }
+  ],
+  "museumSha256": "3d94cc47fe35524c81c38dd3421269c6cd80911f2e5da7450e2d55c4b7ffaf37"
+}

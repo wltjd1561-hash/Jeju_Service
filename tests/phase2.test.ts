@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -36,7 +37,14 @@ test('P01 — true data files retain origins, scope and comparative impact', () 
     const places = store.places()
     const verified = places.filter(place => place.state === 'verified')
     assert.equal(places.filter(place => place.state === 'demo').length, 46)
-    assert.equal(verified.length, 312)
+    const officialDir = new URL('../data/official/', import.meta.url)
+    const supplement = JSON.parse(readFileSync(new URL('jeju-catalog-supplement.json', officialDir), 'utf8'))
+    const originalIds = ['jeju-tourism.json', 'osm-jeju.json'].flatMap(file =>
+      (JSON.parse(readFileSync(new URL(file, officialDir), 'utf8')) as Place[]).map(place => place.id))
+    const ids = new Set(verified.map(place => place.id))
+    assert.equal(originalIds.length, 312)
+    assert(originalIds.every(id => ids.has(id)))
+    assert.equal(verified.length, originalIds.length + supplement.additions.length)
     assert.equal(store.one('SELECT count(*) AS n FROM stats')?.n, 297)
     assert(verified.every(place => Boolean(place.rights && place.sourceId && place.updated)))
     assert.equal(new Set(verified.map(place => place.category)).size, 7)
