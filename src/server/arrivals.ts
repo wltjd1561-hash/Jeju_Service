@@ -122,9 +122,10 @@ export function importArrivalCsv(store: Store, cadence: ArrivalCadence, raw: Uin
 
 export function readArrivals(store: Store, now = new Date()): TourismArrivals {
   const today = localDate(now)
-  function series(cadence: ArrivalCadence, limit: number): ArrivalSeries {
-    const rows = store.all('SELECT period, domestic, international, total FROM tourism_arrivals WHERE cadence=? ORDER BY period DESC LIMIT ?',
-      cadence, limit).map(row => arrivalSchema.parse(row)).reverse()
+  function series(cadence: ArrivalCadence): ArrivalSeries {
+    const rowQuery = 'SELECT period, domestic, international, total FROM tourism_arrivals WHERE cadence=?'
+    const rows = store.all(rowQuery + (cadence === 'daily' ? ' ORDER BY period DESC LIMIT 1' : ' ORDER BY period'),
+      cadence).map(row => arrivalSchema.parse(row))
     const refresh = store.one('SELECT * FROM tourism_arrival_refresh WHERE cadence=?', cadence)
     const period = rows.at(-1)?.period
     const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7))
@@ -137,5 +138,5 @@ export function readArrivals(store: Store, now = new Date()): TourismArrivals {
       attemptedAt: typeof refresh?.attempted_at === 'string' ? refresh.attempted_at : null,
     }
   }
-  return { daily: series('daily', 1), monthly: series('monthly', 12) }
+  return { daily: series('daily'), monthly: series('monthly') }
 }

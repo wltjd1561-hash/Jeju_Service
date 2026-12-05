@@ -66,6 +66,10 @@ test('migration and failed refresh retain verified figures and existing user dat
       importArrivalCsv(store, 'daily', daily('20261205,20,20,40'), time)
       assert.equal(readArrivals(store, now).daily.state, 'verified')
       assert.equal(readArrivals(store, now).daily.rows[0].total, 40)
+      const periods = Array.from({ length: 16 }, (_, index) => new Date(Date.UTC(2025, 5 + index, 1)).toISOString().slice(0, 7))
+      const exported = periods.filter(period => period !== '2025-10')
+      importArrivalCsv(store, 'monthly', monthly(exported.map(period => period + ',10,20,30').join('\n')), now)
+      assert.deepEqual(readArrivals(store, now).monthly.rows.map(row => row.period), exported)
     } finally { store.db.close() }
   } finally { rmSync(folder, { recursive: true, force: true }) }
 })
