@@ -18,6 +18,7 @@
     "db:migrate": "tsx scripts/db.ts migrate",
     "db:seed": "tsx scripts/db.ts seed",
     "import:places": "tsx scripts/import.ts places",
+    "import:arrivals": "tsx scripts/import-arrivals.ts",
     "import:stats": "tsx scripts/import.ts stats",
     "auth:admin": "tsx scripts/provision-admin.ts",
     "test:host": "npm run build && node tests/host-smoke.mjs"

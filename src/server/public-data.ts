@@ -1,3 +1,4 @@
+import { seedArrivalSnapshot } from './arrivals'
 import { fixturePlaces } from '../../data/fixtures/places'
 import { readFileSync } from 'node:fs'
 import { placeSchema, statSchema, type Place } from '../domain/model'
@@ -37,6 +38,7 @@ function refreshVisitInfo(store: Store, places: Place[]) {
   })
 }
 export function loadVerifiedData(store: Store) {
+  seedArrivalSnapshot(store)
   if (store.one('SELECT 1 FROM sources WHERE id=?', visitBatch) && store.one('SELECT 1 FROM sources WHERE id=?', batchId)) return
   const read = (name: string): unknown[] => JSON.parse(readFileSync(new URL('../../data/official/' + name, import.meta.url), 'utf8'))
   const places = [...read('jeju-tourism.json'), ...read('osm-jeju.json')].map(row => {

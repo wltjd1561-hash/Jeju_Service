@@ -1,6 +1,22 @@
 import type { Locale } from '../domain/model'
 
 const dictionary = {
+  arrivalDaily: ['일별 제주 입도 관광객','Daily arrivals in Jeju','済州の日別入島観光客'],
+  arrivalMonthly: ['월별 제주 입도 관광객 추이','Monthly Jeju arrivals','済州の月別入島観光客数'],
+  arrivalProvisional: ['잠정치','Provisional','暫定値'],
+  arrivalFinal: ['확정치','Final figures','確定値'],
+  arrivalAsOf: ['집계 기준일','Reference date','集計基準日'],
+  arrivalChecked: ['마지막 확인','Last verified','最終確認'],
+  arrivalAttempt: ['갱신 시도','Last refresh attempt','更新試行'],
+  arrivalCsv: ['공식 CSV 반영','Official CSV import','公式CSV取込'],
+  arrivalSnapshot: ['공식 공개표 확인값','Official published table','公式公表表の確認値'],
+  arrivalStatus_unavailable: ['아직 확인된 집계가 없습니다.','No verified figures available yet.','確認済みの集計はまだありません。'],
+  arrivalStatus_verified: ['확인된 집계','Verified figures','確認済みの集計'],
+  arrivalStatus_pending: ['새 집계 대기 · 마지막 확인값 표시','Awaiting new figures · showing last verified data','新しい集計を待機中・最終確認値を表示'],
+  arrivalStatus_failed: ['갱신 실패','Refresh failed','更新失敗'],
+  arrivalReadFailed: ['갱신 상태를 불러오지 못했습니다.','Could not load the refresh status.','更新状況を読み込めませんでした。'],
+  arrivalMonthlyHelp: ['제주관광공사가 공개한 월별 확정치입니다. 보통 두 달 늦게 공개됩니다.','Final monthly figures are published by Jeju Tourism Organization, usually after about two months.','済州観光公社の月別確定値です。通常は約2か月遅れて公表されます。'],
+  arrivalAttribution: ['제주관광공사 · 원자료 제주관광협회 · 공공누리 제1유형','Jeju Tourism Organization · data from Jeju Tourism Association · KOGL Type 1','済州観光公社・原資料は済州観光協会・公共ヌリ第1類型'],
   catalogRefsRemoved: ['선택한 카탈로그에서 찾을 수 없어 제외된 장소입니다.','These selections were unavailable in the selected catalog and were removed.','選択したカタログにない場所を除外しました。'],
   catalogMode: ['장소 데이터','Place data','スポットデータ'],
   verifiedCatalogTitle: ['출처가 있는 제주 장소를 찾아보세요','Explore Jeju places with documented sources','出典のある済州のスポットを探索'],

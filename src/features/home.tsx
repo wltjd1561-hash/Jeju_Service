@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Binoculars, CalendarDays, CloudSun, Compass, MapPin, MoveUpRight, Route, Sparkles, UsersRound } from 'lucide-react'
+import { CalendarDays, CloudSun, Compass, MapPin, MoveUpRight, Route, Sparkles, UsersRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useApp } from '../app/state'
 import { useRemote, type Results } from '../app/api'
@@ -7,6 +7,7 @@ import type { Post } from '../domain/model'
 import { regions } from '../domain/catalog'
 import { Arrow, Badge, photo, RemoteBlock, SearchBox, SectionHead } from '../ui/common'
 import { PostCard } from '../ui/PostCard'
+import { ArrivalsOverview } from './arrivals'
 
 const shortcuts = [
   { key: 'plan', sub: 'servicePlan', icon: Sparkles, to: '/plan', color: 'green' },
@@ -70,11 +71,11 @@ export default function Home() {
     </section>
 
     <section className="home-data">
-      {[['weather', 'https://www.weather.go.kr/w/index.do', CloudSun], ['tourism', 'https://www.data.go.kr/data/15084198/fileData.do', Binoculars]].map(([key, url, Glyph]) => {
-        const Icon = Glyph as typeof CloudSun
-        return <article className="data-card" key={String(key)}><span className="shortcut-icon green"><Icon size={23}/></span>
-          <div><h3>{t(String(key))}</h3><Badge>{t(key === 'tourism' ? 'verifiedOfficial' : 'unconnected')}</Badge></div><a className="text-link" href={String(url)} target="_blank" rel="noreferrer">{t('official')}<MoveUpRight size={16}/></a></article>
-      })}
+      <ArrivalsOverview/>
+      <article className="data-card"><span className="shortcut-icon green"><CloudSun size={23}/></span>
+        <div><h3>{t('weather')}</h3><Badge>{t('unconnected')}</Badge></div>
+        <a className="text-link" href="https://www.weather.go.kr/w/index.do" target="_blank" rel="noreferrer">{t('official')}<MoveUpRight size={16}/></a>
+      </article>
     </section>
   </div>
 }

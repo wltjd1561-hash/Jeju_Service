@@ -1,0 +1,18 @@
+{
+  "verifiedAt": "2026-12-05T02:13:06Z",
+  "daily": [
+    { "period": "2026-12-04", "domestic": 27777, "international": 4855, "total": 32632 }
+  ],
+  "monthly": [
+    { "period": "2025-12", "domestic": 1010844, "international": 133510, "total": 1144354 },
+    { "period": "2026-01", "domestic": 984906, "international": 138998, "total": 1123904 },
+    { "period": "2026-02", "domestic": 890615, "international": 153830, "total": 1044445 },
+    { "period": "2026-03", "domestic": 890358, "international": 188653, "total": 1079011 },
+    { "period": "2026-04", "domestic": 959088, "international": 232712, "total": 1191800 },
+    { "period": "2026-05", "domestic": 963994, "international": 241555, "total": 1205549 },
+    { "period": "2026-06", "domestic": 871614, "international": 249035, "total": 1120649 },
+    { "period": "2026-07", "domestic": 995102, "international": 262971, "total": 1258073 },
+    { "period": "2026-08", "domestic": 1058146, "international": 270354, "total": 1328500 },
+    { "period": "2026-09", "domestic": 869953, "international": 253386, "total": 1123339 }
+  ]
+}

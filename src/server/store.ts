@@ -32,10 +32,14 @@ export class Store {
     if (path !== ':memory:') mkdirSync(dirname(resolve(path)), { recursive: true, mode: 0o700 })
     this.db = new DatabaseSync(path)
     this.db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL')
-    if (!this.one('PRAGMA user_version')?.user_version) this.tx(() => {
-      if (this.one('PRAGMA user_version')?.user_version) return
-      this.db.exec(readFileSync(new URL('../../db/001.sql', import.meta.url), 'utf8'))
-      this.db.exec('PRAGMA user_version=1')
+    const schemaVersion = () => Number(this.one('PRAGMA user_version')?.user_version)
+    if (schemaVersion() < 2) this.tx(() => {
+      const version = schemaVersion()
+      if (version < 1) this.db.exec(readFileSync(new URL('../../db/001.sql', import.meta.url), 'utf8'))
+      if (version < 2) {
+        this.db.exec(readFileSync(new URL('../../db/002.sql', import.meta.url), 'utf8'))
+        this.db.exec('PRAGMA user_version=2')
+      }
     })
   }
   one(sql: string, ...params: SQLInputValue[]) { return this.db.prepare(sql).get(...params) as Row | undefined }

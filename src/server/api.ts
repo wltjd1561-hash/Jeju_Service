@@ -1,3 +1,4 @@
+import { readArrivals } from './arrivals'
 import { nameTerms, searchTerm } from '../domain/catalog'
 import type { AppConfig } from './config'
 import { kmaForecast, weatherRisk } from './forecast'
@@ -211,6 +212,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
   }))
   api.get('/places/catalog', routeHandler(() => availablePlaces()))
   api.get('/places/:id', routeHandler(req => availablePlaces().find(place => place.id === pathId(req)) ?? notFound()))
+  api.get('/tourism/arrivals', routeHandler(() => readArrivals(store)))
   api.get('/weather', routeHandler(() => unavailable(weatherSource)))
   api.post('/routes/estimate', routeHandler(req => {
     const data = z.object({ from: idSchema, to: idSchema, mode: z.enum(modes) }).parse(req.body)
