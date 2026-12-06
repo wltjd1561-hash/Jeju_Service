@@ -57,6 +57,7 @@ GitHub Pages는 프런트 빌드 결과를 호스팅합니다. 전체 서비스�
 - [데이터 출처와 권리](docs/DATA_SOURCES.md) · [추천·이동·재설계](docs/RECOMMENDATION.md)
 - [발표 흐름](docs/DEMO_SCRIPT.md) · [인수 테스트](docs/TEST_REPORT.md) · [기능 상태 및 제한 사항](docs/LIMITATIONS.md)
 - [PC·태블릿·모바일 브라우저 캡처](docs/qa/README.md)
+- [제주버스정보 링크·ODsay Web 로컬 검증](docs/FREE_TRANSIT.md)
 
 ## 2차 고도화
 

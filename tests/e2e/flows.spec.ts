@@ -1,5 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { fixturePlaces } from '../../data/fixtures/places'
+import { defaultPrefs } from '../../src/domain/model'
+import { blank, itemAt } from '../../src/domain/planning'
 
 const go = (page: Page, path: string) => page.goto('/#' + path)
 const login = async (page: Page, label = '여행자 A') => {
@@ -7,6 +10,52 @@ const login = async (page: Page, label = '여행자 A') => {
   await page.getByRole('button', { name: label, exact: true }).click()
   await expect(page).toHaveURL(/#\/(trips|admin)$/)
 }
+
+test('transit estimates and official bus links in saved and anonymous shared schedules', async ({ page, browser }) => {
+  await login(page)
+  const trip = blank({ ...defaultPrefs(), mode: 'transit', from: 'dongmun', to: 'dongmun' }, '제주 버스 동선')
+  trip.days[0].items = ['seongsan', 'seopji'].map((id, index) =>
+    itemAt(fixturePlaces.find(place => place.id === id)!, 600 + index * 120))
+  const headers = { 'X-Jeju-Request': '1' }
+  const saved = await page.request.post('/api/trips', { data: trip, headers })
+  expect(saved.ok()).toBe(true)
+  await go(page, '/trips/' + trip.id)
+  const officialLinks = async (view: Page, route: string, timetable: string) => {
+    const search = view.getByRole('link', { name: route, exact: true })
+    await expect(search).toHaveAttribute('href', 'https://bus.jeju.go.kr/')
+    await expect(search).toHaveAttribute('target', '_blank')
+    await expect(search).toHaveAttribute('rel', 'noreferrer')
+    await expect(view.getByRole('link', { name: timetable, exact: true }))
+      .toHaveAttribute('href', 'https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule')
+  }
+  await officialLinks(page, '제주버스정보 경로 검색', '제주버스정보 시간표')
+  await expect(page.locator('.leg').filter({ hasText: /추정 · \d+ 분/ })).toHaveCount(2)
+  await expect(page.locator('.timeline-edge').last()).toContainText(/추정 · \d+ 분/)
+  await expect(page.locator('.cost-panel')).toContainText(/추정 · \d+ 분/)
+
+  const shared = await page.request.post('/api/trips/' + trip.id + '/share', { headers })
+  expect(shared.ok()).toBe(true)
+  const { data } = await shared.json()
+  const guest = await browser.newPage({ viewport: { width: 360, height: 844 } })
+  try {
+    await guest.goto(new URL('/#/share/' + data.token, page.url()).href)
+    await officialLinks(guest, '제주버스정보 경로 검색', '제주버스정보 시간표')
+    await expect(guest.locator('.snapshot-list')).toContainText(/추정 · \d+ 분/)
+    await expect(guest.locator('.snapshot-list')).not.toContainText('동문재래시장')
+    await guest.getByLabel('언어').selectOption('en')
+    await officialLinks(guest, 'Jeju Bus route search', 'Jeju Bus timetables')
+    await expect(guest.locator('.snapshot-list')).toContainText(/Estimated · \d+ min/)
+    await guest.getByLabel('Language').selectOption('ja')
+    await officialLinks(guest, '済州バスの経路検索', '済州バスの時刻表')
+    await expect(guest.locator('.snapshot-list')).toContainText(/推定 · \d+ 分/)
+    expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  } finally {
+    await guest.close()
+  }
+  await go(page, '/trips/new?place=seongsan')
+  await expect(page.locator('.timeline-item').first()).toBeVisible()
+  await expect(page.getByRole('link', { name: '제주버스정보 경로 검색' })).toHaveCount(0)
+})
 
 test('T01/T09/T10/T22/T27/T31/T32 — public routes, filters, localization and accessible home', async ({ page }) => {
   const errors: string[] = []

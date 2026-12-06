@@ -49,3 +49,5 @@
 ## 기상청 단기예보
 
 기존 5km 격자 단기예보는 재설계와 새 일정에서 재사용한다. 승인된 키를 사용하는 실제 호출과 네 가지 시험 조건을 구분했다. [단기예보 연동 상태](FORECAST_PLANNING.md)
+
+- 제주특별자치도 버스정보시스템의 [공식 경로 검색](https://bus.jeju.go.kr/)과 [시간표](https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule)를 대중교통 일정에 연결한다. JEJU:ON 일정의 추정 이동 시간은 버스정보시스템의 시간표에서 가져온 값이 아니다. [대중교통 표시 및 ODsay 검증](FREE_TRANSIT.md)

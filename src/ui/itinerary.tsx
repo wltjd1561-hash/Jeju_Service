@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, Clock3, Coffee, MapPin, Pencil, Route, Trash2, Utensils } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, Clock3, Coffee, ExternalLink, MapPin, Pencil, Route, Trash2, Utensils } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../app/state'
 import { asMinutes, type Day, type Item, type Place, type Preferences, type RoadLeg, type Snapshot, type Trip } from '../domain/model'
-import { byPlace, cost, findPlace, route, totals, windowsFor } from '../domain/planning'
+import { byPlace, cost, findPlace, leg, route, totals, windowsFor } from '../domain/planning'
 import { Badge, Empty, Field, IconButton, LocalDate, Money, Select, placeName } from './common'
 import { TravelMap } from './TravelMap'
 import { api } from '../app/api'
@@ -41,7 +41,7 @@ export function CostPanel({ trip, roads }: { trip: Trip; roads?: RoadLeg[] }) {
   const travel = totals(trip, map, roads)
   return <div className="card cost-panel">
     <div><p>{t(money.unknown ? 'partial' : 'cost')} · {t('estimated')}</p><strong><Money amount={money.total}/></strong><small>{t('person')} <Money amount={money.perPerson}/>{money.unknown > 0 && ' · ' + t('missingCost') + ' ' + money.unknown}</small></div>
-    <div><p>{t('travel')}{roads?.some(road => road.state === 'live') && ' · ' + t('roadPartial')}</p><strong>{travel.km.toFixed(1)} km</strong><small>≈ {travel.minutes} {t('minute')}{travel.unknown > 0 && ' · ' + t('unknown')}</small></div>
+    <div><p>{t('travel')}{roads?.some(road => road.state === 'live') && ' · ' + t('roadPartial')}</p><strong>{travel.km.toFixed(1)} km</strong><small>{trip.prefs.mode === 'transit' ? <BusEstimate minutes={travel.minutes}/> : <>≈ {travel.minutes} {t('minute')}</>}{travel.unknown > 0 && ' · ' + t('unknown')}</small></div>
     <details>
       <summary>{t('assumptions')}</summary>
       <div><p>{t('partial')} · {t('missingCost')} {money.unknown}</p>
@@ -55,6 +55,23 @@ function span(start: string, duration: number) {
   const end = asMinutes(start) + duration
   return start + '–' + String(Math.floor(end / 60)).padStart(2, '0') + ':' + String(end % 60).padStart(2, '0')
 }
+
+function JejuBusLinks() {
+  const { t } = useApp()
+  return <div className="bus-links">
+    <div className="actions">
+      <a className="text-link" href="https://bus.jeju.go.kr/" target="_blank" rel="noreferrer"><ExternalLink size={15} aria-hidden="true"/>{t('jejuBusRoute')}</a>
+      <a className="text-link" href="https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule" target="_blank" rel="noreferrer"><ExternalLink size={15} aria-hidden="true"/>{t('jejuBusTimetable')}</a>
+    </div>
+    <p className="muted">{t('jejuBusHelp')}</p>
+  </div>
+}
+
+function BusEstimate({ minutes }: { minutes: number | null }) {
+  const { t } = useApp()
+  return <span>{minutes === null ? t('unknown') : t('estimated') + ' · ' + minutes + ' ' + t('minute')}</span>
+}
+
 export function Timeline({ day, prefs, map, selected, select, editing, change, move, remove, dayCount, dayIndex, onMoveDay, roads }: {
   day: Day; prefs: Preferences; map: Map<string, Place>; selected: string; select?: (id: string) => void;
   roads?: RoadLeg[]; editing?: boolean; change?: (id: string, patch: Partial<Item>) => void; move?: (id: string, direction: number) => void;
@@ -63,9 +80,11 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
   const { t, locale } = useApp()
   const [open, setOpen] = useState<string | null>(null)
   const segments = route(day, map, prefs, roads)
-  if (!day.items.length) return <Empty>{t('emptyDay')}</Empty>
+  const transit = prefs.mode === 'transit'
+  const arrival = segments.find(segment => !segment.item)
   let n = 0
-  return <ol className="timeline"><li className="timeline-edge"><MapPin size={17}/>{t('from')} · {placeName(findPlace(map, prefs.from ?? prefs.stay), locale, '—')}</li>
+  return <>{transit && <JejuBusLinks/>}
+    {!day.items.length ? <Empty>{t('emptyDay')}</Empty> : <ol className="timeline"><li className="timeline-edge"><MapPin size={17}/>{t('from')} · {placeName(findPlace(map, prefs.from ?? prefs.stay), locale, '—')}</li>
     {day.items.map((item, index) => {
       const place = findPlace(map, item.place)
       const name = item.kind === 'place' ? placeName(place, locale, t('unknown')) : t(item.kind)
@@ -73,7 +92,7 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
       const segment = segments.find(segment => segment.item === item.id)
       const number = item.kind === 'place' ? n : item.kind === 'meal' ? <Utensils size={15}/> : <Coffee size={15}/>
       return <li className={'timeline-item' + (selected === item.id ? ' selected' : '')} key={item.id} id={'stop-' + item.id}>
-        {segment && <div className="leg"><Route size={13}/>{segment.km?.toFixed(1)} km · {segment.minutes === null ? t('unknown') : (segment.state === 'estimated' ? '≈ ' : '') + segment.minutes + ' ' + t('minute')}{segment.at && <a className="text-link" href={segment.source} target="_blank" rel="noreferrer" title={segment.at}>{t('roadLive')}</a>}</div>}
+        {segment && <div className="leg"><Route size={13}/>{segment.km?.toFixed(1)} km · {transit ? <BusEstimate minutes={segment.minutes}/> : segment.minutes === null ? t('unknown') : (segment.state === 'estimated' ? '≈ ' : '') + segment.minutes + ' ' + t('minute')}{segment.at && <a className="text-link" href={segment.source} target="_blank" rel="noreferrer" title={segment.at}>{t('roadLive')}</a>}</div>}
         <div className="timeline-node">{select
           ? <button type="button" className="stop-number" aria-label={name} aria-pressed={selected === item.id} onClick={() => select(item.id)}>{number}</button>
           : <span className="stop-number" aria-hidden="true">{number}</span>}
@@ -109,8 +128,8 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
       </li>
     })}
     <li className="timeline-edge"><MapPin size={17}/>{t('to')} · {placeName(findPlace(map, prefs.to ?? prefs.stay), locale, '—')}
-      {segments.find(segment => !segment.item) && <span className="muted"> · {segments.find(segment => !segment.item)?.km?.toFixed(1)} km</span>}</li>
-  </ol>
+      {arrival && <span className="muted"> · {arrival.km?.toFixed(1)} km{transit && <> · <BusEstimate minutes={arrival.minutes}/></>}</span>}</li>
+  </ol>}</>
 }
 
 export function DayMap({ day, prefs, selected, select, roads }: { day: Day; prefs: Preferences; selected: string; select: (id: string) => void; roads?: RoadLeg[] }) {
@@ -137,19 +156,27 @@ export function PublicItinerary({ snapshot }: { snapshot: Snapshot }) {
   const [selected, setSelected] = useState('')
   const day = snapshot.days[index] ?? []
   const map = byPlace(places)
+  const transit = snapshot.mode === 'transit'
+  const estimates = new Map<number, number | null>()
   let order = 0
+  let previous: Place | undefined
   const points = day.flatMap((item, i) => {
+    if (!item.place) return []
     const place = findPlace(map, item.place)
+    if (transit && previous && place) estimates.set(i, leg(previous, place, 'transit').minutes)
+    previous = place
     return place ? [{ id: String(i), place, number: ++order }] : []
   })
   return <>
     <DayTabs count={snapshot.days.length} day={index} setDay={value => { setIndex(value); setSelected('') }}/>
     <div className="map-layout">
       <section className="card panel"><h2>{t('timeline')}</h2>
+        {transit && <JejuBusLinks/>}
         {day.length ? <ol className="snapshot-list">{day.map((item, i) => <li className={String(i) === selected ? 'selected' : ''} key={i}>
           <button className="stop-number" aria-label={String(i + 1)} onClick={() => setSelected(String(i))}>{i + 1}</button>
           <div><small>{span(item.time, item.duration)}</small><strong>{item.place
-            ? <Link to={'/places/' + item.place}>{placeName(map.get(item.place), locale, t('place'))}</Link> : t(item.kind)}</strong></div>
+            ? <Link to={'/places/' + item.place}>{placeName(map.get(item.place), locale, t('place'))}</Link> : t(item.kind)}</strong>
+            {estimates.has(i) && <small><BusEstimate minutes={estimates.get(i) ?? null}/></small>}</div>
         </li>)}</ol> : <Empty>{t('emptyDay')}</Empty>}
       </section>
       <TravelMap points={points} selected={selected} pick={setSelected} connect/>
