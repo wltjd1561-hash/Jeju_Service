@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../app/api'
 import { useApp } from '../app/state'
 import { locales, type Locale, type SessionUser } from '../domain/model'
-import { Alert, Badge, Confirm, Empty, Field, Load, PageHead, Select, photo } from '../ui/common'
+import { Alert, Confirm, Empty, Field, Load, PageHead, Select } from '../ui/common'
 
 const profiles = [
   ['traveler', 'traveler@example.test'], ['companion', 'companion@example.test'], ['admin', 'admin@example.test'],
@@ -33,10 +33,8 @@ export function SignIn({ signup = false }: { signup?: boolean }) {
   }
   return <div className="shell page">
     <div className="login-layout card">
-      <div className="login-visual"><img src={photo('forest')} alt=""/><div><span className="hero-kicker">JEJU:ON</span><h2>{t('heroTitle')}<br/>{t('heroAccent')}</h2></div></div>
       <div className="login-main">
-        <Badge tone="green">{t(runtime?.production ? 'productionMode' : 'demoMode')}</Badge><h1>{t(signup ? 'signup' : 'login')}</h1>
-        {runtime && (signup || !runtime.production) && <p className="muted">{t(runtime.production ? 'productionSignupHelp' : 'demoAccountHelp')}</p>}
+        <h1>{t(signup ? 'signup' : 'login')}</h1>
         <Alert>{error ? t(error) : ''}</Alert>
         <form className="form-stack" onSubmit={event => { event.preventDefault(); if (runtime && !busy) void login() }}>
           {signup && <Field label={t('nickname')}><input required minLength={2} maxLength={26} value={nickname} onChange={e => setNickname(e.target.value)} autoComplete="nickname"/></Field>}
@@ -47,6 +45,7 @@ export function SignIn({ signup = false }: { signup?: boolean }) {
             {t(signup ? 'signup' : 'login')}</button>
           <Link className="text-link" to={signup ? '/login' : '/signup'} state={location.state}>{t(signup ? 'login' : 'signup')} <ArrowRight size={16}/></Link>
         </form>
+        {runtime && (signup || !runtime.production) && <p className="muted login-help">{t(runtime.production ? 'productionSignupHelp' : 'demoAccountHelp')}</p>}
         {!signup && runtime && !runtime.production && <div className="demo-accounts"><h2>{t('demoAccounts')}</h2><div className="actions">{profiles.map(([label, email]) =>
           <button key={email} className="button secondary small" type="button" disabled={busy} onClick={() => void login(email)}>
             <UserRound size={16}/>{t(label)}</button>)}</div></div>}

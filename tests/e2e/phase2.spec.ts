@@ -5,6 +5,7 @@ test('P06 — sourced place discovery, reference details and recommendation in t
   await page.goto('/#/explore?catalog=verified&q=' + encodeURIComponent('성산일출봉'))
   await expect(page.getByRole('heading', { name: '성산일출봉', exact: true })).toBeVisible()
   await page.getByRole('heading', { name: '성산일출봉', exact: true }).getByRole('link').click()
+  await page.getByText('자료 기준일과 출처', { exact: true }).click()
   await expect(page.getByRole('link', { name: '원본 장소 정보' })).toBeVisible()
   await expect(page.getByText(/ODbL 1.0/)).toBeVisible()
   await page.goto('/#/plan?catalog=verified')

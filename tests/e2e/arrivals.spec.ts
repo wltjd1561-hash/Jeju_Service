@@ -1,9 +1,16 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
 
-test('home shows sourced provisional arrivals and a separate monthly chart', async ({ page }) => {
+async function officialStats(page: Page) {
+  await page.goto('/#/login')
+  await page.getByRole('button', { name: '관리자 대시보드', exact: true }).click()
+  await page.getByLabel('데이터 출처', { exact: true }).selectOption('official')
+}
+
+test('official analytics shows sourced provisional arrivals and a separate monthly chart', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/#/')
+  await officialStats(page)
   const card = page.locator('.arrival-card')
   const trend = page.locator('.arrival-trend')
   await expect(card.getByRole('heading')).toHaveText('일별 제주 입도 관광객')
@@ -22,14 +29,17 @@ test('home shows sourced provisional arrivals and a separate monthly chart', asy
   }
   const axe = await new AxeBuilder({ page }).include('.home-data').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
   expect(axe.violations.map(item => item.id)).toEqual([])
+  const resetLocale = page.waitForResponse(response => response.url().endsWith('/api/account') && response.request().method() === 'PATCH')
+  await page.locator('header select').selectOption('ko')
+  expect((await resetLocale).ok()).toBe(true)
 })
 
-test('home keeps the verified count visible when a refresh has failed', async ({ page, request }) => {
+test('official analytics keeps the verified count visible when a refresh has failed', async ({ page, request }) => {
   const original = await (await request.get('/api/tourism/arrivals')).json()
   await page.route('**/api/tourism/arrivals', route => route.fulfill({ json: {
     ...original, data: { ...original.data, daily: { ...original.data.daily, state: 'failed', attemptedAt: '2026-12-05T03:00:00Z' } },
   } }))
-  await page.goto('/#/')
+  await officialStats(page)
   await expect(page.locator('.arrival-card')).toContainText('32,632')
   await expect(page.locator('.arrival-card').getByRole('status')).toContainText('갱신 실패')
 })

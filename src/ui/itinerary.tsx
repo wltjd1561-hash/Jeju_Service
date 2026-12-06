@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, Clock3, Coffee, ExternalLink, MapPin, Pencil, Route, Trash2, Utensils } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, Clock3, Coffee, ExternalLink, Map as MapIcon, MapPin, Pencil, Route, Trash2, Utensils } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import type { ReactNode } from 'react'
 import { useApp } from '../app/state'
-import { asMinutes, type Day, type Item, type Place, type Preferences, type RoadLeg, type Snapshot, type Trip } from '../domain/model'
+import { asMinutes, minutes, type Day, type Item, type Place, type Preferences, type RoadLeg, type Snapshot, type Trip } from '../domain/model'
 import { byPlace, cost, findPlace, leg, route, totals, windowsFor } from '../domain/planning'
 import { Badge, Empty, Field, IconButton, LocalDate, Money, Select, placeName } from './common'
 import { TravelMap } from './TravelMap'
@@ -52,9 +53,10 @@ export function CostPanel({ trip, roads }: { trip: Trip; roads?: RoadLeg[] }) {
     </details>
   </div>
 }
-function span(start: string, duration: number) {
+function VisitTime({ start, duration }: { start: string; duration: number }) {
+  const { t } = useApp()
   const end = asMinutes(start) + duration
-  return start + '–' + String(Math.floor(end / 60)).padStart(2, '0') + ':' + String(end % 60).padStart(2, '0')
+  return <>{start}–{end >= 1440 && t('nextDay') + ' '}{minutes(end % 1440)}</>
 }
 
 function JejuBusLinks() {
@@ -69,34 +71,49 @@ function JejuBusLinks() {
   </div>
 }
 
-export function Timeline({ day, prefs, map, selected, select, editing, change, move, remove, dayCount, dayIndex, onMoveDay, roads }: {
+export function Timeline({ day, prefs, map, selected, select, editing, change, move, remove, dayCount, dayIndex, onMoveDay, roads, emptyAction }: {
   day: Day; prefs: Preferences; map: Map<string, Place>; selected: string; select?: (id: string) => void;
   roads?: RoadLeg[]; editing?: boolean; change?: (id: string, patch: Partial<Item>) => void; move?: (id: string, direction: number) => void;
-  remove?: (id: string) => void; dayCount?: number; dayIndex?: number; onMoveDay?: (id: string, to: number) => void;
+  emptyAction?: ReactNode; remove?: (id: string) => void; dayCount?: number; dayIndex?: number; onMoveDay?: (id: string, to: number) => void;
 }) {
   const { t, locale } = useApp()
   const [open, setOpen] = useState<string | null>(null)
   const segments = route(day, map, prefs, roads)
   const transit = prefs.mode === 'transit'
+  const outbound = new Map<string, (typeof segments)[number]>()
+  let previous = ''
+  for (const item of day.items) {
+    if (item.visit === 'skipped' || !findPlace(map, item.place)) continue
+    const incoming = segments.find(segment => segment.item === item.id)
+    if (incoming) outbound.set(previous, incoming)
+    previous = item.id
+  }
   const arrival = segments.find(segment => !segment.item)
+  if (arrival) outbound.set(previous, arrival)
+  function showLeg(segment: (typeof segments)[number] | undefined) {
+    if (!segment) return null
+    return <div className={'leg' + (transit ? ' bus-segment' : '')}>
+      <strong><Route size={13} aria-hidden="true"/>{t('nextStop')} · {placeName(map.get(segment.to), locale, t('place'))}</strong>
+      {transit ? <BusLeg key={segment.from + ':' + segment.to} from={map.get(segment.from)} to={map.get(segment.to)} minutes={segment.minutes} km={segment.km}/>
+        : <span>{segment.km?.toFixed(1)} km · {segment.minutes === null ? t('unknown')
+          : <>{segment.at ? t(segment.state === 'cached' ? 'roadCached' : 'roadLive') : t('estimated')} · {segment.minutes} {t('minute')}</>}
+          {segment.at && <> · <a className="text-link" href={segment.source} target="_blank" rel="noreferrer" title={segment.at}>{t('sources')}</a></>}</span>}
+    </div>
+  }
   let n = 0
-  return <>{transit && <JejuBusLinks/>}
-    {!day.items.length ? <Empty>{t('emptyDay')}</Empty> : <ol className="timeline"><li className="timeline-edge"><MapPin size={17}/>{t('from')} · {placeName(findPlace(map, prefs.from ?? prefs.stay), locale, '—')}</li>
+  return <>
+    {!day.items.length ? <Empty action={emptyAction}>{t('emptyDay')}</Empty> : <ol className="timeline"><li className="timeline-edge"><MapPin size={17}/>{t('from')} · {placeName(findPlace(map, prefs.from ?? prefs.stay), locale, '—')}{showLeg(outbound.get(''))}</li>
     {day.items.map((item, index) => {
       const place = findPlace(map, item.place)
       const name = item.kind === 'place' ? placeName(place, locale, t('unknown')) : t(item.kind)
       if (item.kind === 'place') n++
-      const segment = segments.find(segment => segment.item === item.id)
       const number = item.kind === 'place' ? n : item.kind === 'meal' ? <Utensils size={15}/> : <Coffee size={15}/>
       return <li className={'timeline-item' + (selected === item.id ? ' selected' : '')} key={item.id} id={'stop-' + item.id}>
-        {segment && (transit ? <div className="leg bus-segment">
-          <BusLeg key={segment.from + ':' + segment.to} from={map.get(segment.from)} to={map.get(segment.to)} minutes={segment.minutes} km={segment.km}/>
-        </div> : <div className="leg"><Route size={13}/>{segment.km?.toFixed(1)} km · {segment.minutes === null ? t('unknown') : (segment.state === 'estimated' ? '≈ ' : '') + segment.minutes + ' ' + t('minute')}{segment.at && <a className="text-link" href={segment.source} target="_blank" rel="noreferrer" title={segment.at}>{t('roadLive')}</a>}</div>)}
         <div className="timeline-node">{select
           ? <button type="button" className="stop-number" aria-label={name} aria-pressed={selected === item.id} onClick={() => select(item.id)}>{number}</button>
           : <span className="stop-number" aria-hidden="true">{number}</span>}
           <div className="stop-content">
-            <p className="stop-time"><Clock3 size={14}/>{span(item.time, item.duration)}{item.locked && <Badge>{t('locked')}</Badge>}</p>
+            <p className="stop-time"><Clock3 size={14}/><VisitTime start={item.time} duration={item.duration}/>{item.locked && <Badge>{t('locked')}</Badge>}</p>
             <div className="stop-place">
               <h3>{place ? <Link to={'/places/' + place.id}>{name}</Link> : name}</h3>
               {place && !windowsFor(place, day.date) && <Badge tone="amber">{t('hoursUnknown')}</Badge>}
@@ -127,13 +144,11 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
           <button className="button secondary" onClick={() => change?.(item.id, { locked: !item.locked })}>{t(item.locked ? 'unlock' : 'locked')}</button>
           <Field className="full" label={t('note')}><textarea maxLength={500} value={item.note} onChange={e => change?.(item.id, { note: e.target.value })}/></Field>
         </div>}
+        {showLeg(outbound.get(item.id))}
       </li>
     })}
-    <li className="timeline-edge"><MapPin size={17}/>{t('to')} · {placeName(findPlace(map, prefs.to ?? prefs.stay), locale, '—')}
-      {arrival && (transit ? <div className="leg bus-segment">
-        <BusLeg key={arrival.from + ':' + arrival.to} from={map.get(arrival.from)} to={map.get(arrival.to)} minutes={arrival.minutes} km={arrival.km}/>
-      </div> : <span className="muted"> · {arrival.km?.toFixed(1)} km</span>)}</li>
-  </ol>}</>
+    <li className="timeline-edge"><MapPin size={17}/>{t('to')} · {placeName(findPlace(map, prefs.to ?? prefs.stay), locale, '—')}</li>
+  </ol>}{transit && <JejuBusLinks/>}</>
 }
 
 export function DayMap({ day, prefs, selected, select, roads }: { day: Day; prefs: Preferences; selected: string; select: (id: string) => void; roads?: RoadLeg[] }) {
@@ -158,35 +173,43 @@ export function PublicItinerary({ snapshot }: { snapshot: Snapshot }) {
   const { places, locale, t } = useApp()
   const [index, setIndex] = useState(0)
   const [selected, setSelected] = useState('')
+  const [mobileView, setMobileView] = useState('list')
   const day = snapshot.days[index] ?? []
   const map = byPlace(places)
   const transit = snapshot.mode === 'transit'
-  const transitLegs = new Map<number, { from: Place; to: Place; minutes: number | null }>()
+  const travel = new Map<number, { from: Place; to: Place; minutes: number | null }>()
   let order = 0
-  let previous: Place | undefined
+  let previous: { place: Place; index: number } | undefined
   const points = day.flatMap((item, i) => {
     if (!item.place) return []
     const place = findPlace(map, item.place)
-    if (transit && previous && place) transitLegs.set(i, { from: previous, to: place, minutes: leg(previous, place, 'transit').minutes })
-    previous = place
+    if (place && previous) travel.set(previous.index, { from: previous.place, to: place, minutes: leg(previous.place, place, snapshot.mode).minutes })
+    previous = place ? { place, index: i } : undefined
     return place ? [{ id: String(i), place, number: ++order }] : []
   })
   return <>
-    <DayTabs count={snapshot.days.length} day={index} setDay={value => { setIndex(value); setSelected('') }}/>
-    <div className="map-layout">
-      <section className="card panel"><h2>{t('timeline')}</h2>
-        {transit && <JejuBusLinks/>}
+    <div className="results-bar"><DayTabs count={snapshot.days.length} day={index} setDay={value => { setIndex(value); setSelected('') }}/></div>
+    <div className="segmented mobile-map-switch">
+      <button aria-pressed={mobileView === 'list'} onClick={() => setMobileView('list')}>{t('list')}</button>
+      <button aria-pressed={mobileView === 'map'} onClick={() => setMobileView('map')}><MapIcon size={17}/>{t('map')}</button>
+    </div>
+    <div className={'map-layout editor-layout mobile-' + mobileView}>
+      <section className="card panel timeline-panel"><h2>{t('timeline')}</h2>
         {day.length ? <ol className="snapshot-list">{day.map((item, i) => {
-          const segment = transitLegs.get(i)
+          const segment = travel.get(i)
+          const name = item.place ? placeName(map.get(item.place), locale, t('place')) : t(item.kind)
           return <li className={String(i) === selected ? 'selected' : ''} key={i}>
-            <button className="stop-number" aria-label={String(i + 1)} onClick={() => setSelected(String(i))}>{i + 1}</button>
-            <div><small>{span(item.time, item.duration)}</small><strong>{item.place
-              ? <Link to={'/places/' + item.place}>{placeName(map.get(item.place), locale, t('place'))}</Link> : t(item.kind)}</strong>
-              {segment && <BusLeg key={segment.from.id + ':' + segment.to.id} {...segment}/>}</div>
+            <button className="stop-number" aria-label={name} aria-pressed={String(i) === selected} onClick={() => setSelected(String(i))}>{i + 1}</button>
+            <div><small><VisitTime start={item.time} duration={item.duration}/></small><strong>{item.place
+              ? <Link to={'/places/' + item.place}>{name}</Link> : name}</strong>
+              {segment && <div className="shared-leg"><small>{t('nextStop')} · {placeName(segment.to, locale)}</small>
+                {transit ? <BusLeg key={segment.from.id + ':' + segment.to.id} {...segment}/> : <BusEstimate minutes={segment.minutes}/>}
+              </div>}</div>
           </li>
         })}</ol> : <Empty>{t('emptyDay')}</Empty>}
+        {transit && <JejuBusLinks/>}
       </section>
-      <TravelMap points={points} selected={selected} pick={setSelected} connect/>
+      <aside className="editor-map"><TravelMap points={points} selected={selected} pick={setSelected} connect/></aside>
     </div>
   </>
 }

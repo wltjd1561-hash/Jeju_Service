@@ -1,3 +1,4 @@
+import { ArrivalsOverview } from './arrivals'
 import { useState, type FormEvent } from 'react'
 import { Activity, ChartColumn, Database, Flag, MapPin, Plus } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -84,7 +85,7 @@ function Analytics() {
             <dl className="facts">{Object.entries(metrics.weights).map(([key, value]) => <div key={key}><dt>{t(key)}</dt><dd>{value}</dd></div>)}</dl>
             <p className="muted">{t('reviewSignal')}</p></section></div>
         <RecommendationTrace/>
-      </> : <OfficialStats rows={metrics.official}/>}
+      </> : <><section className="home-data"><ArrivalsOverview/></section><OfficialStats rows={metrics.official}/></>}
     </>}</RemoteBlock>
   </>
 }

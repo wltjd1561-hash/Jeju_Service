@@ -22,3 +22,20 @@ Chromium에서 실행한 시연 서버의 실제 화면이다. 관광지 카탈�
 | --- | --- | --- |
 | 한 화면 설계 | [열기](screenshots/jeju-planner-desktop.jpg) | [열기](screenshots/jeju-planner-mobile.jpg) |
 | 생성 결과 | [열기](screenshots/jeju-results-desktop.jpg) | [열기](screenshots/jeju-results-mobile.jpg) |
+
+## 여행자 화면 검토
+
+로컬 Chromium에서 검증 카탈로그 장소와 시연 계정을 사용했다. 커뮤니티의 게시물 없음 상태는 빈 API 응답으로 재현했다.
+
+| 화면 | PC 1440×940 | 모바일 390×844 |
+| --- | --- | --- |
+| 홈 | [캡처](screenshots/traveler-home-desktop.jpg) | [캡처](screenshots/traveler-home-mobile.jpg) |
+| 일정 만들기 | [캡처](screenshots/traveler-plan-desktop.jpg) | [캡처](screenshots/traveler-plan-mobile.jpg) |
+| 대중교통 일정 결과 | [캡처](screenshots/traveler-result-desktop.jpg) | [캡처](screenshots/traveler-result-mobile.jpg) |
+| 탐색 지도 | [캡처](screenshots/traveler-explore-desktop.jpg) | [캡처](screenshots/traveler-explore-mobile.jpg) |
+| 장소 상세 | [캡처](screenshots/traveler-place-desktop.jpg) | [캡처](screenshots/traveler-place-mobile.jpg) |
+| 나의 여행 | [캡처](screenshots/traveler-trips-desktop.jpg) | [캡처](screenshots/traveler-trips-mobile.jpg) |
+| 커뮤니티 빈 상태 | [캡처](screenshots/traveler-community-empty-desktop.jpg) | [캡처](screenshots/traveler-community-empty-mobile.jpg) |
+| 커뮤니티 게시 목록 | [캡처](screenshots/traveler-community-desktop.jpg) | [캡처](screenshots/traveler-community-mobile.jpg) |
+| 비회원 공유 일정 | [캡처](screenshots/traveler-share-desktop.jpg) | [캡처](screenshots/traveler-share-mobile.jpg) |
+| 회원가입 | [캡처](screenshots/traveler-signup-desktop.jpg) | [캡처](screenshots/traveler-signup-mobile.jpg) |

@@ -28,6 +28,7 @@ export function savedDraft(id?: string) {
   return readDraft(prefix + id) ?? (legacy?.id === id ? legacy : null)
 }
 export function saveDraft(trip: Trip) {
+  if (trip.revision !== 0 || !tripSchema.safeParse({ ...trip, title: trip.title.trim() || 'Draft' }).success) return
   writeLocal(prefix + trip.id, { ...trip, updated: new Date().toISOString() })
 }
 export function clearDraft(id: string) {

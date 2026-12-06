@@ -548,3 +548,26 @@ dialog .map-plane { height: 216px; }
 .kakao-map .stop-number { color: #fff; background: #1b6354; border: 2px solid white; }
 .official-panels { margin-block: 14px; }
 .official-status .badge { margin: 2px 3px 2px 0; }
+
+
+/* Traveler pages */
+.hero-manual { color: white; text-decoration: underline; text-underline-offset: 4px; min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; }
+.hero-manual:hover, .hero-manual:focus-visible { color: white; }
+.home-trip-links { margin: 12px 0; }
+.home-trip-links .text-link { min-height: 44px; }
+.trip-list-section { display: grid; gap: 12px; margin-block: 20px; }
+.trip-list-section h2 { font-size: 21px; }
+.trips-view { margin-bottom: 16px; }
+.trips-view .active { border-color: #80ab96; background: #eaf3eb; }
+.trip-filters .field { max-width: 340px; margin-block: 8px; }
+.trip-list-section .trip-card .button { justify-self: start; }
+.leg strong { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.leg.bus-segment strong { width: 100%; }
+.timeline-edge > .leg { width: 100%; }
+.shared-leg { display: grid; gap: 3px; margin-top: 6px; font-size: 13px; }
+.weekly-hours { display: grid; gap: 4px; margin: 8px 0; }
+.weekly-hours > div { display: grid; grid-template-columns: minmax(65px, 1fr) minmax(0, 2fr); gap: 10px; border-bottom: 1px solid var(--line); padding: 4px 0; }
+.weekly-hours dd { margin: 0; }
+.place-sources > :not(summary) { margin-top: 9px; }
+.login-layout { max-width: 495px; display: block; }
+.login-help { margin-top: 12px; }

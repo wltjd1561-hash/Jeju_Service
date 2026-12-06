@@ -30,7 +30,7 @@ test('transit estimates and official bus links in saved and anonymous shared sch
   }
   await officialLinks(page, '제주버스정보 경로 검색', '제주버스정보 시간표')
   await expect(page.locator('.timeline-item .leg').filter({ hasText: /추정 · \d+ 분/ })).toHaveCount(2)
-  await expect(page.locator('.timeline-edge').last()).toContainText(/추정 · \d+ 분/)
+  await expect(page.locator('.timeline-edge').first()).toContainText(/추정 · \d+ 분/)
   await expect(page.locator('.cost-panel')).toContainText(/추정 · \d+ 분/)
   await expect(page.getByRole('button', { name: /버스 경로 조회/ })).toHaveCount(0)
 
@@ -87,6 +87,7 @@ test('T01/T09/T10/T22/T27/T31/T32 — public routes, filters, localization and a
   await go(page, '/places/yongmeori')
   await expect(page.getByRole('heading', { name: '용머리해안', level: 1 })).toBeVisible()
   await expect(page.getByText('확인 필요', { exact: true }).first()).toBeVisible()
+  await page.getByText('자료 기준일과 출처', { exact: true }).click()
   await expect(page.getByRole('link', { name: '비짓제주에서 장소 확인' })).toBeVisible()
   for (const path of ['sources', 'about', 'privacy', 'terms']) {
     await go(page, '/' + path)
@@ -153,7 +154,7 @@ test('T02/T06/T07/T08 — generate through keyboard controls, favorite, edit and
   await go(page, '/trips/new')
   await page.getByLabel('제목', { exact: true }).fill('Playwright 나의 여행')
   for (const [search, match] of [['성산', '성산일출봉'], ['비자', '비자림']]) {
-    await page.getByRole('button', { name: '장소 추가', exact: true }).first().click()
+    await page.getByRole('button', { name: /^(첫 )?장소 추가$/ }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('searchbox').fill(search)
     await dialog.getByRole('button', { name: new RegExp(match) }).click()

@@ -22,6 +22,8 @@ test('weather proposal displays its reason and issue time in Korean, English and
   await expect(page.locator('h1')).toHaveText('Weather verification draft')
   await page.reload()
   const notes = page.locator('details').filter({ has: page.locator('a[href$="15084084/openapi.do"]') })
+  await expect(notes).not.toHaveAttribute('open', '')
+  await notes.locator('summary').click()
   for (const [locale, reason, issuance, width] of [
     ['ko', '예보에 따른 실내 대안', '예보 발표', 1440],
     ['en', 'Indoor alternative based on the forecast', 'Issued', 390],

@@ -35,7 +35,7 @@ function DraftForecast({ trip, day, map }: { trip: Trip; day: Day; map: Map<stri
   const riskLabels = { clear: 'forecastClear', rain: 'forecastRain', wind: 'forecastWind', rainWind: 'forecastRainWind' }
   const actions = { kept: 'forecastKept', protected: 'forecastProtected', rescheduled: 'forecastRescheduled', substituted: 'weatherIndoor' }
   const name = (id: string) => placeName(map.get(id), locale, t('unknown'))
-  return <details className="card panel" open={checks.some(check => check.risk !== 'clear')}>
+  return <details className="card panel">
     <summary>{t('forecastDraft')}</summary>
     <ul>
       {checks.map(check => <li key={check.result.id}>
@@ -53,36 +53,61 @@ function DraftForecast({ trip, day, map }: { trip: Trip; day: Day; map: Map<stri
 }
 
 export function Trips() {
-  const { t, user, places, favoriteIds, sessionLoading } = useApp()
+  const { t, locale, user, places, favoriteIds, sessionLoading } = useApp()
   const [params, setParams] = useSearchParams()
   const tab = params.get('view') ?? 'allTrips'
   const data = useRemote<Trip[]>(user ? '/trips' : null)
-  const options = ['allTrips', 'ai', 'manual', 'copied', 'ongoing', 'finished', 'favorite']
+  const options = ['allTrips', 'ai', 'manual', 'copied', 'ongoing', 'finished']
   const drafts = listDrafts()
-  return <div className="shell page">
-    <PageHead title={t(tab === 'replan' ? 'replan' : 'trips')} actions={<Link className="button primary" to="/trips/new"><CalendarPlus size={18}/>{t('manual')}</Link>}>
-      {t(tab === 'replan' ? 'replanChooseTrip' : 'journeySubtitle')}
-    </PageHead>
-    <div className="tabs" role="group" aria-label={t('trips')}>{options.map(key =>
-      <button className="pill" key={key} aria-pressed={tab === key} onClick={() => setParams({ view: key })}>{t(key)}</button>)}</div>
-    {!user && !sessionLoading && <Empty action={<div className="actions"><Link className="button primary" to="/login" state={{ back: '/trips' }}>{t('login')}</Link>
-      <Link className="button secondary" to="/plan">{t('startPlan')}</Link>
-      </div>}>{t('loginToContinue')}</Empty>}
-    {drafts.length > 0 && <section className="card panel">
-      <h2>{t('unsaved')}</h2>
-      <ul>{drafts.map(draft => <li key={draft.id}><Link className="text-link" to={draftPath(draft.id)}>{draft.title || t('defaultTitle')}</Link>
-        {' · '}{t(draft.origin)}{' · '}{draft.days.length} {t('days')}{' · '}{Number.isFinite(Date.parse(draft.updated)) && <LocalDate value={draft.updated}/>}</li>)}</ul>
+  const favorites = tab === 'favorite'
+  const replanning = tab === 'replan'
+  const dayCount = new Intl.NumberFormat(locale, { style: 'unit', unit: 'day' })
+  return <div className="shell page trips-page">
+    <PageHead title={t(replanning ? 'replan' : 'trips')} actions={<Link className="text-link" to="/trips/new"><CalendarPlus size={18}/>{t('manual')}</Link>}/>
+    <nav className="actions trips-view" aria-label={t('trips')}>
+      <Link className={'button small secondary' + (!favorites ? ' active' : '')} aria-current={!favorites ? 'page' : undefined} to="/trips">{t('savedTrips')}</Link>
+      <Link className={'button small secondary' + (favorites ? ' active' : '')} aria-current={favorites ? 'page' : undefined} to="/trips?view=favorite">{t('favorite')}</Link>
+    </nav>
+    {!favorites && drafts.length > 0 && <section className="trip-list-section">
+      <h2>{t('tripDrafts')}</h2>
+      <div className="grid three">{drafts.map(draft => {
+        const type = t(draft.origin === 'ai' ? 'aiDraft' : draft.origin === 'manual' ? 'manualDraft' : 'tripDrafts')
+        const caption = type + ' · ' + dayCount.format(draft.days.length)
+        const title = draft.title || t('defaultTitle')
+        return <article className="card trip-card" key={draft.id}>
+          <p><Badge tone="amber">{caption}</Badge></p>
+          <h3>{title}</h3>
+          <Link className="button primary small" to={draftPath(draft.id)} aria-label={t('resumeDraft') + ' · ' + title + ' · ' + caption}>
+            {t('resumeDraft')}<Arrow/>
+          </Link>
+        </article>
+      })}</div>
     </section>}
     {sessionLoading && <Load/>}
-    {user && tab === 'favorite' && <>{favoriteIds.length ? <div className="grid three">{places.filter(place => favoriteIds.includes(place.id)).map(place =>
-      <PlaceCard key={place.id} place={place}/>)}</div> : <Empty>{t('noResults')}</Empty>}</>}
-    {user && tab !== 'favorite' && <RemoteBlock remote={data}>{trips => {
-      const filtered = trips.filter(trip => tab === 'allTrips' || tab === 'replan' || trip.origin === tab || trip.status === tab)
-      return filtered.length ? <div className="grid three">{filtered.map(trip => <TripCard key={trip.id} trip={trip}/>)}</div>
-        : <Empty action={<Link className="button secondary" to="/plan"><Sparkles size={18}/>{t('startPlan')}</Link>}>{t('noTrips')}</Empty>
+    {!user && !sessionLoading && <Empty action={<div className="actions">
+      <Link className="button primary" to="/login" state={{ back: '/trips' + (replanning ? '?view=replan' : favorites ? '?view=favorite' : '') }}>{t('login')}</Link>
+      {!favorites && !drafts.length && <Link className="button secondary" to="/plan">{t('makeTrip')}</Link>}
+    </div>}>{t('loginToContinue')}</Empty>}
+    {user && favorites && (favoriteIds.length ? <div className="grid three">{places.filter(place => favoriteIds.includes(place.id)).map(place =>
+      <PlaceCard key={place.id} place={place}/>)}</div> : <Empty>{t('noResults')}</Empty>)}
+    {user && !favorites && <RemoteBlock remote={data}>{trips => {
+      const filtered = trips.filter(trip => tab === 'allTrips' || replanning || trip.origin === tab || trip.status === tab)
+      return <section className="trip-list-section">
+        <h2>{t('savedTrips')}</h2>
+        {trips.length > 0 && <details className="trip-filters" open={tab !== 'allTrips' && !replanning ? true : undefined}>
+          <summary>{t('moreFilters')}</summary>
+          <Select label={t('results')} options={options} value={replanning ? 'allTrips' : tab} onChange={view => setParams({ view })}/>
+        </details>}
+        {filtered.length ? <div className="grid three">{filtered.map(trip => <TripCard key={trip.id} trip={trip}/>)}</div>
+          : <Empty action={!drafts.length && !trips.length ? <Link className="button secondary" to="/plan">{t('makeTrip')}</Link>
+            : trips.length ? <button className="button secondary" onClick={() => setParams({})}>{t('clear')}</button> : undefined}>
+            {t(trips.length ? 'noResults' : drafts.length ? replanning ? 'replanSaveDraft' : 'continueDraftHelp' : 'noTrips')}
+          </Empty>}
+      </section>
     }}</RemoteBlock>}
   </div>
 }
+
 export function TripRoute() {
   const { id } = useParams()
   const { t, user, sessionLoading, places, catalogError, reloadCatalog } = useApp()
@@ -243,16 +268,15 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
     finally { setWorking(false) }
   }
   const newManual = trip.origin === 'manual' && !saved
-  const timeWarnings = warnings.filter(({ key }) => key === 'overlap' || key === 'deadlineConflict')
-  const otherWarnings = warnings.filter(({ key }) => key !== 'overlap' && key !== 'deadlineConflict' && key !== 'hoursUnknown')
+  const timeWarnings = warnings.filter(({ key }) => ['overlap', 'deadlineConflict', 'requiredConflict', 'hoursConflict', 'islandConflict', 'seasonUnavailable', 'preserveConflict'].includes(key))
+  const otherWarnings = warnings.filter(({ key }) => key !== 'hoursUnknown' && !timeWarnings.some(warning => warning.key === key))
   const toolbar = (
     <section className="card panel toolbar-panel">
       <div className="editor-toolbar">
         <button className="button small secondary" onClick={() => setShowOptions(!showOptions)} aria-expanded={showOptions}><CalendarPlus size={16}/>{t('basic')}</button>
-        <button className="button small secondary" onClick={() => setAdding(true)}><Plus size={16}/>{t('addPlace')}</button>
         <button className="button small secondary" onClick={() => resize(1)} disabled={trip.days.length === 14}><Plus size={16}/>{t('addDay')}</button>
         {trip.days.length > 1 && <Confirm label={t('removeDay')} run={() => resize(-1)}/>}
-        {!saved && trip.origin === 'ai' && <button className="button small secondary" onClick={() => void regenerate()} disabled={working}><Sparkles size={16}/>{t('generate')}</button>}
+        {!saved && trip.origin === 'ai' && <button className="button small secondary" onClick={() => void regenerate()} disabled={working}><Sparkles size={16}/>{t('fillGaps')}</button>}
         {saved && <>
           <button className="button small secondary" disabled={dirty} onClick={() => setModal('replan')}><Route size={16}/>{t('replan')}</button>
           <button className="button small secondary" disabled={dirty} onClick={() => setModal('share')}><Link2 size={16}/>{t('share')}</button>
@@ -313,8 +337,9 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
             const days = trip.days.map((value, i) => i === index ? { ...value, items: value.items.filter(item => item.id !== id) }
               : i === to ? { ...value, items: [...value.items, item].sort((a, b) => a.time.localeCompare(b.time)) } : value)
             update({ ...trip, days }); setDay(to)
-          }}/>
-        <button className="button secondary" onClick={() => setAdding(true)}><Plus size={17}/>{t('addPlace')}</button>
+          }}
+          emptyAction={<button className="button primary" onClick={() => setAdding(true)}><Plus size={17}/>{t('firstPlace')}</button>}/>
+        {!!current.items.length && <button className="button secondary" onClick={() => setAdding(true)}><Plus size={17}/>{t('addPlace')}</button>}
       </section>
       <aside className="editor-map"><DayMap roads={roads.legs} day={current} prefs={trip.prefs} selected={selected} select={id => {
         select(id)
@@ -385,7 +410,7 @@ function ReplanModal({ trip, index, close, apply }: { trip: Trip; index: number;
   const choices = trip.days[value.day].items.flatMap(item => item.place ? places.filter(place => item.place === place.id) : [])
   return <Modal title={t(proposal ? 'compare' : 'replan')} onClose={close}>
     <p className="muted">{t(useOfficial ? 'officialWeatherHelp' : 'demoWeather')}</p>
-    {proposal?.weather && <div className="notice"><ForecastSource evidence={proposal.weather}/></div>}
+    {proposal?.weather && <details className="notice"><summary>{t('forecastDraft')}</summary><ForecastSource evidence={proposal.weather}/></details>}
     <Alert>{error ? t(error) : ''}</Alert>
     {proposal ? <>
       <ReplanChanges before={trip} after={proposal.trip} map={map}/>

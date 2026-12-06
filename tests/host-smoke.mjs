@@ -77,11 +77,13 @@ try {
   const supplement=JSON.parse(readFileSync(new URL('../data/official/jeju-catalog-supplement.json', import.meta.url)))
   assert.equal(places.length,312+supplement.additions.length)
   const [from,to]=places.filter(place=>place.region==='east'&&!place.island)
+  await alice.goto(origin+'/#/explore?filters=1')
+  await expect(alice.getByLabel('장소 데이터')).toHaveCount(0)
   let generatedTrip
   for (const [page,path] of [[alice,'/plan'],[bob,'/plan?catalog=verified']]) {
     await page.goto(origin+'/#'+path)
     await page.getByText('상세 여행 조건',{exact:true}).click()
-    await expect(page.getByLabel('장소 데이터')).toHaveValue('verified')
+    await expect(page.getByLabel('장소 데이터')).toHaveCount(0)
     await page.getByRole('combobox',{name:'출발 장소',exact:true}).selectOption(from.id)
     await page.getByLabel('도착 장소',{exact:true}).selectOption(to.id)
     const response=page.waitForResponse(value=>value.url().endsWith('/plans/generate'))
@@ -151,6 +153,8 @@ try {
       await lookup.tap()
     }
     await expect(segment).toContainText('예상 소요 54 분')
+    await expect(segment.getByRole('link',{name:'powered by www.ODsay.com'})).toBeHidden()
+    await segment.locator('summary').click()
     await expect(segment).toContainText('도보 5 분 · 환승 0')
     await expect(segment).toContainText('TEST-1')
     await expect(segment).toContainText('승차 테스트 승차 정류장 → 하차 테스트 하차 정류장')

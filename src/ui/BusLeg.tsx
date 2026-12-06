@@ -64,15 +64,15 @@ export function BusLeg({ from, to, minutes, km }: { from?: Place; to?: Place; mi
       {result?.state === 'loading' && t('busLoading')}
       {result?.state === 'failed' && <>{t('busUnavailable')} <a className="text-link" href={jejuTimetable} target="_blank" rel="noreferrer">
         <ExternalLink size={15} aria-hidden="true"/>{t('jejuBusTimetable')}</a></>}
-      {found && <div className="bus-result">
-        <strong>{t('busDuration')} {found.route.total} {t('minute')}</strong>
+      {found && <details className="bus-result">
+        <summary>{t('busDuration')} {found.route.total} {t('minute')} · {t('busDetails')}</summary>
         <p>{t('busWalking')} {found.route.walking} {t('minute')} · {t('busTransfers')} {found.route.transfers}</p>
         <ol>{found.route.buses.map((bus, index) => <li key={index}>
           <strong>{t('busNumber')} {bus.numbers.join(', ')}</strong>
           <span>{t('busBoard')} {bus.board} → {t('busAlight')} {bus.alight}</span>
         </li>)}</ol>
         <p className="muted">{t('busChecked')} {found.checked} KST · <a className="text-link" href="https://lab.odsay.com/" target="_blank" rel="noreferrer">powered by www.ODsay.com</a></p>
-      </div>}
+      </details>}
     </div>
   </div>
 }

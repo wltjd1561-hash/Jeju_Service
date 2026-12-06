@@ -6,7 +6,7 @@ import { costTypes, dateSpan, defaultPrefs, modes, parties, preferencesSchema, r
   type Place, type Preferences, type Trip, type Warning } from '../domain/model'
 import { api, readLocal, writeLocal } from '../app/api'
 import { useApp } from '../app/state'
-import { Alert, Arrow, Badge, Check, Field, Load, PageHead, Pills, SearchBox, Select, placeName } from '../ui/common'
+import { Alert, Arrow, Check, Field, Load, PageHead, Pills, SearchBox, Select, placeName } from '../ui/common'
 import { draftPath, saveDraft } from './trip-draft'
 
 export function PlacePicker({ label, value, change, optional = true, choices, searchLabel }: {
@@ -76,7 +76,7 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
     <div className="form-grid">
       <Select label={t('party')} value={p.party} options={parties} onChange={value => set('party', value as Preferences['party'])}/>
       <Field label={t('size')}><input type="number" required min={1} max={12} value={p.size || ''} onChange={e => set('size', Number(e.target.value))}/></Field>
-      {!fixedStart && <Select label={t('catalogMode')} value={catalog} options={runtime?.production ? ['verified'] : ['demo', 'verified']}
+      {!fixedStart && !runtime?.production && <Select label={t('catalogMode')} value={catalog} options={['demo', 'verified']}
         onChange={value => set('catalog', value as Preferences['catalog'])}/>}
       <Select label={t('region')} value={p.region} options={regions} empty={t('all')} onChange={value => set('region', value as Preferences['region'])}/>
       <Select label={t('pace')} options={['relaxed', 'balanced', 'active']} value={p.pace} onChange={value => set('pace', value as Preferences['pace'])}/>
@@ -141,7 +141,7 @@ export default function Planner() {
   const [params] = useSearchParams()
   const requested = params.get('catalog') === 'verified'
   if (!runtime || places.length === 0) return <div className="shell page planner-page">
-    <PageHead title={t('plan')}>{t('planIntro')}</PageHead>
+    <PageHead title={t('plan')}/>
     {runtimeError ? <Alert retry={reloadRuntime}>{t(runtimeError)}</Alert> : catalogError ? <Alert retry={reloadCatalog}>{t(catalogError)}</Alert> : <Load/>}
   </div>
   return <PlannerForm key={String(requested)} forceVerified={runtime.production || requested}/>
@@ -165,7 +165,7 @@ function PlannerForm({ forceVerified }: { forceVerified: boolean }) {
   const [error, setError] = useState('')
   useEffect(() => writeLocal('jeju.planPrefs', p), [p])
   return <div className="shell page planner-page">
-    <PageHead eyebrow={<Badge tone="green">{t('ruleEngine')}</Badge>} title={t('plan')}>{t('planIntro')}</PageHead>
+    <PageHead title={t('plan')}/>
     {catalogError && <Alert retry={reloadCatalog}>{t(catalogError)}</Alert>}
     <form className="card panel planner-form" noValidate onSubmit={async event => {
       event.preventDefault()

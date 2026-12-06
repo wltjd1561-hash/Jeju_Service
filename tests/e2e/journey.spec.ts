@@ -18,8 +18,8 @@ test('P0 — independent drafts survive a blank editor, reload, login cancellati
   await expect(page.getByLabel('제목', { exact: true })).toBeVisible()
   await page.reload()
   await page.goto('/#/trips')
-  await expect(page.getByRole('link', { name: aiTitle, exact: true })).toHaveCount(1)
-  await page.getByRole('link', { name: aiTitle, exact: true }).click()
+  await expect(page.getByRole('link', { name: '이어서 편집 · ' + aiTitle, exact: false })).toHaveCount(1)
+  await page.getByRole('link', { name: '이어서 편집 · ' + aiTitle, exact: false }).click()
   await expect(page).toHaveURL(aiPath)
   await expect(page.getByRole('button', { name: '3일차', exact: true })).toBeVisible()
 
@@ -35,8 +35,8 @@ test('P0 — independent drafts survive a blank editor, reload, login cancellati
   await expect(page.getByLabel('제목', { exact: true })).toHaveValue('직접 만든 별도 초안')
 
   await page.goto('/#/trips')
-  await expect(page.getByRole('link', { name: aiTitle, exact: true })).toBeVisible()
-  await page.getByRole('link', { name: '직접 만든 별도 초안', exact: true }).click()
+  await expect(page.getByRole('link', { name: '이어서 편집 · ' + aiTitle, exact: false })).toBeVisible()
+  await page.getByRole('link', { name: /이어서 편집 · 직접 만든 별도 초안/ }).click()
   await page.getByRole('button', { name: '저장', exact: true }).click()
   await page.getByRole('button', { name: '여행자 A', exact: true }).click()
   await expect(page).toHaveURL(manualPath)
@@ -50,7 +50,7 @@ test('P0 — independent drafts survive a blank editor, reload, login cancellati
   await page.getByRole('button', { name: '저장', exact: true }).click()
   await expect(page).toHaveURL(/trips\/[\w-]{36}$/)
   await page.goto('/#/trips')
-  await expect(page.getByRole('heading', { name: '저장하지 않은 변경 사항' }).locator('..').getByRole('link')).toHaveText(aiTitle)
+  await expect(page.getByRole('heading', { name: '이어서 편집할 초안' }).locator('..').getByRole('link')).toHaveAccessibleName(new RegExp(aiTitle))
 })
 
 test('mobile planner distinguishes both searches, keeps generation reachable and validates collapsed fields', async ({ browser }) => {
@@ -162,7 +162,7 @@ for (const path of ['/plan', '/plan?catalog=verified']) for (const stale of [fal
     const options = page.locator('.planner-extra')
     await expect(options).not.toHaveAttribute('open', '')
     await options.locator('summary').first().click()
-    await expect(page.getByLabel('장소 데이터')).toHaveValue('verified')
+    await expect(page.getByLabel('장소 데이터')).toHaveCount(0)
     if (stale) await expect(page.getByRole('alert')).toContainText(old.names.ko)
     const add = async (label: string, place: Place) => {
       const picker = page.locator('details.picker').filter({ has: page.locator('summary').filter({ hasText: label }) })

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Bookmark, Flag, Heart, MessageCircle, Send, Star } from 'lucide-react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { analyticsSession, api, useRemote, type Results } from '../app/api'
 import { useApp } from '../app/state'
 import { modes, parties, regions, themes, type Post, type PostDetail, type Rating, type Snapshot, type Trip } from '../domain/model'
@@ -30,7 +30,10 @@ export default function Community() {
     return () => clearTimeout(timeout)
   }, [q, search, composing, setParams])
   const remote = useRemote<Results<Post>>('/community?' + params.toString())
+  const back = useLocation().search
   const filtered = ['q', 'region', 'party', 'mode', 'tag', 'days', 'page'].some(key => params.has(key)) || params.get('sort') === 'saved'
+  const all = useRemote<Results<Post>>(filtered ? '/community' : null)
+  const hasPosts = Boolean(remote.data?.total || (filtered && all.data?.total))
   function change(key: string, value: string) {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
@@ -39,10 +42,10 @@ export default function Community() {
     setParams(next)
   }
   return <div className="shell page">
-    <PageHead title={t('community')} actions={<Link className="button primary" to="/community/new"><Send size={17}/>{t('publish')}</Link>}>
+    <PageHead title={t('community')} actions={hasPosts && <Link className="button primary" to="/community/new"><Send size={17}/>{t('publish')}</Link>}>
       {t('sharedIntro')}
     </PageHead>
-    <div className="card filter-box">
+    {hasPosts && <><div className="card filter-box">
       <SearchBox label={t('search')} value={search} change={setSearch} onComposition={setComposing}/>
       <div className="filter-row">
         {([['region', regions], ['party', parties], ['mode', modes], ['tag', themes], ['days', ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14']]] as const).map(([key, values]) =>
@@ -51,12 +54,14 @@ export default function Community() {
         <button className="text-button" onClick={() => { setSearch(''); setParams({}) }}>{t('clear')}</button>
       </div>
     </div>
-    <div className="results-bar"><strong>{t('results')} {remote.data?.total ?? '—'}</strong><span className="muted">{t('popularRule')}</span></div>
+    <div className="results-bar"><strong>{t('results')} {remote.data?.total ?? '—'}</strong><span className="muted">{t('popularRule')}</span></div></>}
     <RemoteBlock remote={remote}>{data => <>
-      {data.items.length > 0 ? <div className="grid three">{data.items.map(post => <PostCard key={post.id} post={post} refresh={remote.refresh}/>)}</div>
-        : filtered ? <Empty action={<button className="button secondary" onClick={() => { setSearch(''); setParams({}) }}>{t('clear')}</button>}>
+      {data.items.length > 0 ? <div className="grid three">{data.items.map(post => <PostCard key={post.id} post={post} refresh={remote.refresh} linkState={{ communitySearch: back }}/>)}</div>
+        : filtered && all.error ? <Alert retry={all.refresh}>{t(all.error)}</Alert>
+        : filtered && !all.data ? <Load/>
+        : hasPosts ? <Empty action={<button className="button secondary" onClick={() => { setSearch(''); setParams({}) }}>{t('clear')}</button>}>
           {t('noResults')}
-        </Empty> : <Empty action={<Link className="button secondary" to="/plan">{t('startPlan')}<Arrow/></Link>}>{t('communityFirstPost')}</Empty>}
+        </Empty> : <Empty action={<Link className="button secondary" to="/plan">{t('makeTrip')}<Arrow/></Link>}>{t('communityFirstPost')}</Empty>}
       <Pagination data={data} page={Number(params.get('page') || '1')} setPage={value => change('page', String(value))}/>
     </>}</RemoteBlock>
   </div>
@@ -134,6 +139,8 @@ function PublishForm({ trips, preselected }: { trips: Trip[]; preselected: strin
 
 export function CommunityDetail() {
   const { id } = useParams()
+  const state = useLocation().state as { communitySearch?: string } | null
+  const back = state?.communitySearch?.startsWith('?') ? state.communitySearch : ''
   const { user, t } = useApp()
   const data = useRemote<PostDetail>('/community/' + id + (user ? '?viewer=member' : ''))
   const visibleId = data.data?.id
@@ -142,7 +149,7 @@ export function CommunityDetail() {
     if (session && visibleId && visibleId === id) void api('/community/' + id + '/view', 'POST', { session }).catch(() => undefined)
   }, [visibleId, id])
   return <div className="shell page">
-    <Link className="text-link back-link" to="/community"><ArrowLeft size={17}/>{t('community')}</Link>
+    <Link className="text-link back-link" to={'/community' + back}><ArrowLeft size={17}/>{t('community')}</Link>
     <RemoteBlock remote={data}>{post => <PostPage post={post} refresh={data.refresh} key={post.id}/>}</RemoteBlock>
   </div>
 }

@@ -70,16 +70,18 @@ export default function Explore() {
     <div className="card filter-box">
       <SearchBox label={t('search')} placeholder={t('homeSearch')} value={query} change={setQuery} onComposition={setComposing}/>
       <div className="filter-row">
-        <Select label={t('catalogMode')} value={runtime?.production ? 'verified' : params.get('catalog') ?? 'demo'}
-          options={runtime?.production ? ['verified'] : ['demo', 'verified']} onChange={value => changed('catalog', value)}/>
-        {[['region', regions], ['theme', themes], ['setting', ['indoor', 'outdoor', 'mixed']], ['season', ['spring', 'summer', 'autumn', 'winter']]].map(([label, values]) => {
+        {[['region', regions], ['theme', themes]].map(([label, values]) => {
           const key = label === 'theme' ? 'tag' : String(label)
           return <Select key={key} label={t(String(label))} value={params.get(key) ?? ''} options={values as readonly string[]} empty={t('all')} onChange={value => changed(key, value)}/>
         })}
         <button className="button secondary" onClick={() => changed('filters', filters ? '' : '1')} aria-expanded={filters}><SlidersHorizontal size={17}/>{t('moreFilters')}</button>
-        <button className="text-button" onClick={() => { setQuery(''); setParams(view === 'map' ? { view } : {}); setLocation(null) }}>{t('clear')}</button>
+        <button className="text-button" onClick={() => { setQuery(''); setParams({ ...(view === 'map' ? { view } : {}), ...(params.has('catalog') ? { catalog: params.get('catalog')! } : {}) }); setLocation(null); setLocationError('') }}>{t('clear')}</button>
       </div>
       {filters && <div className="filter-row">
+        {runtime && !runtime.production && <Select label={t('catalogMode')} value={params.get('catalog') ?? 'demo'}
+          options={['demo', 'verified']} onChange={value => changed('catalog', value)}/>}
+        <Select label={t('season')} value={params.get('season') ?? ''} options={['spring', 'summer', 'autumn', 'winter']} empty={t('all')} onChange={value => changed('season', value)}/>
+        <Select label={t('setting')} value={params.get('setting') ?? ''} options={['indoor', 'outdoor', 'mixed']} empty={t('all')} onChange={value => changed('setting', value)}/>
         <Select label={t('place')} value={params.get('needs') ?? ''} empty={t('all')} options={['free', 'paid', 'parking', 'charging', 'accessible']} onChange={value => changed('needs', value)}/>
         <Select label={t('results')} value={params.get('sort') ?? 'relevant'} options={location ? ['relevant', 'name', 'distance'] : ['relevant', 'name']} onChange={value => changed('sort', value)}/>
         <button className="button secondary" onClick={() => {
@@ -118,7 +120,7 @@ export default function Explore() {
             <Link className="text-link" to={'/places/' + place.id} state={returnState} aria-label={placeName(place, locale)}><ExternalLink size={15}/></Link></div>)}
         </div>
       </div> : <div className="grid three">{result.items.map(place => <PlaceCard key={place.id} place={place} linkState={returnState}/>)}</div>}
-      {result.total === 0 && <Empty>{params.get('season') ? t('noVerifiedSeason') : t('noResults')}</Empty>}
+      {result.total === 0 && <Empty>{t('noResults')}</Empty>}
       {osm && <p className="muted">© <a className="text-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · ODbL 1.0</p>}
       <Pagination data={result} page={Number(params.get('page') ?? 1)} setPage={page => changed('page', String(page))}/>
     </>}</RemoteBlock>
@@ -143,17 +145,16 @@ export function PlaceDetail() {
   return <div className="shell page">
     <Link className="text-link back-link" to={back} state={previous}><ChevronLeft size={18}/>{t('explore')}</Link>
     <RemoteBlock remote={data}>{place => <>
-      <PageHead eyebrow={t(place.region)} title={placeName(place, locale)} actions={<><Favorite id={place.id}/><button className="button primary" onClick={() => setAdd(true)}><Plus size={18}/>{t('addToTrip')}</button></>}>{t(place.category)} · {t(place.setting)} · {t('regionPolicy')}{!place.names[locale] && ' · ' + t('originalPlaceName')}</PageHead>
+      <PageHead eyebrow={t(place.region)} title={placeName(place, locale)} actions={<><Favorite id={place.id}/><button className="button primary" onClick={() => setAdd(true)}><Plus size={18}/>{t('addToTrip')}</button></>}>{t(place.category)} · {t(place.setting)}{!place.names[locale] && ' · ' + t('originalPlaceName')}</PageHead>
       <div className="detail-layout">
-        <PlaceImage className="detail-image" place={place}/>
         <div className="card panel">
-          <div className="actions"><Badge tone="amber">{t(place.state)}</Badge><span className="muted">{t('updated')} <LocalDate value={place.updated}/></span></div>
-          {place.description && <p>{place.description[locale] || place.description.ko}</p>}
           <dl className="facts">
             <div><dt>{t('hours')}</dt><dd>{place.visitInfo ? t('seasonalHours') : place.hours?.join('–') ?? (Object.values(place.hoursWeek ?? {}).some(windows => windows.length) ? t('weeklyHours') : t('unknown'))}</dd></div>
+            <div><dt>{t('catalogClosure')}</dt><dd>{place.visitInfo?.firstMonday ? t('monthlyClosure')
+              : Object.entries(place.hoursWeek ?? {}).filter(([, windows]) => !windows.length).map(([day]) => t(day)).join(', ')
+                || place.catalogFacts?.find(fact => fact.closureNotice)?.closureNotice || t('unknown')}</dd></div>
             <div><dt>{t('admission')}</dt><dd>{place.price === null ? t('unknown') : place.price === 0 ? t('free') : <Money amount={place.price}/>} {(place.visitInfo?.adultAdmission || (place.price !== null && place.catalogFacts?.some(fact => fact.adultPrice === place.price))) && ' · ' + t('adultAdmission')}</dd></div>
             <div><dt>{t('address')}</dt><dd>{place.address ?? t('unknown')}</dd></div>
-            <div><dt>{t('coordinates')}</dt><dd>{place.lat.toFixed(3)}, {place.lng.toFixed(3)}</dd></div>
             <div><dt>{t('visitMinutes')}</dt><dd>{place.minutes} {t('minute')} · {t('estimated')}</dd></div>
             <div><dt>{t('parking')}</dt><dd>{maybe(place.parking)}</dd></div>
             <div><dt>{t('charging')}</dt><dd>{maybe(place.charging)}</dd></div>
@@ -161,25 +162,35 @@ export function PlaceDetail() {
           </dl>
           {place.season && place.seasonSource && <p className="actions"><Badge tone="green">{t('seasonVerified')}</Badge>
             <a className="text-link" href={place.seasonSource} target="_blank" rel="noreferrer">{t(place.season)}<ExternalLink size={14}/></a></p>}
-          {place.hoursWeek && Object.keys(place.hoursWeek).length > 0 && <details className="place-hours">
-            <summary>{t('weeklyHours')}</summary>
-            <dl className="facts small-facts">{Object.entries(place.hoursWeek).map(([day, windows]) => <div key={day}><dt>{t(day)}</dt>
-              <dd>{windows.length ? windows.map(window => window.join('–')).join(' / ') : t('closed')}</dd></div>)}</dl>
-            {place.hoursSource && <a className="text-link" href={place.hoursSource} target="_blank" rel="noreferrer">{t('hoursSource')}</a>}
-          </details>}
+          {place.hoursWeek && Object.keys(place.hoursWeek).length > 0 && <section className="place-hours">
+            <h2>{t('weeklyHours')}</h2>
+            <dl className="weekly-hours">{(['Mo','Tu','We','Th','Fr','Sa','Su'] as const).map(day => {
+              const windows = place.hoursWeek?.[day]
+              return <div key={day}><dt>{t(day)}</dt><dd>{!windows ? t('unknown') : windows.length
+                ? windows.map(window => window.join('–')).join(' / ') : t('closed')}</dd></div>
+            })}</dl>
+          </section>}
           {place.activityMonths && <p className="muted">{t('activityMonths')} {place.activityMonths.map(month => new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, month - 1)))).join(', ')}</p>}
           {place.visitInfo && <section className="place-hours">
             <h2>{t('seasonalHours')}</h2>
             <ul>{place.visitInfo.hours.map(hours => <li key={hours.open}>
               {hours.months.map(month => new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, month - 1)))).join(', ')}
               {' · '}{hours.open}–{hours.close}{' · '}{t('lastEntry')} {hours.lastEntry}</li>)}</ul>
-            {place.visitInfo.firstMonday && <p>{t('monthlyClosure')}</p>}
-            <p><a className="text-link" href={place.visitInfo.source} target="_blank" rel="noreferrer">{t('officialPlace')} <ExternalLink size={14}/></a>
-              {' · '}{t('checkedOn')} <LocalDate value={place.visitInfo.checked}/></p>
           </section>}
-          {!!place.catalogFacts?.length && <details className="place-hours">
-            <summary>{t('catalogEvidence')}</summary>
-            {place.catalogFacts.map(fact => <section key={fact.provider} className="place-hours">
+          {place.description && <p>{place.description[locale] || place.description.ko}</p>}
+          {place.infoDeskAccessible && <p className="muted">{t('infoDeskAccessible')}</p>}
+          {place.island && <Alert>{t('islandConflict')}</Alert>}
+          <details className="place-hours place-sources">
+            <summary>{t('placeSources')}</summary>
+            <div className="actions"><Badge tone="amber">{t(place.state)}</Badge><span className="muted">{t('updated')} <LocalDate value={place.updated}/></span></div>
+            <dl className="facts small-facts">
+              <div><dt>{t('coordinates')}</dt><dd>{place.lat.toFixed(3)}, {place.lng.toFixed(3)}</dd></div>
+            </dl>
+            {place.hoursSource && <a className="text-link" href={place.hoursSource} target="_blank" rel="noreferrer">{t('hoursSource')}</a>}
+            {place.visitInfo && <p><a className="text-link" href={place.visitInfo.source} target="_blank" rel="noreferrer">{t('officialPlace')} <ExternalLink size={14}/></a>
+              {' · '}{t('checkedOn')} <LocalDate value={place.visitInfo.checked}/></p>}
+            {!!place.catalogFacts?.length && <h3>{t('catalogEvidence')}</h3>}
+            {place.catalogFacts?.map(fact => <section key={fact.provider} className="place-hours">
               <p><a className="text-link" href={fact.source} target="_blank" rel="noreferrer">
                 {t(fact.provider === 'museum' ? 'museumStandard' : fact.provider)} <ExternalLink size={14}/>
               </a>{' · '}{t('catalogDate')} <LocalDate value={fact.observed}/></p>
@@ -196,12 +207,12 @@ export function PlaceDetail() {
                 })}
               </dl>
             </section>)}
-          </details>}
-          {place.infoDeskAccessible && <p className="muted">{t('infoDeskAccessible')}</p>}
-          <p className="muted">{t(place.state === 'demo' ? 'placeNotice' : 'verifiedPlaceNotice')}</p>
-          {place.rights && <p className="muted">{t('dataRights')} · {place.rights}{place.rights === 'ODbL 1.0' && <> · <a className="text-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></>}</p>}{place.island && <Alert>{t('islandConflict')}</Alert>}
-          <a className="text-link" href={place.source} target="_blank" rel="noreferrer">{t(place.state === 'demo' ? 'officialPlace' : 'recordSource')}<ExternalLink size={16}/></a>
+            <p className="muted">{t(place.state === 'demo' ? 'placeNotice' : 'verifiedPlaceNotice')} · {t('regionPolicy')}</p>
+            {place.rights && <p className="muted">{t('dataRights')} · {place.rights}{place.rights === 'ODbL 1.0' && <> · <a className="text-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></>}</p>}
+            <a className="text-link" href={place.source} target="_blank" rel="noreferrer">{t(place.state === 'demo' ? 'officialPlace' : 'recordSource')}<ExternalLink size={16}/></a>
+          </details>
         </div>
+        <PlaceImage className="detail-image" place={place}/>
       </div>
       {add && <Modal title={t('addToTrip')} onClose={() => setAdd(false)}>
         <Alert>{error ? t(error) : ''}</Alert>
