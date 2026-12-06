@@ -75,15 +75,78 @@ const html = `<!doctype html>
 </main>
 </html>`
 
-createServer((req, res) => {
-  res.setHeader('Cache-Control', 'no-store')
-  res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; connect-src https://api.odsay.com; form-action 'none'; frame-ancestors 'none'")
-  res.setHeader('Referrer-Policy', 'origin')
-  if (req.method === 'GET' && req.url === '/') {
-    res.setHeader('Content-Type', 'text/html; charset=utf-8').end(html)
-  } else if (req.method === 'GET' && req.url === '/probe.js') {
-    res.setHeader('Content-Type', 'text/javascript; charset=utf-8').end('(' + probe.toString() + ')()')
-  } else {
-    res.writeHead(404).end()
+const browserScript = '(' + probe.toString() + ')()'
+const headers = {
+  'Cache-Control': 'no-store',
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src https://api.odsay.com; form-action 'none'; frame-ancestors 'none'",
+  'Referrer-Policy': 'origin',
+}
+
+function serveLocalProbe() {
+  createServer((req, res) => {
+    for (const [name, value] of Object.entries(headers)) res.setHeader(name, value)
+    if (req.method === 'GET' && req.url === '/') {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8').end(html)
+    } else if (req.method === 'GET' && req.url === '/probe.js') {
+      res.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(browserScript)
+    } else {
+      res.writeHead(404).end()
+    }
+  }).listen(3138, '127.0.0.1', () => process.stdout.write('http://localhost:3138\n'))
+}
+
+async function checkProductionOrigin() {
+  const { chromium } = await import('@playwright/test')
+  const origin = 'https://jejuservice-production.up.railway.app'
+  const documentUrl = origin + '/__local_odsay_web_check__/'
+  const key = process.env.ODSAY_WEB_API_KEY?.trim()
+  const noKey = process.argv.includes('--no-key')
+  const autoSubmit = Boolean(key || noKey)
+  const proxy = process.env.HTTPS_PROXY || process.env.https_proxy
+  const browser = await chromium.launch({
+    headless: autoSubmit, executablePath: process.env.CHROMIUM_PATH || undefined,
+    ...(proxy && { proxy: { server: proxy } }),
+  })
+  try {
+    // Serve the probe in this browser alone. The ODsay request still goes to the real API.
+    const context = await browser.newContext({ serviceWorkers: 'block' })
+    await context.route(documentUrl, route => route.fulfill({ headers, contentType: 'text/html; charset=utf-8', body: html }))
+    await context.route(origin + '/probe.js', route => route.fulfill({
+      headers, contentType: 'text/javascript; charset=utf-8', body: browserScript,
+    }))
+    const page = await context.newPage()
+    await page.goto(documentUrl)
+    const responsePromise = page.waitForResponse(response => {
+      const url = new URL(response.url())
+      return url.origin === 'https://api.odsay.com' && url.pathname === '/v1/api/searchPubTransPathT'
+    }, { timeout: autoSubmit ? 16000 : 0 }).catch(() => null)
+    if (autoSubmit) {
+      if (key && !noKey) await page.locator('#web-key').fill(key)
+      await page.getByRole('button', { name: '조회' }).click()
+    }
+    const result = page.locator('#result[data-state]:not([data-state="loading"])')
+    await result.waitFor({ timeout: autoSubmit ? 16000 : 0 })
+    const response = await responsePromise
+    if (response) {
+      const requestHeaders = await response.request().allHeaders()
+      console.log(JSON.stringify({
+        originMatched: requestHeaders.origin === origin,
+        refererMatched: requestHeaders.referer === origin + '/',
+        http: response.status(),
+      }))
+    }
+    console.log(await result.textContent())
+    if (await result.getAttribute('data-state') !== 'verified_response') process.exitCode = 1
+  } finally {
+    await browser.close()
   }
-}).listen(3138, '127.0.0.1', () => process.stdout.write('http://localhost:3138\n'))
+}
+
+if (process.argv.includes('--production-origin')) {
+  await checkProductionOrigin().catch(() => {
+    console.error('운영 주소 브라우저 점검을 완료하지 못했습니다. Chromium 설치와 네트워크 연결을 확인하세요.')
+    process.exitCode = 1
+  })
+} else {
+  serveLocalProbe()
+}

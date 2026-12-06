@@ -14,3 +14,17 @@ ODsay Web은 브라우저의 `Referer`와 등록된 URI로 인증한다. Windows
 2. Windows PowerShell에서 이 브랜치의 저장소 폴더로 이동해 `node scripts/check-odsay-web.mjs`를 실행한다.
 3. 브라우저에서 `http://localhost:3138`을 연다. Web 키를 로컬 페이지의 입력칸에만 붙여넣고 `조회`를 누른다. 키와 원본 요청 URL은 공유하지 않는다.
 4. `HTTP 200 / verified_response`와 버스 번호, 승하차 정류장, 도보, 환승, 예상 시간이 나타나는지 확인한다. 웹 화면에 결과가 나오면 운영 적용 전에 실제 공개 도메인의 Web URI 등록, CSP 연결 허용 및 요청의 `Referer` 정책을 따로 검증한다.
+
+## 운영 주소로 인증 확인
+
+운영 `cde631d` 페이지에서 브라우저 직접 호출은 `connect-src`에 차단됐다. 응답의 기본 `Referrer-Policy`는 `no-referrer`다. 같은 운영 HTTPS 주소의 출처를 사용하는 독립 Chromium 점검 페이지는 실제 운영 서버에 게시하지 않고 로컬 브라우저에서만 제공한다. ODsay에는 브라우저가 운영 `Origin`과 `Referer`를 직접 보낸다. 키 없는 대조 요청은 두 헤더가 예상과 일치했고 실제 ODsay 응답은 HTTP 200, API 오류 코드 500이었다.
+
+Windows PowerShell에서 저장소의 검토 브랜치를 받은 뒤 다음을 실행한다. 의존성과 Chromium을 이미 설치했다면 앞의 두 줄은 생략할 수 있다.
+
+```powershell
+npm ci
+npx playwright install chromium
+node scripts/check-odsay-web.mjs --production-origin
+```
+
+열린 점검용 Chromium에 URI가 등록된 Web 키를 직접 입력한다. 출력에는 요청 URL과 키가 표시되지 않는다. Codex Cloud에서는 개인 보관함의 Web 키를 `ODSAY_WEB_API_KEY`로 연결하면 같은 명령이 헤드리스로 단건을 제출한다. `--no-key`는 키를 보내지 않는 대조 시험이다.
