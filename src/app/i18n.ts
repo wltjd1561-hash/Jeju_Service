@@ -203,6 +203,8 @@ const dictionary = {
   plannerEssentials: ['여행 기본 조건','Trip essentials','旅行の基本条件'],
   plannerMore: ['상세 여행 조건','More trip preferences','旅程の詳細条件'],
   plannerMustVisit: ['꼭 가고 싶은 곳','Must-visit places','必ず訪れる場所'],
+  plannerRequiredSearch: ['필수 방문지 검색','Search must-visit places','必ず訪れる場所を検索'],
+  plannerDepartureSearch: ['출발 장소 검색','Search starting points','出発地点を検索'],
   rules: ['규칙 기반 추천 · 시연','Rules-based recommendations · Demo','ルールベースの推薦・デモ'],
   basic: ['여행 기본 정보','Trip basics','旅行の基本情報'], preferences: ['취향과 지역','Interests and region','好みとエリア'],
   transportation: ['교통과 출발지','Getting around','移動と出発地'], budgetConfirm: ['예산과 확인','Budget and review','予算と確認'],

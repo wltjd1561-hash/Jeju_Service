@@ -1,5 +1,5 @@
 import { nameTerms, searchTerm } from '../domain/catalog'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { ChevronDown, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { costTypes, dateSpan, defaultPrefs, modes, parties, preferencesSchema, regions, themes,
@@ -9,41 +9,53 @@ import { useApp } from '../app/state'
 import { Alert, Arrow, Badge, Check, Field, Load, PageHead, Pills, SearchBox, Select, placeName } from '../ui/common'
 import { draftPath, saveDraft } from './trip-draft'
 
-export function PlacePicker({ label, value, change, optional = true, choices }: {
-  label: string; value: string | null; change: (id: string | null) => void; optional?: boolean; choices?: Place[]
+export function PlacePicker({ label, value, change, optional = true, choices, searchLabel }: {
+  label: string; value: string | null; change: (id: string | null) => void; optional?: boolean; choices?: Place[]; searchLabel?: string
 }) {
   const { places, locale, t } = useApp()
   const [query, setQuery] = useState('')
+  const heading = useId()
   const list = choices ?? places
-  const searchable = list.length > 50
+  const searchable = Boolean(searchLabel) || list.length > 50
   const term = searchTerm(query)
   const visible = searchable && term ? list.filter(place => place.id === value
     || nameTerms(place).some(name => searchTerm(name).includes(term))) : list
   const picker = <Select label={label} value={value ?? ''} empty={optional ? t('optional') : t('place')} onChange={id => change(id || null)}
-    options={visible.map(place => [place.id, placeName(place, locale)])}/>
+    className={searchLabel ? 'planner-place-select' : undefined} options={visible.map(place => [place.id, placeName(place, locale)])}/>
+  if (searchLabel) return <div className="planner-place-search" role="group" aria-labelledby={heading}>
+    <h3 id={heading}>{label}</h3>
+    <SearchBox label={searchLabel} value={query} change={setQuery} placeholder={searchLabel}/>
+    {picker}
+    {visible.length === 0 && <p className="muted" role="status">{t('noResults')}</p>}
+  </div>
   return searchable ? <div className="form-stack">
     <SearchBox label={label + ' · ' + t('search')} value={query} change={setQuery} placeholder={t('defaultPlaceSearch')}/>
     {picker}
     {visible.length === 0 && <p className="muted" role="status">{t('noResults')}</p>}
   </div> : picker
 }
-export function MultiPlaces({ label, values, change, limit = 20, choices, preview = false }: { label: string; values: string[]; change: (values: string[]) => void; limit?: number; choices?: Place[]; preview?: boolean }) {
+export function MultiPlaces({ label, values, change, limit = 20, choices, searchLabel }: { label: string; values: string[]; change: (values: string[]) => void; limit?: number; choices?: Place[]; searchLabel?: string }) {
   const { places, locale, t } = useApp()
   const [search, setSearch] = useState('')
   const [expanded, setExpanded] = useState(false)
-  const results = (choices ?? places).filter(place => !values.includes(place.id) && nameTerms(place).some(name => searchTerm(name).includes(searchTerm(search))))
+  const heading = useId()
+  const term = searchTerm(search)
+  const results = (choices ?? places).filter(place => !values.includes(place.id) && nameTerms(place).some(name => searchTerm(name).includes(term)))
   const name = (id: string) => placeName(places.find(place => place.id === id), locale, id)
+  const searchBox = <SearchBox label={searchLabel ?? label} placeholder={searchLabel ?? t('defaultPlaceSearch')} value={search} change={setSearch}/>
+  const selected = values.length > 0 && <div className="pills">{values.map(id => <button className="pill" type="button" aria-pressed="true" key={id}
+    onClick={() => change(values.filter(value => value !== id))}>{name(id)} ×</button>)}</div>
+  const matches = <div className="picker-results">{results.slice(0, 10).map(place => <button key={place.id} className="text-button" type="button" disabled={values.length >= limit}
+    onClick={() => { change([...values, place.id]); if (searchLabel) setSearch('') }}>{placeName(place, locale)} +</button>)}</div>
+  if (searchLabel) return <div className="planner-place-search" role="group" aria-labelledby={heading}>
+    <h3 id={heading}>{label}</h3>
+    {searchBox}
+    {selected}
+    {term && (results.length > 0 ? matches : <p className="muted" role="status">{t('noResults')}</p>)}
+  </div>
   return <details className="picker" onToggle={event => setExpanded(event.currentTarget.open)}>
-    <summary>{label}{values.length ? ' · ' + values.length : ''}
-      {preview && !expanded && values.length > 0 && <small className="picker-preview">{values.slice(0, 2).map(name).join(', ')}{values.length > 2 && '…'}</small>}
-    </summary>
-    {expanded && <>
-      <SearchBox label={label} placeholder={t('defaultPlaceSearch')} value={search} change={setSearch}/>
-      <div className="pills">{values.map(id => <button className="pill" type="button" aria-pressed="true" key={id}
-        onClick={() => change(values.filter(value => value !== id))}>{name(id)} ×</button>)}</div>
-      <div className="picker-results">{results.slice(0, 10).map(place => <button key={place.id} className="text-button" type="button" disabled={values.length >= limit}
-        onClick={() => change([...values, place.id])}>{placeName(place, locale)} +</button>)}</div>
-    </>}
+    <summary>{label}{values.length ? ' · ' + values.length : ''}</summary>
+    {expanded && <>{searchBox}{selected}{matches}</>}
   </details>
 }
 function toggle<T>(values: T[], value: T, limit: number): T[] {
@@ -91,8 +103,10 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
     <div className="planner-primary">
       {dateFields}
       <Select label={t('mode')} options={modes} value={p.mode} onChange={value => set('mode', value as Preferences['mode'])}/>
-      <MultiPlaces label={t(fixedStart ? 'required' : 'plannerMustVisit')} choices={choices} values={p.required} change={values => set('required', values)} preview={!fixedStart}/>
-      <PlacePicker label={t('from')} choices={choices} value={p.from} change={value => set('from', value)}/>
+      <MultiPlaces label={t(fixedStart ? 'required' : 'plannerMustVisit')} choices={choices} values={p.required}
+        change={values => set('required', values)} searchLabel={fixedStart ? undefined : t('plannerRequiredSearch')}/>
+      <PlacePicker label={t('from')} choices={choices} value={p.from} change={value => set('from', value)}
+        searchLabel={fixedStart ? undefined : t('plannerDepartureSearch')}/>
     </div>
     {fixedStart ? detailFields : <details className="planner-extra">
       <summary><SlidersHorizontal size={17} aria-hidden="true"/>{t('plannerMore')}<ChevronDown className="planner-disclosure" size={17} aria-hidden="true"/></summary>

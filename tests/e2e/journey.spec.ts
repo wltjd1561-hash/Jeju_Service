@@ -53,10 +53,10 @@ test('P0 — independent drafts survive a blank editor, reload, login cancellati
   await expect(page.getByRole('heading', { name: '저장하지 않은 변경 사항' }).locator('..').getByRole('link')).toHaveText(aiTitle)
 })
 
-test('single-page planner keeps a mobile generation button reachable and validates collapsed fields', async ({ browser }) => {
+test('mobile planner distinguishes both searches, keeps generation reachable and validates collapsed fields', async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   try {
-    await page.goto('/#/plan')
+    await page.goto('/#/plan?catalog=verified')
     const submit = page.getByRole('button', { name: '일정 생성', exact: true })
     const advanced = page.locator('.planner-extra')
     const disclosure = advanced.locator('summary').first()
@@ -66,8 +66,15 @@ test('single-page planner keeps a mobile generation button reachable and validat
     await expect(start).toBeVisible()
     await expect(end).toBeVisible()
     await expect(page.getByLabel('이동 수단', { exact: true })).toBeVisible()
-    await expect(page.getByText('꼭 가고 싶은 곳', { exact: true })).toBeVisible()
-    await expect(page.getByLabel('출발 장소', { exact: true })).toBeVisible()
+    const mustVisit = page.getByRole('group', { name: '꼭 가고 싶은 곳', exact: true })
+    const departure = page.getByRole('group', { name: '출발 장소', exact: true })
+    const mustSearch = mustVisit.getByRole('searchbox', { name: '필수 방문지 검색' })
+    const fromSearch = departure.getByRole('searchbox', { name: '출발 장소 검색' })
+    const from = departure.getByRole('combobox', { name: '출발 장소', exact: true })
+    for (const [group, search] of [[mustVisit, mustSearch], [departure, fromSearch]]) {
+      await expect(search).toBeInViewport()
+      expect((await group.getByRole('heading').boundingBox())!.y).toBeLessThan((await search.boundingBox())!.y)
+    }
     await expect(budget).toBeHidden()
     await expect(submit).toBeInViewport()
     const [button, nav] = await Promise.all([submit.boundingBox(), page.locator('.mobile-nav').boundingBox()])
@@ -88,13 +95,28 @@ test('single-page planner keeps a mobile generation button reachable and validat
     await expect(budget).toBeFocused()
     await expect(page.getByRole('alert')).toContainText('입력 범위')
     await budget.fill('250000')
+    await mustSearch.fill('섭지코지')
+    await expect(fromSearch).toHaveValue('')
+    await mustVisit.getByRole('button', { name: '섭지코지 +', exact: true }).tap()
+    await expect(mustVisit.getByRole('button', { name: '섭지코지 ×', exact: true })).toBeVisible()
+    await fromSearch.fill('성산일출봉')
+    await expect(from.getByRole('option', { name: '섭지코지', exact: true })).toHaveCount(0)
+    await from.selectOption({ label: '성산일출봉' })
     await page.reload()
     await expect(budget).toBeHidden()
+    await expect(mustVisit.getByRole('button', { name: '섭지코지 ×', exact: true })).toBeVisible()
     const response = page.waitForResponse(result => result.url().endsWith('/api/plans/generate'))
     await submit.tap()
-    expect((await response).request().postDataJSON().prefs.budget).toBe(250000)
+    const result = await response
+    const prefs = { budget: 250000, from: 'osm-node-330006952', required: ['osm-node-2501640367'] }
+    expect(result.request().postDataJSON().prefs).toMatchObject(prefs)
+    expect(result.ok()).toBe(true)
+    expect((await result.json()).data.trip.prefs).toMatchObject(prefs)
     await expect(page.getByRole('button', { name: '1일차', exact: true })).toBeInViewport()
     await expect(page.getByRole('heading', { name: '일정 타임라인' })).toBeInViewport()
+    await expect(page.locator('.timeline-edge').first()).toContainText('성산일출봉')
+    const requiredStop = page.locator('.timeline-item').filter({ has: page.getByRole('link', { name: '섭지코지', exact: true }) })
+    await expect(requiredStop).toContainText('고정')
   } finally {
     await page.close()
   }
@@ -136,7 +158,7 @@ for (const path of ['/plan', '/plan?catalog=verified']) for (const stale of [fal
       { ...defaultPrefs(), catalog: 'demo', from: from.id, to: to.id, required: [required.id], exclude: [old.id], visited: [visited.id] })
     await page.route('**/api/runtime', route => route.fulfill({ json: { data: { production: true, mapKey: null, directions: false, forecasts: false }, mode: 'production' } }))
     await page.goto('/#' + path)
-    await expect(page.getByLabel('출발 장소', { exact: true })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: '출발 장소', exact: true })).toBeVisible()
     const options = page.locator('.planner-extra')
     await expect(options).not.toHaveAttribute('open', '')
     await options.locator('summary').first().click()
@@ -151,13 +173,17 @@ for (const path of ['/plan', '/plan?catalog=verified']) for (const stale of [fal
     await add('제외할 장소', excluded)
     if (!stale) await add('방문한 장소', visited)
     if (stale) {
-      await expect(page.getByLabel('출발 장소', { exact: true })).toHaveValue(from.id)
+      await expect(page.getByRole('combobox', { name: '출발 장소', exact: true })).toHaveValue(from.id)
       await expect(page.getByLabel('도착 장소', { exact: true })).toHaveValue(to.id)
     } else {
-      await page.getByLabel('출발 장소', { exact: true }).selectOption(from.id)
+      await page.getByRole('combobox', { name: '출발 장소', exact: true }).selectOption(from.id)
       await page.getByLabel('도착 장소', { exact: true }).selectOption(to.id)
     }
-    if (!stale) await add('꼭 가고 싶은 곳', required)
+    if (!stale) {
+      const mustVisit = page.getByRole('group', { name: '꼭 가고 싶은 곳' })
+      await mustVisit.getByRole('searchbox').fill(required.names.ko)
+      await mustVisit.getByRole('button', { name: required.names.ko + ' +', exact: true }).click()
+    }
     const received = page.waitForResponse(response => response.url().endsWith('/api/plans/generate'))
     await page.getByRole('button', { name: '일정 생성', exact: true }).click()
     const result = await received

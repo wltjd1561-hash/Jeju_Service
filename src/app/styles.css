@@ -243,7 +243,6 @@ legend { margin: 0 0 8px; padding: 0; font-weight: 700; }
 .tabs { margin: 14px 0 20px; }
 .picker { background: #f7faf5; border: 1px solid #e0eadf; border-radius: 10px; padding: 8px 10px; }
 .picker summary { padding: 6px; }
-.picker-preview { display: block; color: var(--muted); font-weight: 500; margin: 3px 0 0 13px; overflow-wrap: anywhere; }
 .picker .search-box { margin-top: 6px; }
 .picker .pills { margin-top: 6px; }
 .picker-results { display: grid; max-height: 310px; overflow-y: auto; margin: 8px 0; gap: 4px; }
@@ -255,6 +254,10 @@ legend { margin: 0 0 8px; padding: 0; font-weight: 700; }
 .planner-form > h2 { margin: 0 0 18px; font-size: clamp(20px, 3vw, 25px); }
 .planner-primary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; }
 .planner-primary > .form-grid, .planner-primary > :last-child { grid-column: 1 / -1; }
+.planner-place-search { display: grid; gap: 6px; min-width: 0; }
+.planner-place-search h3 { margin: 0; color: #354d43; font-size: 13px; font-weight: 720; }
+.planner-place-select > span { display: none; }
+.planner-place-search .picker-results { margin: 0; max-height: 180px; }
 .planner-extra { border: 1px solid var(--line); border-radius: 10px; }
 .planner-extra > summary { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 8px 12px; }
 .planner-disclosure { margin-inline-start: auto; }

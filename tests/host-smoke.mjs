@@ -82,7 +82,7 @@ try {
     await page.goto(origin+'/#'+path)
     await page.getByText('상세 여행 조건',{exact:true}).click()
     await expect(page.getByLabel('장소 데이터')).toHaveValue('verified')
-    await page.getByLabel('출발 장소',{exact:true}).selectOption(from.id)
+    await page.getByRole('combobox',{name:'출발 장소',exact:true}).selectOption(from.id)
     await page.getByLabel('도착 장소',{exact:true}).selectOption(to.id)
     const response=page.waitForResponse(value=>value.url().endsWith('/plans/generate'))
     await page.getByRole('button',{name:'일정 생성',exact:true}).click()
