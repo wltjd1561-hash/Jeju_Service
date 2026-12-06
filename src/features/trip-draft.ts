@@ -43,13 +43,15 @@ export function clearDraft(id: string) {
 export const draftPath = (id: string) => '/trips/new?draft=1&id=' + encodeURIComponent(id)
 
 export function addToDraft(trip: Trip, index: number, place: Place): Trip {
-  const next = structuredClone(trip)
-  const day = next.days[index]
+  const day = trip.days[index]
   if (!day || day.items.length >= 30) return trip
+  const lastEnd = day.items.reduce((end, item) => Math.max(end, asMinutes(item.time) + item.duration), 0)
+  const start = day.items.length ? lastEnd + 25 : 9 * 60
+  if (start + place.minutes > 24 * 60) return trip
+
+  const next = structuredClone(trip)
   if (!next.days.some(value => value.items.some(item => item.place))) next.prefs.catalog = place.state
-  const previous = day.items.at(-1)
-  const start = previous ? asMinutes(previous.time) + previous.duration + 25 : 9 * 60
-  day.items.push(itemAt(place, start))
+  next.days[index].items.push(itemAt(place, start))
   return next
 }
 

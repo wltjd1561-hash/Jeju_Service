@@ -13,6 +13,7 @@ const dictionary = {
   addTripDay: ['추가할 날짜','Day to add the place','追加する日'],
   tripDayUnavailable: ['선택한 일정이나 날짜를 다시 확인해 주세요.','Check the selected trip and day again.','選択した旅程と日付をもう一度確認してください。'],
   addTripDayFull: ['선택한 날짜에는 장소를 더 넣을 수 없습니다. 다른 날짜를 선택해 주세요.','This day is full. Choose another day.','選択した日は上限に達しています。別の日を選んでください。'],
+  addTripDayNoTime: ['선택한 날짜에 장소를 추가할 시간이 부족합니다. 다른 날짜나 일정을 선택해 주세요.','There is not enough time to add this stop on the selected day. Choose another day or trip.','選択した日はこのスポットを追加する時間が足りません。別の日か旅程を選んでください。'],
   duplicateTripPlace: ['이 날짜에 이미 같은 장소가 있습니다. 날짜를 바꾸거나 같은 장소를 한 번 더 추가할 수 있습니다.','This place is already on this day. Choose another day or add it again.','この日にはすでに同じスポットがあります。別の日を選ぶか、もう一度追加できます。'],
   allowDuplicateTripPlace: ['이 날짜에 한 번 더 추가','Add it again on this day','この日にもう一度追加'],
   addingTripPlace: ['선택한 일정에 장소를 추가하는 중입니다.','Adding the place to the selected trip.','選択した旅程にスポットを追加しています。'],

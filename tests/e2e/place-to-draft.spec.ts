@@ -261,3 +261,43 @@ test('a missing route segment makes the selected-day total partial and old trip 
   await expect(page.locator('.day-travel-total')).toContainText('확인된 구간만 합산')
   await expect(page.locator('.map-caption')).toContainText('확인된 구간만 합산')
 })
+
+for (const kind of ['draft', 'saved'] as const) {
+  test('late visit preserves the ' + kind + ' and lets the traveler pick another date', async ({ page }) => {
+    const places = await catalog(page)
+    const farm = places.find(place => place.state === 'verified' && place.names.ko === '아침미소목장')!
+    const place = places.find(place => place.id === summit)!
+    const prefs = { ...defaultPrefs(), catalog: 'verified' as const }
+    const trip = blank({ ...prefs, end: addDays(prefs.start, 1) }, '23시 50분 일정', 'ai')
+    trip.days[0].items = [{ ...itemAt(place, 23 * 60), duration: 50, locked: true }]
+    if (kind === 'draft') await fixtures(page, [trip])
+    else {
+      await page.goto('/#/login')
+      await page.getByRole('button', { name: '여행자 A', exact: true }).click()
+      await expect(page).toHaveURL(/#\/trips$/)
+      expect((await page.request.post('/api/trips', { data: trip, headers })).ok()).toBe(true)
+    }
+    const readTrip = async (): Promise<Trip> => kind === 'draft'
+      ? page.evaluate(id => JSON.parse(localStorage.getItem('jeju.tripDraft.' + id) ?? localStorage.getItem('jeju.tripDraft')!), trip.id)
+      : (await (await page.request.get('/api/trips/' + trip.id)).json()).data
+    await page.goto('/#/places/' + farm.id)
+    const original = await readTrip()
+    await page.getByRole('button', { name: '여행에 추가', exact: true }).click()
+    const modal = page.getByRole('dialog')
+    await modal.getByRole('radio', { name: /23시 50분 일정/ }).check()
+    const add = modal.getByRole('button', { name: kind === 'draft' ? /AI 초안 \d일차에 추가/ : '저장된 일정에 추가' })
+    await add.click()
+    await expect(modal.getByRole('alert')).toContainText('추가할 시간이 부족합니다')
+    expect(await readTrip()).toEqual(original)
+    const date = modal.getByLabel('추가할 날짜')
+    await expect(date).toHaveValue(trip.days[0].date)
+    await date.selectOption(trip.days[1].date)
+    await expect(modal.getByRole('alert')).toHaveCount(0)
+    await add.click()
+    await expect(page).toHaveURL(/day=2$/)
+    await expect(page.locator('.timeline-item')).toContainText('아침미소목장')
+    const result = await readTrip()
+    expect(result.days[0]).toEqual(original.days[0])
+    expect(result.days[1].items).toMatchObject([{ place: farm.id, time: '09:00' }])
+  })
+}

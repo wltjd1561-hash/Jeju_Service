@@ -353,7 +353,14 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
       <DraftForecast trip={trip} day={current} map={map}/>
     </div>
     {adding && <AddStop initialCatalog={trip.prefs.catalog} onClose={() => setAdding(false)} select={(place, kind) => {
-      if (place) update(addToDraft(trip, index, place))
+      if (place) {
+        const updated = addToDraft(trip, index, place)
+        if (updated === trip) setError(current.items.length >= 30 ? 'addTripDayFull' : 'addTripDayNoTime')
+        else {
+          setError('')
+          update(updated)
+        }
+      }
       else updateDay(value => ({
         ...value, items: value.items.length < 30 ? [...value.items, itemAt(null, value.items.at(-1)
           ? asMinutes(value.items.at(-1)!.time) + value.items.at(-1)!.duration : 9 * 60, kind ?? 'rest')] : value.items,

@@ -70,6 +70,7 @@ export function AddPlaceToTrip({ place, onClose, preferSaved }: { place: Place; 
       if (latest.prefs.catalog && latest.prefs.catalog !== place.state) { setError('catalogMismatch'); return }
       if (!allowDuplicate && latest.days[index].items.some(item => item.place === place.id)) { setDuplicateFound(true); return }
       const updated = addToDraft(latest, index, place)
+      if (updated === latest) { setError('addTripDayNoTime'); return }
       if (target.kind === 'draft') {
         if (!saveDraft(updated)) { setError('draftStorageFailed'); return }
         navigate(draftPath(latest.id) + '&day=' + (index + 1))
