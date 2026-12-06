@@ -93,6 +93,7 @@ test('T01/T09/T10/T22/T27/T31/T32 — public routes, filters, localization and a
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   }
   await go(page, '/plan')
+  await page.getByText('상세 여행 조건', { exact: true }).click()
   await page.getByLabel('인원').fill('3')
   await page.getByLabel('언어').selectOption('en')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
@@ -131,12 +132,10 @@ test('T01/T09/T10/T22/T27/T31/T32 — public routes, filters, localization and a
 
 test('T02/T06/T07/T08 — generate through keyboard controls, favorite, edit and save', async ({ page }) => {
   await go(page, '/plan')
-  await page.getByRole('button', { name: '다음', exact: true }).focus()
+  await page.getByText('상세 여행 조건', { exact: true }).focus()
   await page.keyboard.press('Enter')
   await page.getByLabel('권역').selectOption('east')
   await page.getByRole('button', { name: '카페', exact: true }).click()
-  await page.getByRole('button', { name: '다음', exact: true }).click()
-  await page.getByRole('button', { name: '다음', exact: true }).click()
   await page.getByLabel('예산 (KRW)').fill('600000')
   await page.getByRole('button', { name: '일정 생성', exact: true }).click()
   await expect(page).toHaveURL(/trips\/new\?draft=1/)

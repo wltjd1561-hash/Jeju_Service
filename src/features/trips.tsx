@@ -242,17 +242,10 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
     } catch (error) { setError((error as { code: string }).code) }
     finally { setWorking(false) }
   }
-  return <div className="shell page editor">
-    <Link className="text-link back-link" to="/trips"><ArrowLeft size={17}/>{t('trips')}</Link>
-    <PageHead title={trip.title || t('defaultTitle')} eyebrow={<Badge tone="green">{t(trip.origin === 'ai' ? 'ruleEngine' : runtime?.production ? 'productionMode' : 'demoMode')}</Badge>}
-      actions={<button className="button primary" onClick={() => void commit('save')} disabled={working}><Save size={17}/>{t('save')}</button>}>
-      {t(trip.status)} · {t(trip.prefs.mode)} · {trip.days.length} {t('days')}
-    </PageHead>
-    {trip.sourcePost && <Link className="text-link" to={'/community/' + trip.sourcePost}>{t('sourcePost')}<Arrow/></Link>}
-    <Alert>{error ? t(error) : ''}</Alert>
-    {error === 'conflict' && <button className="button secondary" onClick={() => refresh?.()}>{t('refreshConflict')}</button>}
-    {catalogError && <Alert retry={reloadCatalog}>{t(catalogError)}</Alert>}
-    {dirty && <p className="unsaved" role="status">{t('unsaved')}</p>}
+  const newManual = trip.origin === 'manual' && !saved
+  const timeWarnings = warnings.filter(({ key }) => key === 'overlap' || key === 'deadlineConflict')
+  const otherWarnings = warnings.filter(({ key }) => key !== 'overlap' && key !== 'deadlineConflict' && key !== 'hoursUnknown')
+  const toolbar = (
     <section className="card panel toolbar-panel">
       <div className="editor-toolbar">
         <button className="button small secondary" onClick={() => setShowOptions(!showOptions)} aria-expanded={showOptions}><CalendarPlus size={16}/>{t('basic')}</button>
@@ -282,12 +275,24 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
         <Select label={t('visit')} value={trip.status} options={['planned', 'ongoing', 'finished']} onChange={status => update({ ...trip, status: status as Trip['status'] })}/>
       </div>}
     </section>
-    <CostPanel trip={trip} roads={roads.legs}/>
-    {(roads.loading || roads.failed) && <p className="muted" role="status">{t(roads.failed ? 'roadUnavailable' : 'roadLoading')}</p>}
-    <Warnings warnings={warnings}/>
-    {warnings.some(warning => warning.key === 'budgetConflict') && <Link className="text-link" to="/explore?needs=free">{t('addFree')}<Arrow/></Link>}
+  )
+  return <div className="shell page editor">
+    <Link className="text-link back-link" to="/trips"><ArrowLeft size={17}/>{t('trips')}</Link>
+    <PageHead title={trip.title || t('defaultTitle')} eyebrow={<Badge tone="green">{t(trip.origin === 'ai' ? 'ruleEngine' : runtime?.production ? 'productionMode' : 'demoMode')}</Badge>}
+      actions={<button className="button primary" onClick={() => void commit('save')} disabled={working}><Save size={17}/>{t('save')}</button>}>
+      {t(trip.status)} · {t(trip.prefs.mode)} · {trip.days.length} {t('days')}
+    </PageHead>
+    {trip.sourcePost && <Link className="text-link" to={'/community/' + trip.sourcePost}>{t('sourcePost')}<Arrow/></Link>}
+    <Alert>{error ? t(error) : ''}</Alert>
+    {error === 'conflict' && <button className="button secondary" onClick={() => refresh?.()}>{t('refreshConflict')}</button>}
+    {catalogError && <Alert retry={reloadCatalog}>{t(catalogError)}</Alert>}
+    {dirty && <p className="unsaved" role="status">{t('unsaved')}</p>}
+    {!!timeWarnings.length && <section className="time-warnings" aria-labelledby="time-warning-title">
+      <h2 id="time-warning-title">{t('timeWarnings')}</h2>
+      <Warnings warnings={timeWarnings}/>
+    </section>}
+    {newManual && toolbar}
     <div className="results-bar"><DayTabs count={trip.days.length} day={index} setDay={i => { setDay(i); select('') }}/><span className="muted"><LocalDate value={current.date}/></span></div>
-    <DraftForecast trip={trip} day={current} map={map}/>
     <div className="segmented mobile-map-switch">
       <button aria-pressed={mobileView === 'list'} onClick={() => setMobileView('list')}>{t('list')}</button>
       <button aria-pressed={mobileView === 'map'} onClick={() => setMobileView('map')}><MapIcon size={17}/>{t('map')}</button>
@@ -315,6 +320,14 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
         select(id)
         document.getElementById('stop-' + id)?.scrollIntoView({ block: 'nearest' })
       }}/><div className="map-caption"><span>{t('mode')}: {t(trip.prefs.mode)}</span><span>{t('legAssumptions')}</span></div></aside>
+    </div>
+    <div className="trip-summary">
+      {!newManual && toolbar}
+      <Warnings warnings={otherWarnings}/>
+      {warnings.some(warning => warning.key === 'budgetConflict') && <Link className="text-link" to="/explore?needs=free">{t('addFree')}<Arrow/></Link>}
+      <CostPanel trip={trip} roads={roads.legs}/>
+      {(roads.loading || roads.failed) && <p className="muted" role="status">{t(roads.failed ? 'roadUnavailable' : 'roadLoading')}</p>}
+      <DraftForecast trip={trip} day={current} map={map}/>
     </div>
     {adding && <AddStop initialCatalog={trip.prefs.catalog} onClose={() => setAdding(false)} select={(place, kind) => {
       if (place) update(addToDraft(trip, index, place))
@@ -399,7 +412,7 @@ function ReplanModal({ trip, index, close, apply }: { trip: Trip; index: number;
       {value.trigger === 'delay' && <Field label={t('delayMinutes')}><input type="number" min={5} max={180} value={value.delay} onChange={e => setValue({ ...value, delay: Number(e.target.value) })}/></Field>}
       <Field label={t('now')}><input type="time" value={value.now ?? ''} onChange={e => setValue({ ...value, now: e.target.value || null })}/></Field>
       {!useOfficial && <Check label={t('changePreferences')} checked={custom} onChange={setCustom}/>}
-      {custom && [0, 1, 2, 3].map(step => <PreferencesFields key={step} step={step} value={prefs} change={setPrefs} fixedStart/>)}
+      {custom && <PreferencesFields value={prefs} change={setPrefs} fixedStart/>}
     </div>}
     <div className="form-actions"><button className="button secondary" onClick={close}>{t('cancel')}</button>
       <button className="button primary" disabled={busy} onClick={() => void send()}>{busy && <Load small/>}{t(proposal ? 'apply' : 'compare')}</button></div>

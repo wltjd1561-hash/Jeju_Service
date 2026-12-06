@@ -97,8 +97,11 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
           : <span className="stop-number" aria-hidden="true">{number}</span>}
           <div className="stop-content">
             <p className="stop-time"><Clock3 size={14}/>{span(item.time, item.duration)}{item.locked && <Badge>{t('locked')}</Badge>}</p>
-            <h3>{place ? <Link to={'/places/' + place.id}>{name}</Link> : name}</h3>
-            {place && <p className="muted">{t(place.region)} · {t(place.state)}{!windowsFor(place, day.date) && ' · ' + t('provisionalHours')}</p>}
+            <div className="stop-place">
+              <h3>{place ? <Link to={'/places/' + place.id}>{name}</Link> : name}</h3>
+              {place && !windowsFor(place, day.date) && <Badge tone="amber">{t('hoursUnknown')}</Badge>}
+            </div>
+            {place && <p className="muted">{t(place.region)} · {t(place.state)}</p>}
             {item.visit !== 'pending' && <Badge tone="green">{t(item.visit)}</Badge>}
             {item.reasons.length > 0 && <details className="stop-why"><summary>{t('reason')}</summary>
               <p>{item.reasons.map(t).join(' · ')}</p>

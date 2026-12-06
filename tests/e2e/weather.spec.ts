@@ -18,7 +18,6 @@ test('weather proposal displays its reason and issue time in Korean, English and
   }]
   await page.route('**/api/plans/generate', route => route.fulfill({ json: { mode: 'demo', data: { trip: weatherDraft, warnings: [] } } }))
   await page.goto('/#/plan?catalog=verified')
-  for (let step = 0; step < 3; step++) await page.getByRole('button', { name: '다음', exact: true }).click()
   await page.getByRole('button', { name: '일정 생성', exact: true }).click()
   await expect(page.locator('h1')).toHaveText('Weather verification draft')
   await page.reload()

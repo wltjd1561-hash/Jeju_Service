@@ -80,13 +80,10 @@ try {
   let generatedTrip
   for (const [page,path] of [[alice,'/plan'],[bob,'/plan?catalog=verified']]) {
     await page.goto(origin+'/#'+path)
-    const next=page.getByRole('button',{name:'다음',exact:true})
+    await page.getByText('상세 여행 조건',{exact:true}).click()
     await expect(page.getByLabel('장소 데이터')).toHaveValue('verified')
-    await next.click()
-    await next.click()
     await page.getByLabel('출발 장소',{exact:true}).selectOption(from.id)
     await page.getByLabel('도착 장소',{exact:true}).selectOption(to.id)
-    await next.click()
     const response=page.waitForResponse(value=>value.url().endsWith('/plans/generate'))
     await page.getByRole('button',{name:'일정 생성',exact:true}).click()
     const result=await response

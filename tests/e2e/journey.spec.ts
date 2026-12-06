@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test'
 import { defaultPrefs, type Place, type Preferences, type Trip } from '../../src/domain/model'
+import { blank, itemAt } from '../../src/domain/planning'
 
 test('P0 — independent drafts survive a blank editor, reload, login cancellation and save failure', async ({ page }) => {
   await page.goto('/#/plan')
-  for (let step = 0; step < 3; step++) await page.getByRole('button', { name: '다음', exact: true }).click()
   await page.getByRole('button', { name: '일정 생성', exact: true }).click()
   await expect(page.getByRole('button', { name: '3일차', exact: true })).toBeVisible()
   const aiPath = page.url()
@@ -53,6 +53,80 @@ test('P0 — independent drafts survive a blank editor, reload, login cancellati
   await expect(page.getByRole('heading', { name: '저장하지 않은 변경 사항' }).locator('..').getByRole('link')).toHaveText(aiTitle)
 })
 
+test('single-page planner keeps a mobile generation button reachable and validates collapsed fields', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  try {
+    await page.goto('/#/plan')
+    const submit = page.getByRole('button', { name: '일정 생성', exact: true })
+    const advanced = page.locator('.planner-extra')
+    const disclosure = advanced.locator('summary').first()
+    const budget = page.getByLabel('예산 (KRW)', { exact: true })
+    const start = page.getByLabel('시작일', { exact: true })
+    const end = page.getByLabel('종료일', { exact: true })
+    await expect(start).toBeVisible()
+    await expect(end).toBeVisible()
+    await expect(page.getByLabel('이동 수단', { exact: true })).toBeVisible()
+    await expect(page.getByText('꼭 가고 싶은 곳', { exact: true })).toBeVisible()
+    await expect(page.getByLabel('출발 장소', { exact: true })).toBeVisible()
+    await expect(budget).toBeHidden()
+    await expect(submit).toBeInViewport()
+    const [button, nav] = await Promise.all([submit.boundingBox(), page.locator('.mobile-nav').boundingBox()])
+    expect(button!.height).toBeGreaterThanOrEqual(44)
+    expect(button!.y + button!.height).toBeLessThanOrEqual(nav!.y)
+
+    const originalEnd = await end.inputValue()
+    await end.fill('2000-01-01')
+    await submit.tap()
+    await expect(page.getByRole('alert')).toContainText('일정은 1~14일입니다')
+    await end.fill(originalEnd)
+    await disclosure.tap()
+    await budget.fill('-1')
+    await disclosure.tap()
+    await expect(budget).toBeHidden()
+    await submit.tap()
+    await expect(budget).toBeVisible()
+    await expect(budget).toBeFocused()
+    await expect(page.getByRole('alert')).toContainText('입력 범위')
+    await budget.fill('250000')
+    await page.reload()
+    await expect(budget).toBeHidden()
+    const response = page.waitForResponse(result => result.url().endsWith('/api/plans/generate'))
+    await submit.tap()
+    expect((await response).request().postDataJSON().prefs.budget).toBe(250000)
+    await expect(page.getByRole('button', { name: '1일차', exact: true })).toBeInViewport()
+    await expect(page.getByRole('heading', { name: '일정 타임라인' })).toBeInViewport()
+  } finally {
+    await page.close()
+  }
+})
+
+test('result keeps time conflicts above days and missing hours beside the affected stop', async ({ page, request }) => {
+  const places = (await (await request.get('/api/places/catalog')).json()).data as Place[]
+  const summit = places.find(place => place.id === 'seongsan')!
+  const coast = places.find(place => place.id === 'seopji')!
+  const prefs = defaultPrefs()
+  const trip = blank({ ...prefs, end: prefs.start, from: summit.id }, '시간 충돌 검증 일정', 'ai')
+  trip.days[0].items = [itemAt(summit, 600), itemAt(coast, 610)]
+  await page.addInitScript(draft => localStorage.setItem('jeju.tripDraft.' + draft.id, JSON.stringify(draft)), trip)
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/#/trips/new?draft=1&id=' + trip.id)
+    const conflict = page.getByRole('region', { name: '이동·일정 시간 충돌' })
+    await expect(conflict).toContainText('이동 시간이 부족합니다')
+    const day = page.getByRole('button', { name: '1일차', exact: true })
+    const timeline = page.getByRole('heading', { name: '일정 타임라인' })
+    const cost = page.locator('.cost-panel')
+    await expect(timeline).toBeVisible()
+    const positions = await Promise.all([conflict, day, timeline, cost].map(locator => locator.boundingBox()))
+    expect(positions[0]!.y).toBeLessThan(positions[1]!.y)
+    expect(positions[1]!.y).toBeLessThan(positions[2]!.y)
+    expect(positions[2]!.y).toBeLessThan(positions[3]!.y)
+    const stop = page.locator('.stop-place').filter({ has: page.getByRole('link', { name: '섭지코지', exact: true }) })
+    await expect(stop.getByText('운영시간 확인 필요')).toBeVisible()
+    await expect(page.locator('.trip-summary')).not.toContainText('운영시간 확인 필요')
+  }
+})
+
 for (const path of ['/plan', '/plan?catalog=verified']) for (const stale of [false, true]) {
   test('P0 — production planner preserves references (' + path + ', stale=' + stale + ')', async ({ page, request }) => {
     const places = (await (await request.get('/api/places/catalog')).json()).data as Place[]
@@ -62,19 +136,20 @@ for (const path of ['/plan', '/plan?catalog=verified']) for (const stale of [fal
       { ...defaultPrefs(), catalog: 'demo', from: from.id, to: to.id, required: [required.id], exclude: [old.id], visited: [visited.id] })
     await page.route('**/api/runtime', route => route.fulfill({ json: { data: { production: true, mapKey: null, directions: false, forecasts: false }, mode: 'production' } }))
     await page.goto('/#' + path)
+    await expect(page.getByLabel('출발 장소', { exact: true })).toBeVisible()
+    const options = page.locator('.planner-extra')
+    await expect(options).not.toHaveAttribute('open', '')
+    await options.locator('summary').first().click()
     await expect(page.getByLabel('장소 데이터')).toHaveValue('verified')
     if (stale) await expect(page.getByRole('alert')).toContainText(old.names.ko)
     const add = async (label: string, place: Place) => {
-      const picker = page.locator('details').filter({ has: page.locator('summary').filter({ hasText: label }) })
+      const picker = page.locator('details.picker').filter({ has: page.locator('summary').filter({ hasText: label }) })
       await picker.locator('summary').click()
       await picker.getByRole('searchbox').fill(place.names.ko)
       await picker.getByRole('button', { name: place.names.ko + ' +', exact: true }).click()
     }
-    const next = page.getByRole('button', { name: '다음', exact: true })
-    await next.click()
     await add('제외할 장소', excluded)
     if (!stale) await add('방문한 장소', visited)
-    await next.click()
     if (stale) {
       await expect(page.getByLabel('출발 장소', { exact: true })).toHaveValue(from.id)
       await expect(page.getByLabel('도착 장소', { exact: true })).toHaveValue(to.id)
@@ -82,8 +157,7 @@ for (const path of ['/plan', '/plan?catalog=verified']) for (const stale of [fal
       await page.getByLabel('출발 장소', { exact: true }).selectOption(from.id)
       await page.getByLabel('도착 장소', { exact: true }).selectOption(to.id)
     }
-    await next.click()
-    if (!stale) await add('필수 방문 장소', required)
+    if (!stale) await add('꼭 가고 싶은 곳', required)
     const received = page.waitForResponse(response => response.url().endsWith('/api/plans/generate'))
     await page.getByRole('button', { name: '일정 생성', exact: true }).click()
     const result = await received
@@ -139,10 +213,6 @@ test('P2 — Korean, English and Japanese layouts and keyboard across five width
     await expect(page).toHaveURL(/catalog=verified/)
   }
   await page.setViewportSize({ width: 390, height: 840 })
-  const next = page.getByRole('button', { name: '次へ', exact: true })
-  await next.focus()
-  await page.keyboard.press('Enter')
-  await next.click()
   const search = page.getByRole('searchbox', { name: /出発地点/ })
   await search.focus()
   await page.keyboard.type('Seongsan')
