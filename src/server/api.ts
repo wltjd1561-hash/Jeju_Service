@@ -141,7 +141,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
   const release = revision && /^[0-9a-f]{40}$/i.test(revision) ? { revision, startedAt: stamp() } : undefined
   api.get('/health', routeHandler(() => ({ ready: true, connections, release })))
   api.get('/runtime', routeHandler(() => ({ production: config.production,
-    mapKey: config.mapKey ?? null, directions: Boolean(directions), forecasts: Boolean(forecasts) })))
+    mapKey: config.mapKey ?? null, odsay: config.odsay ?? null, directions: Boolean(directions), forecasts: Boolean(forecasts) })))
   api.get('/session', routeHandler((_req, res) => res.locals.user ?? null))
   api.post('/auth/login', routeHandler((req, res) => {
     const data = credentials.parse(req.body)

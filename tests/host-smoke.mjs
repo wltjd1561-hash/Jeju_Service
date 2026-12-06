@@ -32,7 +32,7 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const password='isolated-synthetic-test-password-2026'
 const db=join(folder,'qa.sqlite')
 const env={...process.env, PORT:String(port), APP_MODE:'production', APP_ORIGIN:origin, APP_DB:db,
-  TRUST_PROXY_HOPS:'1'}
+  TRUST_PROXY_HOPS:'1', ODSAY_PUBLIC_WEB_API_KEY:'odsay-browser-test-key'}
 let child
 async function start(){
   child=spawn(process.execPath,['--import','tsx','src/server/start.ts'],{cwd:root,env})
@@ -77,6 +77,7 @@ try {
   const supplement=JSON.parse(readFileSync(new URL('../data/official/jeju-catalog-supplement.json', import.meta.url)))
   assert.equal(places.length,312+supplement.additions.length)
   const [from,to]=places.filter(place=>place.region==='east'&&!place.island)
+  let generatedTrip
   for (const [page,path] of [[alice,'/plan'],[bob,'/plan?catalog=verified']]) {
     await page.goto(origin+'/#'+path)
     const next=page.getByRole('button',{name:'다음',exact:true})
@@ -91,9 +92,77 @@ try {
     const result=await response
     assert(result.ok())
     const { data }=await result.json()
+    generatedTrip=data.trip
     assert.equal(data.trip.prefs.from,from.id)
     assert.equal(data.trip.prefs.to,to.id)
     await expect(page).toHaveURL(/draft=1&id=/)
+  }
+  const [summit,coast]=['성산일출봉','섭지코지'].map(name=>places.find(place=>place.names.ko===name))
+  for (const page of [alice,bob]) {
+    const tripId=crypto.randomUUID()
+    const fixture={
+      ...generatedTrip, id:tripId, title:'제주 버스 조회 테스트', run:null,
+      prefs:{...generatedTrip.prefs, mode:'transit', end:generatedTrip.prefs.start, from:summit.id, to:null},
+      days:[{date:generatedTrip.prefs.start,items:[{
+        id:crypto.randomUUID(), place:coast.id, kind:'place', time:'11:00', duration:45, locked:true,
+        visit:'pending', actual:null, note:'private test note', reasons:[],
+      }]}],
+    }
+    const saved=await page.request.post(origin+'/api/trips',{data:fixture,headers:{'X-Jeju-Request':'1'}})
+    assert(saved.ok())
+    let calls=0
+    const sample={
+      pathType:2,info:{totalTime:54},subPath:[
+        {trafficType:3,sectionTime:2},
+        {trafficType:2,lane:[{busNo:'TEST-1'}],startName:'테스트 승차 정류장',endName:'테스트 하차 정류장'},
+        {trafficType:3,sectionTime:3},
+      ],
+    }
+    await page.route('https://api.odsay.com/**', async route=>{
+      calls++
+      const providerUrl=new URL(route.request().url())
+      const received=await route.request().allHeaders()
+      assert.equal(received.referer,origin+'/')
+      assert.equal(received.origin,origin)
+      assert(!received.cookie)
+      assert.deepEqual([...providerUrl.searchParams.keys()].sort(),
+        ['EX','EY','SX','SY','SearchPathType','SearchType','apiKey','output'].sort())
+      assert.equal(providerUrl.searchParams.get('SX'),String(summit.lng))
+      assert.equal(providerUrl.searchParams.get('EX'),String(coast.lng))
+      assert.equal(providerUrl.searchParams.get('SearchPathType'),'2')
+      const reject=page===bob && calls===1
+      await route.fulfill({
+        status:reject?429:200, headers:{'Access-Control-Allow-Origin':origin}, json:reject?{}:{result:{path:[sample]}},
+      })
+    })
+    const initial=await page.goto(origin+'/?private-test=omit-referrer-path#/trips/'+tripId)
+    const documentHeaders=await initial.allHeaders()
+    assert.equal(documentHeaders['referrer-policy'],'no-referrer')
+    assert.match(documentHeaders['content-security-policy'],/connect-src [^;]* https:\/\/api\.odsay\.com;/)
+    const lookup=page.getByRole('button',{name:'버스 경로 조회 · 성산일출봉 → 섭지코지'})
+    const segment=page.locator('.bus-segment').first()
+    await expect(segment).toContainText(/추정 · \d+ 분/)
+    assert.equal(calls,0)
+    assert((await lookup.boundingBox()).height>=44)
+    if(page===alice) await lookup.press('Enter')
+    else {
+      await lookup.tap()
+      await expect(segment).toContainText('버스 경로를 확인하지 못했습니다.')
+      await expect(segment).toContainText(/추정 · \d+ 분/)
+      await expect(segment.getByRole('link',{name:'제주버스정보 시간표'})).toHaveAttribute('href',
+        'https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule')
+      await lookup.tap()
+    }
+    await expect(segment).toContainText('예상 소요 54 분')
+    await expect(segment).toContainText('도보 5 분 · 환승 0')
+    await expect(segment).toContainText('TEST-1')
+    await expect(segment).toContainText('승차 테스트 승차 정류장 → 하차 테스트 하차 정류장')
+    await expect(segment.getByRole('link',{name:'powered by www.ODsay.com'})).toBeVisible()
+    await expect(segment).not.toContainText(/추정 · \d+ 분/)
+    await expect(page.locator('.stop-time')).toContainText('11:00')
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    assert.equal(calls,page===alice?1:2)
+    await page.unroute('https://api.odsay.com/**')
   }
   const place=places.find(p=>!p.island)
   await alice.goto(origin+'/#/trips/new?place='+place.id)
@@ -134,7 +203,7 @@ try {
   await expect(alice.getByText('다른 브라우저에서 작성한 댓글')).toBeVisible()
   await bob.reload()
   await expect(bob.getByRole('button',{name:'내 후기 수정',exact:true})).toBeVisible()
-  console.log('PASS: local HTTPS, Secure cookies, isolated desktop/mobile users, production planner anchors, private trip, sharing, rating/comment, restart persistence.')
+  console.log('PASS: local HTTPS, Secure cookies, isolated desktop/mobile users, production planner anchors, ODsay Web CSP/referrer and desktop/mobile route states, private trip, sharing, rating/comment, restart persistence.')
 } finally {
   await browser.close()
   await stop()

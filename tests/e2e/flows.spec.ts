@@ -29,9 +29,10 @@ test('transit estimates and official bus links in saved and anonymous shared sch
       .toHaveAttribute('href', 'https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule')
   }
   await officialLinks(page, '제주버스정보 경로 검색', '제주버스정보 시간표')
-  await expect(page.locator('.leg').filter({ hasText: /추정 · \d+ 분/ })).toHaveCount(2)
+  await expect(page.locator('.timeline-item .leg').filter({ hasText: /추정 · \d+ 분/ })).toHaveCount(2)
   await expect(page.locator('.timeline-edge').last()).toContainText(/추정 · \d+ 분/)
   await expect(page.locator('.cost-panel')).toContainText(/추정 · \d+ 분/)
+  await expect(page.getByRole('button', { name: /버스 경로 조회/ })).toHaveCount(0)
 
   const shared = await page.request.post('/api/trips/' + trip.id + '/share', { headers })
   expect(shared.ok()).toBe(true)

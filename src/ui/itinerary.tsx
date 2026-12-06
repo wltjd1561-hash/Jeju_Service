@@ -6,6 +6,7 @@ import { asMinutes, type Day, type Item, type Place, type Preferences, type Road
 import { byPlace, cost, findPlace, leg, route, totals, windowsFor } from '../domain/planning'
 import { Badge, Empty, Field, IconButton, LocalDate, Money, Select, placeName } from './common'
 import { TravelMap } from './TravelMap'
+import { BusEstimate, BusLeg, jejuTimetable, useBusKey } from './BusLeg'
 import { api } from '../app/api'
 
 export function DayTabs({ count, day, setDay }: { count: number; day: number; setDay: (day: number) => void }) {
@@ -58,18 +59,14 @@ function span(start: string, duration: number) {
 
 function JejuBusLinks() {
   const { t } = useApp()
+  const key = useBusKey()
   return <div className="bus-links">
     <div className="actions">
       <a className="text-link" href="https://bus.jeju.go.kr/" target="_blank" rel="noreferrer"><ExternalLink size={15} aria-hidden="true"/>{t('jejuBusRoute')}</a>
-      <a className="text-link" href="https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule" target="_blank" rel="noreferrer"><ExternalLink size={15} aria-hidden="true"/>{t('jejuBusTimetable')}</a>
+      <a className="text-link" href={jejuTimetable} target="_blank" rel="noreferrer"><ExternalLink size={15} aria-hidden="true"/>{t('jejuBusTimetable')}</a>
     </div>
-    <p className="muted">{t('jejuBusHelp')}</p>
+    <p className="muted">{t(key ? 'jejuBusLookupHelp' : 'jejuBusHelp')}</p>
   </div>
-}
-
-function BusEstimate({ minutes }: { minutes: number | null }) {
-  const { t } = useApp()
-  return <span>{minutes === null ? t('unknown') : t('estimated') + ' · ' + minutes + ' ' + t('minute')}</span>
 }
 
 export function Timeline({ day, prefs, map, selected, select, editing, change, move, remove, dayCount, dayIndex, onMoveDay, roads }: {
@@ -92,7 +89,9 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
       const segment = segments.find(segment => segment.item === item.id)
       const number = item.kind === 'place' ? n : item.kind === 'meal' ? <Utensils size={15}/> : <Coffee size={15}/>
       return <li className={'timeline-item' + (selected === item.id ? ' selected' : '')} key={item.id} id={'stop-' + item.id}>
-        {segment && <div className="leg"><Route size={13}/>{segment.km?.toFixed(1)} km · {transit ? <BusEstimate minutes={segment.minutes}/> : segment.minutes === null ? t('unknown') : (segment.state === 'estimated' ? '≈ ' : '') + segment.minutes + ' ' + t('minute')}{segment.at && <a className="text-link" href={segment.source} target="_blank" rel="noreferrer" title={segment.at}>{t('roadLive')}</a>}</div>}
+        {segment && (transit ? <div className="leg bus-segment">
+          <BusLeg key={segment.from + ':' + segment.to} from={map.get(segment.from)} to={map.get(segment.to)} minutes={segment.minutes} km={segment.km}/>
+        </div> : <div className="leg"><Route size={13}/>{segment.km?.toFixed(1)} km · {segment.minutes === null ? t('unknown') : (segment.state === 'estimated' ? '≈ ' : '') + segment.minutes + ' ' + t('minute')}{segment.at && <a className="text-link" href={segment.source} target="_blank" rel="noreferrer" title={segment.at}>{t('roadLive')}</a>}</div>)}
         <div className="timeline-node">{select
           ? <button type="button" className="stop-number" aria-label={name} aria-pressed={selected === item.id} onClick={() => select(item.id)}>{number}</button>
           : <span className="stop-number" aria-hidden="true">{number}</span>}
@@ -128,7 +127,9 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
       </li>
     })}
     <li className="timeline-edge"><MapPin size={17}/>{t('to')} · {placeName(findPlace(map, prefs.to ?? prefs.stay), locale, '—')}
-      {arrival && <span className="muted"> · {arrival.km?.toFixed(1)} km{transit && <> · <BusEstimate minutes={arrival.minutes}/></>}</span>}</li>
+      {arrival && (transit ? <div className="leg bus-segment">
+        <BusLeg key={arrival.from + ':' + arrival.to} from={map.get(arrival.from)} to={map.get(arrival.to)} minutes={arrival.minutes} km={arrival.km}/>
+      </div> : <span className="muted"> · {arrival.km?.toFixed(1)} km</span>)}</li>
   </ol>}</>
 }
 
@@ -157,13 +158,13 @@ export function PublicItinerary({ snapshot }: { snapshot: Snapshot }) {
   const day = snapshot.days[index] ?? []
   const map = byPlace(places)
   const transit = snapshot.mode === 'transit'
-  const estimates = new Map<number, number | null>()
+  const transitLegs = new Map<number, { from: Place; to: Place; minutes: number | null }>()
   let order = 0
   let previous: Place | undefined
   const points = day.flatMap((item, i) => {
     if (!item.place) return []
     const place = findPlace(map, item.place)
-    if (transit && previous && place) estimates.set(i, leg(previous, place, 'transit').minutes)
+    if (transit && previous && place) transitLegs.set(i, { from: previous, to: place, minutes: leg(previous, place, 'transit').minutes })
     previous = place
     return place ? [{ id: String(i), place, number: ++order }] : []
   })
@@ -172,12 +173,15 @@ export function PublicItinerary({ snapshot }: { snapshot: Snapshot }) {
     <div className="map-layout">
       <section className="card panel"><h2>{t('timeline')}</h2>
         {transit && <JejuBusLinks/>}
-        {day.length ? <ol className="snapshot-list">{day.map((item, i) => <li className={String(i) === selected ? 'selected' : ''} key={i}>
-          <button className="stop-number" aria-label={String(i + 1)} onClick={() => setSelected(String(i))}>{i + 1}</button>
-          <div><small>{span(item.time, item.duration)}</small><strong>{item.place
-            ? <Link to={'/places/' + item.place}>{placeName(map.get(item.place), locale, t('place'))}</Link> : t(item.kind)}</strong>
-            {estimates.has(i) && <small><BusEstimate minutes={estimates.get(i) ?? null}/></small>}</div>
-        </li>)}</ol> : <Empty>{t('emptyDay')}</Empty>}
+        {day.length ? <ol className="snapshot-list">{day.map((item, i) => {
+          const segment = transitLegs.get(i)
+          return <li className={String(i) === selected ? 'selected' : ''} key={i}>
+            <button className="stop-number" aria-label={String(i + 1)} onClick={() => setSelected(String(i))}>{i + 1}</button>
+            <div><small>{span(item.time, item.duration)}</small><strong>{item.place
+              ? <Link to={'/places/' + item.place}>{placeName(map.get(item.place), locale, t('place'))}</Link> : t(item.kind)}</strong>
+              {segment && <BusLeg key={segment.from.id + ':' + segment.to.id} {...segment}/>}</div>
+          </li>
+        })}</ol> : <Empty>{t('emptyDay')}</Empty>}
       </section>
       <TravelMap points={points} selected={selected} pick={setSelected} connect/>
     </div>

@@ -4,6 +4,16 @@
 
 일정에 표시되는 대중교통 이동 시간은 직선거리, 시속 22km, 여유 15분을 적용한 기존 계획용 추정값이다. 조회하지 않은 구간별 시간과 합계에 `추정`을 표시하고, 시간을 계산할 수 없는 구간은 `확인 필요`로 표시한다. 공개 스냅샷에는 공개된 장소 사이의 추정치만 표시한다. Railway 변수와 DB 마이그레이션이 필요 없다.
 
+## 일정에서 버스 경로 조회
+
+운영과 같은 주소에서 Web 키로 제주공항 → 동문시장 실제 버스 응답을 사용자가 확인했다. 일정에 통합한 버튼은 개인 일정과 공개 동선에서 확인된 제주 본섬 카탈로그 장소 사이에 제공한다. 클릭한 한 구간의 좌표만 전송하고, 조회 결과에 버스 번호·정류장·도보·환승·예상 소요 시간과 조회 시각을 표시한다. 일정의 방문 시각과 합계는 계획값으로 유지한다. 요청 실패, 결과 없음 또는 미설정 시 기존 추정치와 공식 시간표를 이용한다. ODsay 운행 정보는 기본 국문이며 조회 화면에 ODsay 출처를 표시한다.
+
+브라우저 조회에는 Railway 고정 IP나 DB 변경이 필요 없다. 현재 운영에서 등록한 기존 HTTPS 도메인을 사용한다. 배포 승인 이후 기존 JEJU:ON 서비스의 **Variables**에서 `ODSAY_PUBLIC_WEB_API_KEY`를 설정할 수 있다. 이 값은 브라우저가 읽는 `/api/runtime`과 ODsay 요청에서 확인할 수 있다. ODsay 약관 6.3에 따라 공개 이용자 브라우저에 전달하도록 제공사에서 허용한 URI 전용 Web 키만 설정한다. URI 인증 성공과 공개 전달 허용 여부는 각각 확인한다. 서버 키나 개인 점검용 키는 이 변수에 사용하지 않는다. [ODsay 이용약관](https://lab.odsay.com/doc/totalPolicy) · [ODsay 등록 및 출처 표기 가이드](https://lab.odsay.com/guide/guide?platform=web)
+
+설정 시 HTML의 CSP `connect-src`에 `https://api.odsay.com`만 추가된다. 사이트 기본값은 `Referrer-Policy: no-referrer`이고, 해당 API 호출만 `referrerPolicy: origin`을 지정해 브라우저가 현재 등록 주소의 출처를 보낸다. `APP_ORIGIN`과 브라우저 출처가 일치할 때만 조회한다. 호출은 건별 수동 실행이며 응답을 DB나 브라우저 영구 저장소에 기록하지 않는다.
+
+Windows에서 로컬 환경으로 실제 버튼을 재검증하려면 ODsay Web URI에 `http://localhost:3000`을 등록하고, Git에서 제외된 로컬 환경 파일에 `APP_ORIGIN=http://localhost:3000`과 로컬 테스트용 `ODSAY_PUBLIC_WEB_API_KEY`를 넣은 뒤 `node --env-file=.env.local node_modules/vite/bin/vite.js --host 127.0.0.1 --port 3000 --strictPort`로 실행한다. 브라우저도 `http://localhost:3000`으로 열어 검증 카탈로그의 두 장소를 넣고 이동 수단을 대중교통으로 선택한다. 운영 주소 승인 전 별도 브라우저 인증 확인은 아래 단건 점검 명령으로 계속 할 수 있다.
+
 ## ODsay Web 제주공항 → 동문시장 단건 확인
 
 Chromium에서 고정 좌표로 ODsay `searchPubTransPathT`에 직접 GET을 보냈다. 발신 `Origin`과 `Referer`가 로컬 페이지와 일치했고 응답은 `HTTP 200`, `Access-Control-Allow-Origin: *`였다. 키를 비워 둔 요청의 API 본문은 `500 / ApiKeyAuthFailed`, `path` 0건이었다. 유효한 Web 키로 받은 실제 버스 상세는 미검증 상태다. 브라우저에 325번·테스트 정류장·도보·환승·예상 시간을 표시하는 동작은 모의 응답으로만 검증했다. [ODsay 경로 검색 API](https://lab.odsay.com/guide/releaseReference) · [ODsay Web 인증 안내](https://lab.odsay.com/community/boardView?seq=674)

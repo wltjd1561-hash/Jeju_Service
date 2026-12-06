@@ -5,6 +5,7 @@ import { Store } from './store'
 import { buildApi } from './api'
 import { configuration } from './config'
 import { loadVerifiedData } from './public-data'
+import { odsayOrigin } from '../domain/odsay'
 
 const config = configuration()
 const app = express()
@@ -23,8 +24,9 @@ app.use('/api', buildApi(store, config.origin, config))
 app.use((_req, res, next) => {
   const kakaoScripts = config.mapKey ? ' https://dapi.kakao.com https://t1.daumcdn.net https://t1.kakaocdn.net' : ''
   const kakaoImages = config.mapKey ? ' https://*.daumcdn.net https://*.kakaocdn.net https://*.daum.net' : ''
+  const busConnect = config.odsay ? ' ' + odsayOrigin : ''
   res.set({
-    'Content-Security-Policy': `default-src 'self'; script-src 'self'${kakaoScripts}; style-src 'self' 'unsafe-inline'; img-src 'self' data:${kakaoImages}; connect-src 'self'${kakaoScripts}${kakaoImages}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`,
+    'Content-Security-Policy': `default-src 'self'; script-src 'self'${kakaoScripts}; style-src 'self' 'unsafe-inline'; img-src 'self' data:${kakaoImages}; connect-src 'self'${kakaoScripts}${kakaoImages}${busConnect}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`,
     'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow',
     'Permissions-Policy': 'geolocation=(self), camera=(), microphone=()',
   })

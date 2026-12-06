@@ -170,5 +170,6 @@ export type RoadLeg = {
 }
 export type RuntimeInfo = {
   production: boolean; mapKey: string | null
+  odsay?: { key: string; origin: string } | null
   directions: boolean; forecasts: boolean
 }
