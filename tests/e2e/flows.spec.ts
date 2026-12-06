@@ -31,7 +31,8 @@ test('transit estimates and official bus links in saved and anonymous shared sch
   await officialLinks(page, '제주버스정보 경로 검색', '제주버스정보 시간표')
   await expect(page.locator('.timeline-item .leg').filter({ hasText: /추정 · \d+ 분/ })).toHaveCount(2)
   await expect(page.locator('.timeline-edge').first()).toContainText(/추정 · \d+ 분/)
-  await expect(page.locator('.cost-panel')).toContainText(/추정 · \d+ 분/)
+  await expect(page.locator('.day-travel-total')).toContainText(/\d+ 분/)
+  await expect(page.locator('.day-travel-total')).toContainText('추정')
   await expect(page.getByRole('button', { name: /버스 경로 조회/ })).toHaveCount(0)
 
   const shared = await page.request.post('/api/trips/' + trip.id + '/share', { headers })
@@ -79,6 +80,8 @@ test('T01/T09/T10/T22/T27/T31/T32 — public routes, filters, localization and a
   await page.getByLabel('권역').selectOption('west')
   await expect(page.getByText('조건에 맞는 결과가 없습니다.')).toBeVisible()
   await page.getByRole('button', { name: '필터 초기화' }).click()
+  await expect(search).toHaveValue('Seongsan')
+  await search.fill('')
   await expect(page.getByText(/검색 결과 46/)).toBeVisible()
   await page.getByRole('button', { name: '지도', exact: true }).click()
   await page.getByRole('button', { name: '확대', exact: true }).click()

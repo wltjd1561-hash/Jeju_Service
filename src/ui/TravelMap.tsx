@@ -143,7 +143,7 @@ function KakaoMap({ sdkKey, points, selected, pick, onArea, connect, roads, init
         onArea([sw.getLng(), sw.getLat(), ne.getLng(), ne.getLat()])
       }}>{t('areaSearch')}</button>}</div>
     <div className="map-plane kakao-map" ref={node}/>
-    <div className="map-note"><span>{t(ready ? roads?.some(road => road.state === 'live') ? 'roadLive' : 'mapTilesOnly' : 'loading')}</span>
+    <div className="map-note"><span>{t(ready ? roads?.some(road => (road.state === 'live' || road.state === 'cached') && (road.points?.length ?? 0) > 1) ? 'roadGeometry' : 'mapTilesOnly' : 'loading')}</span>
       <a href="https://map.kakao.com/" target="_blank" rel="noreferrer">Kakao Maps</a>
     </div>
   </section>

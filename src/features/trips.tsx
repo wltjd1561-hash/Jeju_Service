@@ -3,13 +3,13 @@ import { ArrowLeft, Bookmark, CalendarPlus, Check as CheckIcon, Copy, Link2, Map
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, useRemote } from '../app/api'
 import { useApp } from '../app/state'
-import { addDays, asMinutes, defaultPrefs, minutes, modes, replanSchema, triggers, tripSchema,
+import { addDays, asMinutes, minutes, modes, replanSchema, triggers, tripSchema,
   type Day, type Item, type Place, type Preferences, type Replan, type ReplanInput, type Snapshot, type Trip, type Warning, type WeatherEvidence } from '../domain/model'
-import { blank, byPlace, constraints, cost, itemAt, totals } from '../domain/planning'
+import { byPlace, constraints, cost, itemAt, route, summarizeLegs, totals } from '../domain/planning'
 import { Alert, Arrow, Badge, Check, Confirm, Empty, Field, Load, LocalDate, Modal, Money, PageHead, PlaceCard, RemoteBlock, SearchBox, Select, Warnings, placeName } from '../ui/common'
-import { CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TripCard, useRoadRoute } from '../ui/itinerary'
+import { CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TravelNote, TripCard, useRoadRoute } from '../ui/itinerary'
 import { PlacePicker, PreferencesFields } from './planner'
-import { addToDraft, clearDraft, draftPath, listDrafts, saveDraft, savedDraft } from './trip-draft'
+import { addToDraft, clearDraft, draftPath, listDrafts, newManualDraft, saveDraft, savedDraft } from './trip-draft'
 
 function ForecastSource({ evidence }: { evidence: WeatherEvidence }) {
   const { t, locale } = useApp()
@@ -112,6 +112,8 @@ export function TripRoute() {
   const { id } = useParams()
   const { t, user, sessionLoading, places, catalogError, reloadCatalog } = useApp()
   const [params] = useSearchParams()
+  const dayNumber = Number(params.get('day'))
+  const initialDay = Number.isSafeInteger(dayNumber) && dayNumber > 0 ? dayNumber - 1 : 0
   const location = useLocation()
   const fromState = location.state as { draft?: Trip; warnings?: Warning[] } | null
   const data = useRemote<Trip>(id && user ? '/trips/' + id : null)
@@ -120,23 +122,18 @@ export function TripRoute() {
     const draftId = params.get('id')
     if (params.has('draft')) {
       const restored = savedDraft(draftId ?? undefined) ?? (fromState?.draft?.id === draftId ? fromState?.draft : undefined)
-      if (restored) return <TripEditor key={restored.id} initial={restored} initialWarnings={fromState?.warnings}/>
+      if (restored) return <TripEditor key={restored.id} initial={restored} initialDay={initialDay} initialWarnings={fromState?.warnings}/>
       return <div className="shell page"><Empty action={<Link className="button primary" to="/trips">{t('trips')}</Link>}>{t('notFound')}</Empty></div>
     }
     return <NewTrip key={location.key} place={places.find(place => place.id === params.get('place'))}/>
   }
-  if (!user) return <div className="shell page">{sessionLoading ? <Load/> : <Empty action={<Link className="button primary" to="/login" state={{ back: location.pathname }}>{t('login')}</Link>}>{t('loginToContinue')}</Empty>}</div>
-  return <RemoteBlock remote={data}>{trip => <TripEditor key={trip.id + ':' + trip.revision} initial={trip} updateRemote={data.setData} refresh={data.refresh}/>}</RemoteBlock>
+  if (!user) return <div className="shell page">{sessionLoading ? <Load/> : <Empty action={<Link className="button primary" to="/login" state={{ back: location.pathname + location.search }}>{t('login')}</Link>}>{t('loginToContinue')}</Empty>}</div>
+  return <RemoteBlock remote={data}>{trip => <TripEditor key={trip.id + ':' + trip.revision} initial={trip} initialDay={initialDay} updateRemote={data.setData} refresh={data.refresh}/>}</RemoteBlock>
 }
 
 function NewTrip({ place }: { place?: Place }) {
   const { t, runtime, runtimeError, reloadRuntime } = useApp()
-  const [empty] = useState(() => {
-    const prefs = defaultPrefs()
-    prefs.end = prefs.start
-    const trip = blank(prefs, t('defaultTitle'))
-    return place ? addToDraft(trip, 0, place) : trip
-  })
+  const [empty] = useState(() => newManualDraft(t('defaultTitle'), place))
   useEffect(() => {
     if (place) saveDraft(empty)
   }, [empty, place])
@@ -145,13 +142,13 @@ function NewTrip({ place }: { place?: Place }) {
   return <Navigate replace to={draftPath(draft.id)} state={{ draft }}/>
 }
 
-function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
-  initial: Trip; initialWarnings?: Warning[]; updateRemote?: (trip: Trip) => void; refresh?: () => void
+function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemote, refresh }: {
+  initial: Trip; initialDay?: number; initialWarnings?: Warning[]; updateRemote?: (trip: Trip) => void; refresh?: () => void
 }) {
   const { t, locale, places, user, notify, catalogError, reloadCatalog, runtime } = useApp()
   const [trip, setTrip] = useState(initial)
   const [lastSaved, setLastSaved] = useState(initial)
-  const [day, setDay] = useState(0)
+  const [day, setDay] = useState(initialDay)
   const [selected, select] = useState('')
   const [error, setError] = useState('')
   const [working, setWorking] = useState(false)
@@ -166,6 +163,7 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
   const index = Math.min(day, trip.days.length - 1)
   const current = trip.days[index]
   const roads = useRoadRoute(current, trip.prefs, Boolean(runtime?.directions && user))
+  const travel = summarizeLegs(route(current, map, trip.prefs, roads.legs))
   const saved = trip.revision > 0
   const dirty = JSON.stringify(trip) !== JSON.stringify(lastSaved)
   const warnings = [...generatedWarnings, ...constraints(trip, map, roads.legs)]
@@ -214,7 +212,7 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
     setError('')
     if (!user) {
       saveDraft(trip)
-      nav('/login', { state: { back: draftPath(trip.id) } })
+      nav('/login', { state: { back: draftPath(trip.id) + (index ? '&day=' + (index + 1) : '') } })
       return
     }
     if (method !== 'delete' && !tripSchema.safeParse(trip).success) { setError('invalid'); return }
@@ -317,6 +315,7 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
     </section>}
     {newManual && toolbar}
     <div className="results-bar"><DayTabs count={trip.days.length} day={index} setDay={i => { setDay(i); select('') }}/><span className="muted"><LocalDate value={current.date}/></span></div>
+    {(roads.loading || roads.failed) && <p className="road-lookup-status muted" role="status">{t(roads.failed ? 'roadUnavailable' : 'roadLoading')}</p>}
     <div className="segmented mobile-map-switch">
       <button aria-pressed={mobileView === 'list'} onClick={() => setMobileView('list')}>{t('list')}</button>
       <button aria-pressed={mobileView === 'map'} onClick={() => setMobileView('map')}><MapIcon size={17}/>{t('map')}</button>
@@ -344,14 +343,13 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
       <aside className="editor-map"><DayMap roads={roads.legs} day={current} prefs={trip.prefs} selected={selected} select={id => {
         select(id)
         document.getElementById('stop-' + id)?.scrollIntoView({ block: 'nearest' })
-      }}/><div className="map-caption"><span>{t('mode')}: {t(trip.prefs.mode)}</span><span>{t('legAssumptions')}</span></div></aside>
+      }}/><div className="map-caption"><span>{t('mode')}: {t(trip.prefs.mode)}</span><TravelNote travel={travel}/></div></aside>
     </div>
     <div className="trip-summary">
       {!newManual && toolbar}
       <Warnings warnings={otherWarnings}/>
       {warnings.some(warning => warning.key === 'budgetConflict') && <Link className="text-link" to="/explore?needs=free">{t('addFree')}<Arrow/></Link>}
-      <CostPanel trip={trip} roads={roads.legs}/>
-      {(roads.loading || roads.failed) && <p className="muted" role="status">{t(roads.failed ? 'roadUnavailable' : 'roadLoading')}</p>}
+      <CostPanel trip={trip} roads={roads.legs} travel={travel}/>
       <DraftForecast trip={trip} day={current} map={map}/>
     </div>
     {adding && <AddStop initialCatalog={trip.prefs.catalog} onClose={() => setAdding(false)} select={(place, kind) => {

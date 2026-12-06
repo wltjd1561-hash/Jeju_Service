@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEventHandler, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEventHandler, type ReactNode, type Ref } from 'react'
 import { AlertCircle, ArrowRight, Bookmark, ChevronLeft, ChevronRight, Compass, LoaderCircle, MapPin, Mountain, Search, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../app/state'
@@ -24,7 +24,7 @@ export function Alert({ children, retry }: { children: ReactNode; retry?: () => 
   const { t } = useApp()
   if (!children) return null
   return <div className="alert" role="alert"><AlertCircle size={18}/><span>{children}</span>
-    {retry && <button className="button small secondary" onClick={retry}>{t('retry')}</button>}
+    {retry && <button type="button" className="button small secondary" onClick={retry}>{t('retry')}</button>}
   </div>
 }
 export function Empty({ children, action }: { children: ReactNode; action?: ReactNode }) {
@@ -92,10 +92,10 @@ export function Confirm({ label, run, children }: { label: string; run: () => vo
 export function IconButton({ label, onClick, children, pressed, disabled }: { label: string; onClick: () => void; children: ReactNode; pressed?: boolean; disabled?: boolean }) {
   return <button type="button" title={label} aria-label={label} className="icon-button" aria-pressed={pressed} onClick={onClick} disabled={disabled}>{children}</button>
 }
-export function SearchBox({ value, change, submit, label, placeholder, onComposition }: {
-  value: string; change: (value: string) => void; submit?: FormEventHandler; label: string; placeholder?: string; onComposition?: (value: boolean) => void
+export function SearchBox({ value, change, submit, label, placeholder, onComposition, inputRef }: {
+  value: string; change: (value: string) => void; submit?: FormEventHandler; label: string; placeholder?: string; onComposition?: (value: boolean) => void; inputRef?: Ref<HTMLInputElement>
 }) {
-  const input = <><Search size={21} aria-hidden="true"/><input type="search" aria-label={label} placeholder={placeholder ?? label} maxLength={100} value={value}
+  const input = <><Search size={21} aria-hidden="true"/><input ref={inputRef} type="search" aria-label={label} placeholder={placeholder ?? label} maxLength={100} value={value}
     onKeyDown={event => { if (!submit && event.key === 'Enter') event.preventDefault() }}
     onCompositionStart={() => onComposition?.(true)} onCompositionEnd={() => onComposition?.(false)} onChange={event => change(event.target.value)}/></>
   return submit ? <form role="search" className="search-box" onSubmit={submit}>{input}<button className="button primary">{label}<Arrow/></button></form>

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { useApp } from '../app/state'
 import { asMinutes, minutes, type Day, type Item, type Place, type Preferences, type RoadLeg, type Snapshot, type Trip } from '../domain/model'
-import { byPlace, cost, findPlace, leg, route, totals, windowsFor } from '../domain/planning'
+import { byPlace, cost, findPlace, leg, route, summarizeLegs, windowsFor } from '../domain/planning'
 import { Badge, Empty, Field, IconButton, LocalDate, Money, Select, placeName } from './common'
 import { TravelMap } from './TravelMap'
 import { BusEstimate, BusLeg, jejuTimetable, useBusKey } from './BusLeg'
@@ -21,6 +21,7 @@ export function useRoadRoute(day: Day, prefs: Preferences, enabled: boolean) {
   const { places } = useApp()
   const selected = [prefs.from ?? prefs.stay, ...day.items.filter(item => item.visit !== 'skipped').map(item => item.place),
     prefs.to ?? prefs.stay].filter((id): id is string => Boolean(id))
+    .filter((id, index, stops) => id !== stops[index - 1])
   const sameCatalog = selected.every(id => places.some(place => place.id === id && place.state === 'verified'))
   const key = enabled && prefs.mode === 'car' && sameCatalog && selected.length > 1 && selected.length <= 12 ? selected.join(':') : ''
   const [result, setResult] = useState<{ key: string; legs: RoadLeg[]; failed: boolean }>()
@@ -36,21 +37,30 @@ export function useRoadRoute(day: Day, prefs: Preferences, enabled: boolean) {
   }, [key])
   return { legs: result?.key === key ? result.legs : [], loading: Boolean(key && result?.key !== key), failed: result?.key === key && result.failed }
 }
-export function CostPanel({ trip, roads }: { trip: Trip; roads?: RoadLeg[] }) {
+type Travel = ReturnType<typeof summarizeLegs>
+export function TravelNote({ travel }: { travel: Travel }) {
+  const { t } = useApp()
+  return <span>{t(travel.kind)}{travel.partial && ' · ' + t('travelPartialTotal')}</span>
+}
+export function CostPanel({ trip, roads, travel }: { trip: Trip; roads: RoadLeg[]; travel: Travel }) {
   const { t, places } = useApp()
   const map = byPlace(places)
   const money = cost(trip, map, roads)
-  const travel = totals(trip, map, roads)
   return <div className="card cost-panel">
     <div><p>{t(money.unknown ? 'partial' : 'cost')} · {t('estimated')}</p><strong><Money amount={money.total}/></strong><small>{t('person')} <Money amount={money.perPerson}/>{money.unknown > 0 && ' · ' + t('missingCost') + ' ' + money.unknown}</small></div>
-    <div><p>{t('travel')}{roads?.some(road => road.state === 'live') && ' · ' + t('roadPartial')}</p><strong>{travel.km.toFixed(1)} km</strong><small>{trip.prefs.mode === 'transit' ? <BusEstimate minutes={travel.minutes}/> : <>≈ {travel.minutes} {t('minute')}</>}{travel.unknown > 0 && ' · ' + t('unknown')}</small></div>
+    <div className="day-travel-total"><p>{t('selectedDayTravel')}</p>
+      <strong>{travel.km === null ? '—' : travel.km.toFixed(1) + ' km'}</strong>
+      <small>{travel.minutes === null ? '—' : travel.minutes + ' ' + t('minute')}</small>
+      <small className="travel-note"><TravelNote travel={travel}/></small>
+    </div>
     <details>
       <summary>{t('assumptions')}</summary>
       <div><p>{t('partial')} · {t('missingCost')} {money.unknown}</p>
         <dl className="facts small-facts">{Object.entries(money.passing).map(([key, amount]) =>
           <div key={key}><dt>{t(key)}</dt><dd>{trip.prefs.include.includes(key as Preferences['include'][number]) ? <Money amount={amount}/> : '—'}</dd></div>)}</dl>
-        <p>{t('costAssumptions')}</p><p>{t('legAssumptions')}</p></div>
+        <p>{t('costAssumptions')}</p></div>
     </details>
+    <details><summary>{t('travelAssumptions')}</summary><p>{t('legAssumptions')}</p></details>
   </div>
 }
 function VisitTime({ start, duration }: { start: string; duration: number }) {
@@ -83,7 +93,7 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
   const outbound = new Map<string, (typeof segments)[number]>()
   let previous = ''
   for (const item of day.items) {
-    if (item.visit === 'skipped' || !findPlace(map, item.place)) continue
+    if (item.visit === 'skipped' || !item.place) continue
     const incoming = segments.find(segment => segment.item === item.id)
     if (incoming) outbound.set(previous, incoming)
     previous = item.id
@@ -91,13 +101,13 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
   const arrival = segments.find(segment => !segment.item)
   if (arrival) outbound.set(previous, arrival)
   function showLeg(segment: (typeof segments)[number] | undefined) {
-    if (!segment) return null
+    if (!segment || segment.from === segment.to) return null
     return <div className={'leg' + (transit ? ' bus-segment' : '')}>
       <strong><Route size={13} aria-hidden="true"/>{t('nextStop')} · {placeName(map.get(segment.to), locale, t('place'))}</strong>
       {transit ? <BusLeg key={segment.from + ':' + segment.to} from={map.get(segment.from)} to={map.get(segment.to)} minutes={segment.minutes} km={segment.km}/>
-        : <span>{segment.km?.toFixed(1)} km · {segment.minutes === null ? t('unknown')
-          : <>{segment.at ? t(segment.state === 'cached' ? 'roadCached' : 'roadLive') : t('estimated')} · {segment.minutes} {t('minute')}</>}
-          {segment.at && <> · <a className="text-link" href={segment.source} target="_blank" rel="noreferrer" title={segment.at}>{t('sources')}</a></>}</span>}
+        : <span>{segment.km === null ? '—' : segment.km.toFixed(1) + ' km' + (segment.state === 'unknown' ? ' (' + t('estimated') + ')' : '')} · {segment.minutes === null ? '—' : segment.minutes + ' ' + t('minute')}
+          {' · '}{t(segment.state === 'cached' ? 'roadCached' : segment.state === 'live' ? 'roadLive' : segment.state === 'unknown' ? 'unknown' : 'estimated')}
+          {segment.source && <> · <a className="text-link" href={segment.source} target="_blank" rel="noreferrer" title={segment.at ?? undefined}>{t('sources')}</a></>}</span>}
     </div>
   }
   let n = 0
@@ -166,7 +176,8 @@ export function DayMap({ day, prefs, selected, select, roads }: { day: Day; pref
     return [...(start && stops.length ? [{ id: 'start', place: start }] : []), ...stops,
       ...(end && stops.length ? [{ id: 'end', place: end }] : [])]
   }, [places, day, prefs.from, prefs.to, prefs.stay])
-  return <TravelMap points={points} selected={selected} pick={select} connect roads={roads}/>
+  const segments = route(day, byPlace(places), prefs, roads)
+  return <TravelMap points={points} selected={selected} pick={select} connect roads={segments.filter(segment => segment.from !== segment.to)}/>
 }
 
 export function PublicItinerary({ snapshot }: { snapshot: Snapshot }) {
@@ -183,7 +194,7 @@ export function PublicItinerary({ snapshot }: { snapshot: Snapshot }) {
   const points = day.flatMap((item, i) => {
     if (!item.place) return []
     const place = findPlace(map, item.place)
-    if (place && previous) travel.set(previous.index, { from: previous.place, to: place, minutes: leg(previous.place, place, snapshot.mode).minutes })
+    if (place && previous && place.id !== previous.place.id) travel.set(previous.index, { from: previous.place, to: place, minutes: leg(previous.place, place, snapshot.mode).minutes })
     previous = place ? { place, index: i } : undefined
     return place ? [{ id: String(i), place, number: ++order }] : []
   })

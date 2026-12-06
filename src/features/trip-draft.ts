@@ -1,6 +1,6 @@
-import { asMinutes, tripSchema, type Place, type Trip } from '../domain/model'
-import { itemAt } from '../domain/planning'
-import { readLocal, writeLocal } from '../app/api'
+import { asMinutes, defaultPrefs, tripSchema, type Place, type Trip } from '../domain/model'
+import { blank, itemAt } from '../domain/planning'
+import { readLocal } from '../app/api'
 
 const legacyKey = 'jeju.tripDraft'
 const prefix = 'jeju.tripDraft.'
@@ -28,8 +28,11 @@ export function savedDraft(id?: string) {
   return readDraft(prefix + id) ?? (legacy?.id === id ? legacy : null)
 }
 export function saveDraft(trip: Trip) {
-  if (trip.revision !== 0 || !tripSchema.safeParse({ ...trip, title: trip.title.trim() || 'Draft' }).success) return
-  writeLocal(prefix + trip.id, { ...trip, updated: new Date().toISOString() })
+  if (trip.revision !== 0 || !tripSchema.safeParse({ ...trip, title: trip.title.trim() || 'Draft' }).success) return false
+  try {
+    window.localStorage.setItem(prefix + trip.id, JSON.stringify({ ...trip, updated: new Date().toISOString() }))
+    return true
+  } catch { return false }
 }
 export function clearDraft(id: string) {
   try {
@@ -48,4 +51,10 @@ export function addToDraft(trip: Trip, index: number, place: Place): Trip {
   const start = previous ? asMinutes(previous.time) + previous.duration + 25 : 9 * 60
   day.items.push(itemAt(place, start))
   return next
+}
+
+export function newManualDraft(title: string, place?: Place) {
+  const prefs = defaultPrefs()
+  const trip = blank({ ...prefs, end: prefs.start }, title)
+  return place ? addToDraft(trip, 0, place) : trip
 }

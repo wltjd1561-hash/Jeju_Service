@@ -13,7 +13,7 @@ export function SignIn({ signup = false }: { signup?: boolean }) {
   const { t, locale, setUser, runtime } = useApp()
   const nav = useNavigate()
   const location = useLocation()
-  const back = (location.state as { back?: string } | null)?.back
+  const { back, backState } = (location.state as { back?: string; backState?: unknown }) ?? {}
   const destination = back && /^\/(?!\/)[^\\]*$/.test(back) ? back : '/trips'
   const [email, setEmail] = useState('')
   const [secret, setSecret] = useState('')
@@ -27,7 +27,7 @@ export function SignIn({ signup = false }: { signup?: boolean }) {
         email: demoEmail ?? email.trim(), password: demoEmail ? 'JejuOn-demo-2026!' : secret, ...(signup ? { nickname, locale } : {}),
       })
       setUser(session)
-      nav(demoEmail === 'admin@example.test' && !back ? '/admin' : destination, { replace: true })
+      nav(demoEmail === 'admin@example.test' && !back ? '/admin' : destination, { replace: true, state: backState })
     } catch (error) { setError((error as { code: string }).code) }
     finally { setBusy(false) }
   }

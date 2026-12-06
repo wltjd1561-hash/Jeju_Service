@@ -1,8 +1,8 @@
 import { nameTerms, searchTerm } from '../domain/catalog'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { costTypes, dateSpan, defaultPrefs, modes, parties, preferencesSchema, regions, themes,
+import { costTypes, dateSpan, defaultPrefs, localDate, modes, parties, preferencesSchema, regions, themes,
   type Place, type Preferences, type Trip, type Warning } from '../domain/model'
 import { api, readLocal, writeLocal } from '../app/api'
 import { useApp } from '../app/state'
@@ -16,46 +16,77 @@ export function PlacePicker({ label, value, change, optional = true, choices, se
   const [query, setQuery] = useState('')
   const heading = useId()
   const list = choices ?? places
-  const searchable = Boolean(searchLabel) || list.length > 50
+  const group = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const searchable = list.length > 50
   const term = searchTerm(query)
-  const visible = searchable && term ? list.filter(place => place.id === value
-    || nameTerms(place).some(name => searchTerm(name).includes(term))) : list
-  const picker = <Select label={label} value={value ?? ''} empty={optional ? t('optional') : t('place')} onChange={id => change(id || null)}
-    className={searchLabel ? 'planner-place-select' : undefined} options={visible.map(place => [place.id, placeName(place, locale)])}/>
-  if (searchLabel) return <div className="planner-place-search" role="group" aria-labelledby={heading}>
+  const matches = term ? list.filter(place => nameTerms(place).some(name => searchTerm(name).includes(term))) : []
+  const focusSearch = () => input.current?.focus()
+  function choose(id: string | null) {
+    change(id)
+    setQuery('')
+    focusSearch()
+  }
+  if (searchLabel) return <div ref={group} className="planner-place-search" role="group" aria-labelledby={heading}
+    onKeyDown={event => {
+      if (event.key === 'ArrowDown' && event.target instanceof HTMLInputElement && matches.length && !event.nativeEvent.isComposing) {
+        event.preventDefault()
+        group.current?.querySelector<HTMLButtonElement>('.picker-results button')?.focus()
+      }
+    }}>
     <h3 id={heading}>{label}</h3>
-    <SearchBox label={searchLabel} value={query} change={setQuery} placeholder={searchLabel}/>
-    {picker}
-    {visible.length === 0 && <p className="muted" role="status">{t('noResults')}</p>}
+    <SearchBox label={searchLabel} value={query} change={setQuery} placeholder={searchLabel} inputRef={input}/>
+    <small className="muted">{t('departureSingle')}</small>
+    {value && <div className="selected-departure actions">
+      <span role="status"><strong>{placeName(list.find(place => place.id === value), locale, value)}</strong></span>
+      <button className="text-button" type="button" onClick={() => { setQuery(''); focusSearch() }}>{t('changeDeparture')}</button>
+      <button className="text-button" type="button" onClick={() => choose(null)}>{t('clearDeparture')}</button>
+    </div>}
+    {term && (matches.length ? <div className="picker-results departure-options">{matches.slice(0, 10).map(place =>
+      <button key={place.id} className="text-button" type="button" onClick={() => choose(place.id)}>{placeName(place, locale)}<Arrow/></button>)}</div>
+      : <NoPlaceMatches clear={() => { setQuery(''); focusSearch() }}/>)}
   </div>
+  const visible = searchable && term ? list.filter(place => place.id === value || matches.includes(place)) : list
+  const picker = <Select label={label} value={value ?? ''} empty={optional ? t('optional') : t('place')} onChange={id => change(id || null)}
+    options={visible.map(place => [place.id, placeName(place, locale)])}/>
   return searchable ? <div className="form-stack">
-    <SearchBox label={label + ' · ' + t('search')} value={query} change={setQuery} placeholder={t('defaultPlaceSearch')}/>
+    <SearchBox label={label + ' · ' + t('search')} value={query} change={setQuery} placeholder={t('defaultPlaceSearch')} inputRef={input}/>
     {picker}
-    {visible.length === 0 && <p className="muted" role="status">{t('noResults')}</p>}
+    {term && !matches.length && <NoPlaceMatches clear={() => { setQuery(''); focusSearch() }}/>}
   </div> : picker
+}
+function NoPlaceMatches({ clear }: { clear: () => void }) {
+  const { t } = useApp()
+  return <div className="search-empty">
+    <p className="muted" role="status">{t('noResults')}</p>
+    <button className="text-button" type="button" onClick={clear}>{t('clearSearch')}</button>
+  </div>
 }
 export function MultiPlaces({ label, values, change, limit = 20, choices, searchLabel }: { label: string; values: string[]; change: (values: string[]) => void; limit?: number; choices?: Place[]; searchLabel?: string }) {
   const { places, locale, t } = useApp()
   const [search, setSearch] = useState('')
   const [expanded, setExpanded] = useState(false)
   const heading = useId()
+  const input = useRef<HTMLInputElement>(null)
   const term = searchTerm(search)
   const results = (choices ?? places).filter(place => !values.includes(place.id) && nameTerms(place).some(name => searchTerm(name).includes(term)))
   const name = (id: string) => placeName(places.find(place => place.id === id), locale, id)
-  const searchBox = <SearchBox label={searchLabel ?? label} placeholder={searchLabel ?? t('defaultPlaceSearch')} value={search} change={setSearch}/>
+  const searchBox = <SearchBox label={searchLabel ?? label} placeholder={searchLabel ?? t('defaultPlaceSearch')} value={search} change={setSearch} inputRef={input}/>
   const selected = values.length > 0 && <div className="pills">{values.map(id => <button className="pill" type="button" aria-pressed="true" key={id}
     onClick={() => change(values.filter(value => value !== id))}>{name(id)} ×</button>)}</div>
   const matches = <div className="picker-results">{results.slice(0, 10).map(place => <button key={place.id} className="text-button" type="button" disabled={values.length >= limit}
     onClick={() => { change([...values, place.id]); if (searchLabel) setSearch('') }}>{placeName(place, locale)} +</button>)}</div>
+  const noMatches = <NoPlaceMatches clear={() => { setSearch(''); input.current?.focus() }}/>
   if (searchLabel) return <div className="planner-place-search" role="group" aria-labelledby={heading}>
     <h3 id={heading}>{label}</h3>
     {searchBox}
+    <small className="muted">{t('requiredMultiple')}</small>
     {selected}
-    {term && (results.length > 0 ? matches : <p className="muted" role="status">{t('noResults')}</p>)}
+    {term && (results.length > 0 ? matches : noMatches)}
   </div>
   return <details className="picker" onToggle={event => setExpanded(event.currentTarget.open)}>
     <summary>{label}{values.length ? ' · ' + values.length : ''}</summary>
-    {expanded && <>{searchBox}{selected}{matches}</>}
+    {expanded && <>{searchBox}{selected}{term && !results.length ? noMatches : matches}</>}
   </details>
 }
 function toggle<T>(values: T[], value: T, limit: number): T[] {
@@ -68,8 +99,10 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
   const catalog = runtime?.production ? 'verified' : p.catalog ?? 'demo'
   const choices = places.filter(place => place.state === catalog)
   const set = <K extends keyof Preferences>(key: K, value: Preferences[K]) => change({ ...p, [key]: value })
+  const startControl = useRef<HTMLInputElement>(null)
+  const past = !fixedStart && p.start !== '' && p.start < localDate()
   const dateFields = <div className="form-grid">
-    <Field label={t('start')}><input type="date" required disabled={fixedStart} value={p.start} onChange={e => set('start', e.target.value)}/></Field>
+    <Field label={t('start')}><input ref={startControl} type="date" aria-describedby={past ? 'planner-past-date' : undefined} required disabled={fixedStart} value={p.start} onChange={e => set('start', e.target.value)}/></Field>
     <Field label={t('end')}><input type="date" required min={p.start} value={p.end} onChange={e => set('end', e.target.value)}/></Field>
   </div>
   const detailFields = <div className="form-stack planner-detail-fields">
@@ -102,6 +135,9 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
   return <div className="form-stack planner-fields">
     <div className="planner-primary">
       {dateFields}
+      {past && <div className="notice planner-past"><span id="planner-past-date">{t('plannerPastDates')}</span>
+        <button className="text-button" type="button" onClick={() => startControl.current?.focus()}>{t('pickNewDates')}</button>
+      </div>}
       <Select label={t('mode')} options={modes} value={p.mode} onChange={value => set('mode', value as Preferences['mode'])}/>
       <MultiPlaces label={t(fixedStart ? 'required' : 'plannerMustVisit')} choices={choices} values={p.required}
         change={values => set('required', values)} searchLabel={fixedStart ? undefined : t('plannerRequiredSearch')}/>

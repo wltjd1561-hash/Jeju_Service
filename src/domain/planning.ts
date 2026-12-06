@@ -26,24 +26,38 @@ export const findPlace = (places: Map<string, Place>, id: string | null) => id ?
 export function route(day: Day, places: Map<string, Place>, prefs: Preferences, roads: RoadLeg[] = []) {
   const segments = new Map(roads.filter(road => road.state === 'live' || road.state === 'cached')
     .map(road => [road.from + ':' + road.to, road]))
-  const between = (from: Place, to: Place) => {
-    const road = segments.get(from.id + ':' + to.id)
-    if (prefs.mode === 'car' && road && road.km !== null && road.minutes !== null) return road
-    return { ...leg(from, to, prefs.mode), state: 'estimated' as const, at: null, source: '' }
+  const between = (from: string, to: string, item: string) => {
+    const road = segments.get(from + ':' + to)
+    if (from !== to && prefs.mode === 'car' && road && road.km !== null && road.minutes !== null) return { ...road, item }
+    const estimate = from === to ? { km: 0, minutes: 0 } : leg(places.get(from), places.get(to), prefs.mode)
+    return { from, to, item, ...estimate, state: estimate.minutes === null ? 'unknown' as const : 'estimated' as const, at: null, source: '' }
   }
-  let from = findPlace(places, prefs.from ?? prefs.stay)
+  let from = prefs.from ?? prefs.stay
   const legs = day.items.flatMap(item => {
-    if (item.visit === 'skipped') return []
-    const target = findPlace(places, item.place)
-    if (!target) return []
-    const segment = from ? [{ from: from.id, to: target.id, item: item.id, ...between(from, target) }] : []
-    from = target
+    if (item.visit === 'skipped' || !item.place) return []
+    const segment = from ? [between(from, item.place, item.id)] : []
+    from = item.place
     return segment
   })
-  const to = findPlace(places, prefs.to ?? prefs.stay)
-  if (from && to && day.items.some(item => item.place && item.visit !== 'skipped')) legs.push({ from: from.id, to: to.id, item: '', ...between(from, to) })
+  const to = prefs.to ?? prefs.stay
+  if (from && to && day.items.some(item => item.place && item.visit !== 'skipped')) legs.push(between(from, to, ''))
   return legs
 }
+
+export function summarizeLegs(legs: RoadLeg[]) {
+  const segments = legs.filter(leg => leg.from !== leg.to)
+  const sum = (key: 'km' | 'minutes') => {
+    const values = segments.flatMap(segment => segment[key] ?? [])
+    return values.length ? values.reduce((total, value) => total + value, 0) : null
+  }
+  const verified = segments.some(segment => segment.state === 'live' || segment.state === 'cached')
+  const estimated = segments.some(segment => segment.state === 'estimated' || (segment.state === 'unknown' && segment.km !== null))
+  const kind = !segments.length ? 'noTravelSegments' : verified && estimated ? 'travelMixed'
+    : verified ? segments.some(segment => segment.state === 'cached') ? 'roadChecked' : 'roadLive'
+      : estimated ? 'estimated' : 'unknown'
+  return { kind, km: sum('km'), minutes: sum('minutes'), partial: segments.some(segment => segment.km === null || segment.minutes === null) }
+}
+
 export function totals(trip: Trip, places: Map<string, Place>, roads: RoadLeg[] = []) {
   const legs = trip.days.flatMap(day => route(day, places, trip.prefs, roads))
   return legs.reduce((acc, segment) => ({
