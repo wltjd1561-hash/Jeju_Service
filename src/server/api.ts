@@ -8,7 +8,7 @@ import express, { type Request, type Response, type NextFunction } from 'express
 import { z } from 'zod'
 import { defaultPrefs, idSchema, locales, modes, parties, placeSchema, preferencesSchema, ratingSchema, regions, replanSchema, themes, tripSchema,
   type Place, type Replan, type RoadLeg, type SessionUser, type Snapshot, type Trip } from '../domain/model'
-import { adjustedRating, byPlace, constraints, copySnapshot, generate, haversine, replan, score, algorithm, snapshot, totals } from '../domain/planning'
+import { adjustedRating, applyTransitTiming, byPlace, constraints, copySnapshot, generate, haversine, replan, route, score, algorithm, snapshot, totals } from '../domain/planning'
 import { analytics, filters } from './analytics'
 import { cachedProvider, connections, demoDirections, kakaoDirections, kmaObservations, odsayDirections, routeSource, transitSource, unavailable, weatherSource } from './providers'
 import { digest, json, matches, parse, password, stamp, Store, token } from './store'
@@ -224,33 +224,39 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
     const to = map.get(data.to) ?? notFound()
     return demoDirections({ from, to, mode: data.mode })
   }))
-  api.post('/routes/day', routeHandler(async (req, res) => {
-    const user = authenticated(res)
-    const body = z.object({ stops: z.array(idSchema).min(2).max(12), mode: z.enum(['car', 'transit']).default('car') }).parse(req.body)
-    const provider = body.mode === 'transit' ? transit : directions
-    const source = body.mode === 'transit' ? transitSource : routeSource
-    limit('day-route:' + body.mode + ':' + user.id, 8)
-    const placeMap = byPlace(availablePlaces())
-    const stops = body.stops.map(id => placeMap.get(id) ?? notFound())
-    if (!provider || stops.some(place => place.state !== 'verified')) return []
-    const pairs = stops.slice(1).map((to, index) => ({ from: stops[index], to }))
-    const unique = [...new Map(pairs.map(pair => [pair.from.id + ':' + pair.to.id, pair])).values()]
-    limit('day-route-provider:' + body.mode, 24, 60000, unique.length)
+  type RoutePair = { from: Place; to: Place }
+  const uniqueRoutePairs = (pairs: RoutePair[]) =>
+    [...new Map(pairs.map(pair => [pair.from.id + ':' + pair.to.id, pair])).values()]
+  async function dayRouteLegs(pairs: RoutePair[], mode: 'transit' | 'car', batchSize: number): Promise<RoadLeg[]> {
+    const provider = mode === 'transit' ? transit : directions
+    if (!provider || !pairs.length) return []
+    limit('day-route-provider:' + mode, 24, 60000, pairs.length)
+    const source = mode === 'transit' ? transitSource : routeSource
     const segments: RoadLeg[] = []
-    for (let index = 0; index < unique.length; index += 4) {
-      const block = await Promise.all(unique.slice(index, index + 4).map(async pair => {
+    for (let index = 0; index < pairs.length; index += batchSize) {
+      const block = await Promise.all(pairs.slice(index, index + batchSize).map(async pair => {
         const ids = { from: pair.from.id, to: pair.to.id }
         if (ids.from === ids.to || pair.from.island || pair.to.island)
           return { ...ids, km: null, minutes: null, state: 'unknown' as const, source, at: null }
-        const result = await provider({ ...pair, mode: body.mode })
+        const result = await provider({ ...pair, mode })
         return { ...ids, km: result.data?.km ?? null, minutes: result.data?.minutes ?? null,
           points: result.data?.points, transit: result.data?.transit, state: result.state, source: result.source, at: result.at }
       }))
       segments.push(...block)
     }
     return segments
+  }
+  api.post('/routes/day', routeHandler(async (req, res) => {
+    const user = authenticated(res)
+    const body = z.object({ stops: z.array(idSchema).min(2).max(12), mode: z.enum(['car', 'transit']).default('car') }).parse(req.body)
+    limit('day-route:' + body.mode + ':' + user.id, 8)
+    const placeMap = byPlace(availablePlaces())
+    const stops = body.stops.map(id => placeMap.get(id) ?? notFound())
+    if (stops.some(place => place.state !== 'verified')) return []
+    const pairs = uniqueRoutePairs(stops.slice(1).map((to, index) => ({ from: stops[index], to })))
+    return dayRouteLegs(pairs, body.mode, body.mode === 'transit' ? 12 : 4)
   }))
-  api.post('/plans/generate', routeHandler(async req => {
+  api.post('/plans/generate', routeHandler(async (req, res) => {
     limit('plan:' + (req.ip ?? 'local'), 45)
     const input = z.object({ prefs: preferencesSchema, title: z.string().trim().min(1).max(100), key: idSchema }).parse(req.body)
     const prefs = prefsFor(input.prefs)
@@ -259,9 +265,25 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
     if ([prefs.from, prefs.to, prefs.stay, ...prefs.required].some(id => id && !ids.has(id))) fail(400, 'catalogMismatch')
     const output = generate(prefs, places, store.quality(prefs), input.title, verifiedSignals(store, places))
     if (forecasts) output.trip = await weatherPlan(output.trip, places, forecasts)
+    const map = byPlace(places)
+    let roads: RoadLeg[] = []
+    if (transit && res.locals.user && prefs.mode === 'transit' && prefs.catalog === 'verified') {
+      const pairs = uniqueRoutePairs(output.trip.days.flatMap(day => route(day, map, prefs)
+        .map(segment => ({ from: map.get(segment.from)!, to: map.get(segment.to)! }))))
+        .filter(({ from, to }) => from.id !== to.id && !from.island && !to.island).slice(0, 12)
+      try {
+        limit('day-route:transit:' + res.locals.user.id, 8)
+        roads = await dayRouteLegs(pairs, 'transit', 12)
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 429)) throw error
+      }
+      const timed = applyTransitTiming(output.trip, map, roads)
+      output.trip = timed.trip
+      output.warnings.push(...timed.warnings)
+    }
     output.trip.run = input.key
     if (prefs.consent) store.event('generation:' + input.key, 'generate', input.key, safeData(output.trip, places))
-    return { ...output, warnings: [...output.warnings, ...constraints(output.trip, byPlace(places))] }
+    return { ...output, warnings: [...output.warnings, ...constraints(output.trip, map, roads)] }
   }))
 
   api.get('/trips', routeHandler((_req, res) => store.all('SELECT document FROM trips WHERE owner=? ORDER BY json_extract(document,\'$.updated\') DESC',

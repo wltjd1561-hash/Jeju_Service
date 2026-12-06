@@ -53,3 +53,55 @@ test('transit itinerary shows both identified routes and estimates the missing s
   await expect(legs.first()).toContainText('所要時間の目安')
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
+
+test('54-minute bus journey fits the new itinerary and warns instead of moving a locked 26-minute gap', async ({ page }) => {
+  const { applyTransitTiming, byPlace } = await import('../../src/domain/planning')
+  const { data: catalog } = await (await page.request.get('/api/places/catalog')).json() as { data: Place[] }
+  const from = catalog.find(place => place.id === 'osm-node-330006952')!
+  const to = catalog.find(place => place.id === 'osm-node-2501640367')!
+  const preferences = { ...defaultPrefs(), start: '2026-12-06', end: '2026-12-06', mode: 'transit' as const, catalog: 'verified' as const, breaks: false }
+  const original = blank(preferences, '성산 대중교통 검증', 'ai')
+  original.days[0].items = [
+    { ...itemAt(from, 9 * 60), duration: 60, locked: true },
+    { ...itemAt(to, 10 * 60 + 26), duration: 45 },
+  ]
+  const roads = [{ from: from.id, to: to.id, km: 6.9, minutes: 54, state: 'live' as const,
+    source: 'https://lab.odsay.com/guide/releaseReference', at: new Date().toISOString(),
+    transit: { walkingMinutes: 42, walkingMeters: 1900, transfers: 0,
+      steps: [{ type: 'bus' as const, minutes: 12, buses: ['295'], board: '성산리입구', alight: '섭지코지' }] },
+  }]
+  const locked = structuredClone(original)
+  locked.id = crypto.randomUUID()
+  locked.title = '성산 고정 일정 검증'
+  locked.days[0].items[1].locked = true
+  await page.route('**/api/runtime', context => context.fulfill({ json: { mode: 'demo',
+    data: { production: false, mapKey: null, directions: false, forecasts: false, transit: true },
+  } }))
+  await page.route('**/api/routes/day', context => context.fulfill({ json: { mode: 'demo', data: roads } }))
+  await page.goto('/#/login')
+  await page.getByRole('button', { name: '여행자 A', exact: true }).click()
+  await expect(page.locator('header a[href$=account]')).toBeVisible()
+
+  await page.locator('header select').selectOption('ko')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ko')
+
+  const map = byPlace(catalog)
+  const results = [original, locked].map(trip => applyTransitTiming(trip, map, roads).trip)
+  await page.evaluate(trips => {
+    for (const trip of trips) localStorage.setItem('jeju.tripDraft.' + trip.id, JSON.stringify(trip))
+  }, results)
+  const openDraft = (id: string) => page.goto('/#/trips/new?draft=1&id=' + id)
+  await openDraft(original.id)
+  await expect(page.getByText('10:54–11:39')).toBeVisible()
+  await expect(page.locator('summary').filter({ hasText: '예상 소요 54 분' })).toBeVisible()
+  await expect(page.getByText(/버스 이동 시간이 부족합니다/)).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText('10:54–11:39')).toBeVisible()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openDraft(locked.id)
+  await expect(page.getByText('10:26–11:11')).toBeVisible()
+  await expect(page.getByText(/고정 일정과 버스 이동이 충돌합니다.*이동에 필요한 시간 54 분.*일정에 잡힌 시간 26 분/)).toBeVisible()
+  await expect(page.getByText('10:54–11:39')).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})

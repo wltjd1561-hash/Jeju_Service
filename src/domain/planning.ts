@@ -162,6 +162,10 @@ export function score(place: Place, p: Preferences, previous: Place | undefined,
     weights, signals, official: published, reviews: quality[place.id]?.n,
   }
 }
+const itineraryStart = 9 * 60
+const lunchStarts = 11 * 60 + 30
+const lunchEnds = 14 * 60
+
 export function generate(prefs: Preferences, places: Place[], quality: Quality = {}, title = '제주 여행', official: OfficialEvidence = {}) {
   const trip = blank(prefs, title, 'ai')
   trip.run = crypto.randomUUID()
@@ -175,9 +179,9 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
   const deadline = asMinutes(prefs.deadline)
   const destination = findPlace(map, prefs.to ?? prefs.stay)
   const lunch = (after: number, limit: number) => {
-    const start = Math.max(after, 11 * 60 + 30)
+    const start = Math.max(after, lunchStarts)
     const item = itemAt(null, start, 'meal')
-    return start + item.duration <= Math.min(limit, 14 * 60) ? item : null
+    return start + item.duration <= Math.min(limit, lunchEnds) ? item : null
   }
   const canAfford = (day: Day, items: Item[]) => {
     if (prefs.budget === null) return true
@@ -187,7 +191,7 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
     return affordable
   }
   for (const day of trip.days) {
-    let end = 9 * 60
+    let end = itineraryStart
     let current = findPlace(map, prefs.from ?? prefs.stay)
     let anchor = current
     let hadLunch = false
@@ -255,12 +259,53 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
   if (prefs.budget !== null && cost(trip, map).unknown > 0) warnings.push({ key: 'budgetUnknown' })
   return { trip, warnings, algorithm }
 }
+export function applyTransitTiming(trip: Trip, places: Map<string, Place>, roads: RoadLeg[]) {
+  const warnings: Warning[] = []
+  if (trip.origin !== 'ai' || trip.revision !== 0 || trip.prefs.mode !== 'transit') return { trip, warnings }
+  const deadline = asMinutes(trip.prefs.deadline)
+  const days = trip.days.map(day => {
+    const legs = route(day, places, trip.prefs, roads)
+    if (!legs.some(segment => segment.transit)) return day
+    const byStop = new Map(legs.map(segment => [segment.item, segment]))
+    const finishBy = deadline - (byStop.get('')?.minutes ?? 0)
+    const result: Item[] = []
+    let end = itineraryStart
+    let originalEnd = itineraryStart
+    for (const item of day.items) {
+      if (item.visit === 'skipped') { result.push(item); continue }
+      const original = asMinutes(item.time)
+      const travel = byStop.get(item.id)?.minutes ?? 0
+      const earliest = Math.max(original, end + travel)
+      const place = findPlace(places, item.place)
+      const fixed = item.locked || item.visit !== 'pending'
+      if (earliest > original && fixed) {
+        const available = Math.max(0, original - originalEnd)
+        const timing = travel > available ? { needed: travel, available } : undefined
+        warnings.push({ key: 'transitLockedConflict', place: item.place ?? undefined, ...timing })
+        return day
+      }
+      const start = place ? openStart(place, day.date, earliest, item.duration, finishBy)
+        : item.kind === 'meal' ? Math.max(earliest, lunchStarts) : earliest
+      const latest = item.kind === 'meal' ? Math.min(finishBy, lunchEnds) : finishBy
+      if (start === null || start + item.duration > latest || (fixed && start !== original)) {
+        warnings.push({ key: 'transitScheduleConflict', place: item.place ?? undefined })
+        return day
+      }
+      end = start + item.duration
+      originalEnd = original + item.duration
+      result.push(start === original ? item : { ...item, time: minutes(start) })
+    }
+    return { ...day, items: result }
+  })
+  return { trip: { ...trip, days }, warnings }
+}
+
 export function constraints(trip: Trip, places: Map<string, Place>, roads: RoadLeg[] = []): Warning[] {
   const warnings: Warning[] = []
   const keys = new Set<string>()
-  const add = (key: string, place?: string) => {
+  const add = (key: string, place?: string, timing?: { needed: number; available: number }) => {
     const id = key + ':' + place
-    if (!keys.has(id)) warnings.push({ key, place })
+    if (!keys.has(id)) warnings.push({ key, place, ...timing })
     keys.add(id)
   }
   for (const id of trip.prefs.required) {
@@ -274,7 +319,12 @@ export function constraints(trip: Trip, places: Map<string, Place>, roads: RoadL
       const place = findPlace(places, item.place)
       const start = asMinutes(item.time)
       const segment = legs.find(leg => leg.item === item.id)
-      if (start < end + (segment?.minutes ?? 0)) add('overlap', place?.id)
+      if (start < end + (segment?.minutes ?? 0)) {
+        if (segment?.transit && segment.minutes !== null) {
+          add(item.locked || item.visit !== 'pending' ? 'transitLockedConflict' : 'transitTimeConflict', place?.id,
+            { needed: segment.minutes, available: Math.max(0, start - end) })
+        } else add('overlap', place?.id)
+      }
       end = Math.max(end, start + item.duration)
       if (item.place && !place) add('unknown', item.place)
       if (place?.island || place?.hidden) add('islandConflict', place.id)

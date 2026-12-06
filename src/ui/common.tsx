@@ -138,6 +138,7 @@ export function Warnings({ warnings }: { warnings: Warning[] }) {
   const { places, locale, t } = useApp()
   const distinct = [...new Map(warnings.map(warning => [warning.key + warning.place, warning])).values()]
   if (!distinct.length) return null
-  return <div className="notice"><AlertCircle size={18}/><ul>{distinct.map(({ key, place }) =>
-    <li key={key + place}>{t(key)}{place ? ' · ' + placeName(places.find(item => item.id === place), locale, t('place')) : ''}</li>)}</ul></div>
+  return <div className="notice"><AlertCircle size={18}/><ul>{distinct.map(({ key, place, needed, available }) =>
+    <li key={key + place}>{t(key)}{place ? ' · ' + placeName(places.find(item => item.id === place), locale, t('place')) : ''}{needed !== undefined && available !== undefined &&
+      ' · ' + t('transitNeeded') + ' ' + needed + ' ' + t('minute') + ' / ' + t('transitAllocated') + ' ' + available + ' ' + t('minute')}</li>)}</ul></div>
 }
