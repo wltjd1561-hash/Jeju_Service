@@ -2,7 +2,7 @@ import { nameTerms, searchTerm } from '../domain/catalog'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { costTypes, dateSpan, defaultPrefs, localDate, modes, parties, preferencesSchema, regions, themes,
+import { costTypes, dateSpan, defaultPrefs, localDate, modes, parties, planPlaceConflicts, preferencesSchema, regions, themes,
   type Place, type Preferences, type Trip, type Warning } from '../domain/model'
 import { api, readLocal, writeLocal } from '../app/api'
 import { useApp } from '../app/state'
@@ -62,7 +62,7 @@ function NoPlaceMatches({ clear }: { clear: () => void }) {
     <button className="text-button" type="button" onClick={clear}>{t('clearSearch')}</button>
   </div>
 }
-export function MultiPlaces({ label, values, change, limit = 20, choices, searchLabel }: { label: string; values: string[]; change: (values: string[]) => void; limit?: number; choices?: Place[]; searchLabel?: string }) {
+export function MultiPlaces({ label, values, change, limit = 20, choices, searchLabel, help }: { label: string; values: string[]; change: (values: string[]) => void; limit?: number; choices?: Place[]; searchLabel?: string; help?: string }) {
   const { places, locale, t } = useApp()
   const [search, setSearch] = useState('')
   const [expanded, setExpanded] = useState(false)
@@ -71,7 +71,7 @@ export function MultiPlaces({ label, values, change, limit = 20, choices, search
   const term = searchTerm(search)
   const results = (choices ?? places).filter(place => !values.includes(place.id) && nameTerms(place).some(name => searchTerm(name).includes(term)))
   const name = (id: string) => placeName(places.find(place => place.id === id), locale, id)
-  const searchBox = <SearchBox label={searchLabel ?? label} placeholder={searchLabel ?? t('defaultPlaceSearch')} value={search} change={setSearch} inputRef={input}/>
+  const searchBox = <SearchBox label={searchLabel ?? label} placeholder={searchLabel ?? t('defaultPlaceSearch')} value={search} change={setSearch} inputRef={input} descriptionId={help ? heading + '-help' : undefined}/>
   const selected = values.length > 0 && <div className="pills">{values.map(id => <button className="pill" type="button" aria-pressed="true" key={id}
     onClick={() => change(values.filter(value => value !== id))}>{name(id)} ×</button>)}</div>
   const matches = <div className="picker-results">{results.slice(0, 10).map(place => <button key={place.id} className="text-button" type="button" disabled={values.length >= limit}
@@ -80,7 +80,7 @@ export function MultiPlaces({ label, values, change, limit = 20, choices, search
   if (searchLabel) return <div className="planner-place-search" role="group" aria-labelledby={heading}>
     <h3 id={heading}>{label}</h3>
     {searchBox}
-    <small className="muted">{t('requiredMultiple')}</small>
+    <small id={help ? heading + '-help' : undefined} className="muted">{help ?? t('requiredMultiple')}</small>
     {selected}
     {term && (results.length > 0 ? matches : noMatches)}
   </div>
@@ -95,11 +95,21 @@ function toggle<T>(values: T[], value: T, limit: number): T[] {
 export function PreferencesFields({ value: p, change, fixedStart = false }: {
   value: Preferences; change: (p: Preferences) => void; fixedStart?: boolean
 }) {
-  const { t, places, runtime } = useApp()
+  const { t, locale, places, runtime } = useApp()
   const catalog = runtime?.production ? 'verified' : p.catalog ?? 'demo'
   const choices = places.filter(place => place.state === catalog)
   const set = <K extends keyof Preferences>(key: K, value: Preferences[K]) => change({ ...p, [key]: value })
   const startControl = useRef<HTMLInputElement>(null)
+  const conflictPanel = useRef<HTMLDivElement>(null)
+  const conflicts = fixedStart ? [] : planPlaceConflicts(p)
+  function changePlaces(field: 'required' | 'exclude', values: string[]) {
+    const next = { ...p, [field]: values }
+    change(next)
+    const addedConflict = planPlaceConflicts(next).find(id => !p[field].includes(id))
+    if (addedConflict && !fixedStart) requestAnimationFrame(() => {
+      conflictPanel.current?.querySelector<HTMLButtonElement>('[data-place="' + addedConflict + '"] button')?.focus()
+    })
+  }
   const past = !fixedStart && p.start !== '' && p.start < localDate()
   const dateFields = <div className="form-grid">
     <Field label={t('start')}><input ref={startControl} type="date" aria-describedby={past ? 'planner-past-date' : undefined} required disabled={fixedStart} value={p.start} onChange={e => set('start', e.target.value)}/></Field>
@@ -117,8 +127,11 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
     </div>
     <fieldset><legend>{t('interests')}</legend><Pills label={t('interests')} choices={themes} active={p.interests}
       toggle={tag => set('interests', toggle(p.interests, tag as Preferences['interests'][number], 5))}/></fieldset>
-    <MultiPlaces label={t('visited')} choices={choices} values={p.visited} change={values => set('visited', values)}/>
-    <MultiPlaces label={t('exclude')} choices={choices} values={p.exclude} change={values => set('exclude', values)}/>
+    {fixedStart ? <>
+      <MultiPlaces label={t('visited')} choices={choices} values={p.visited} change={values => set('visited', values)}/>
+      <MultiPlaces label={t('exclude')} choices={choices} values={p.exclude} change={values => set('exclude', values)}/>
+    </> : <MultiPlaces label={t('plannerExclude')} searchLabel={t('plannerExcludeSearch')} help={t('plannerExcludeHelp')}
+      limit={40} choices={choices} values={p.exclude} change={values => changePlaces('exclude', values)}/>}
     <div className="form-grid">
       <PlacePicker label={t('to')} choices={choices} value={p.to} change={value => set('to', value)}/>
       <PlacePicker label={t('stay')} choices={choices} value={p.stay} change={value => set('stay', value)}/>
@@ -140,7 +153,22 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
       </div>}
       <Select label={t('mode')} options={modes} value={p.mode} onChange={value => set('mode', value as Preferences['mode'])}/>
       <MultiPlaces label={t(fixedStart ? 'required' : 'plannerMustVisit')} choices={choices} values={p.required}
-        change={values => set('required', values)} searchLabel={fixedStart ? undefined : t('plannerRequiredSearch')}/>
+        change={values => changePlaces('required', values)} searchLabel={fixedStart ? undefined : t('plannerRequiredSearch')}/>
+      {conflicts.length > 0 && <div ref={conflictPanel} className="planner-place-conflicts form-stack" data-plan-place-conflict>
+        <Alert>{t('planPlaceConflict')}</Alert>
+        {conflicts.map(id => {
+          const name = placeName(places.find(place => place.id === id), locale, id)
+          return <div key={id} data-place={id} className="form-stack">
+            <strong>{name}</strong>
+            <div className="actions">
+              <button type="button" className="button secondary small" aria-label={t('removeFromExcluded') + ' · ' + name}
+                onClick={() => set('exclude', p.exclude.filter(value => value !== id))}>{t('removeFromExcluded')}</button>
+              <button type="button" className="button secondary small" aria-label={t('removeFromRequired') + ' · ' + name}
+                onClick={() => set('required', p.required.filter(value => value !== id))}>{t('removeFromRequired')}</button>
+            </div>
+          </div>
+        })}
+      </div>}
       <PlacePicker label={t('from')} choices={choices} value={p.from} change={value => set('from', value)}
         searchLabel={fixedStart ? undefined : t('plannerDepartureSearch')}/>
     </div>
@@ -207,6 +235,10 @@ function PlannerForm({ forceVerified }: { forceVerified: boolean }) {
       event.preventDefault()
       if (loading) return
       const fields = event.currentTarget
+      if (planPlaceConflicts(p).length) {
+        fields.querySelector<HTMLButtonElement>('[data-plan-place-conflict] button')?.focus()
+        return
+      }
       const length = dateSpan(p.start, p.end)
       if (!Number.isFinite(length) || length < 1 || length > 14) {
         setError('dates')
@@ -235,7 +267,7 @@ function PlannerForm({ forceVerified }: { forceVerified: boolean }) {
       } finally { setLoading(false) }
     }}>
       <h2>{t('plannerEssentials')}</h2>
-      {removed.length > 0 && <Alert>{t('catalogRefsRemoved')} {removed.map(({ field, id }) => t(field) + ' · ' + name(id)).join(' / ')}</Alert>}
+      {removed.length > 0 && <Alert>{t('catalogRefsRemoved')} {removed.map(({ field, id }) => t(field === 'exclude' ? 'plannerExclude' : field) + ' · ' + name(id)).join(' / ')}</Alert>}
       <PreferencesFields value={p} change={setPrefs}/>
       <div className="form-actions planner-submit">
         <Alert>{error ? t(error) : ''}</Alert>

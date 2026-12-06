@@ -75,6 +75,7 @@ export const preferencesSchema = z.object({
   breaks: z.boolean(), consent: z.boolean(),
 }).refine(p => dateSpan(p.start, p.end) >= 1 && dateSpan(p.start, p.end) <= 14, { message: 'dates' })
 export type Preferences = z.infer<typeof preferencesSchema>
+export const planPlaceConflicts = (prefs: Preferences) => prefs.required.filter(id => prefs.exclude.includes(id))
 export function defaultPrefs(): Preferences {
   const start = localDate()
   return { start, end: addDays(start, 2), party: 'couple', size: 2, age: '', interests: ['nature'], region: '',

@@ -92,10 +92,10 @@ export function Confirm({ label, run, children }: { label: string; run: () => vo
 export function IconButton({ label, onClick, children, pressed, disabled }: { label: string; onClick: () => void; children: ReactNode; pressed?: boolean; disabled?: boolean }) {
   return <button type="button" title={label} aria-label={label} className="icon-button" aria-pressed={pressed} onClick={onClick} disabled={disabled}>{children}</button>
 }
-export function SearchBox({ value, change, submit, label, placeholder, onComposition, inputRef }: {
-  value: string; change: (value: string) => void; submit?: FormEventHandler; label: string; placeholder?: string; onComposition?: (value: boolean) => void; inputRef?: Ref<HTMLInputElement>
+export function SearchBox({ value, change, submit, label, placeholder, onComposition, inputRef, descriptionId }: {
+  value: string; change: (value: string) => void; submit?: FormEventHandler; label: string; placeholder?: string; onComposition?: (value: boolean) => void; inputRef?: Ref<HTMLInputElement>; descriptionId?: string
 }) {
-  const input = <><Search size={21} aria-hidden="true"/><input ref={inputRef} type="search" aria-label={label} placeholder={placeholder ?? label} maxLength={100} value={value}
+  const input = <><Search size={21} aria-hidden="true"/><input ref={inputRef} type="search" aria-label={label} aria-describedby={descriptionId} placeholder={placeholder ?? label} maxLength={100} value={value}
     onKeyDown={event => { if (!submit && event.key === 'Enter') event.preventDefault() }}
     onCompositionStart={() => onComposition?.(true)} onCompositionEnd={() => onComposition?.(false)} onChange={event => change(event.target.value)}/></>
   return submit ? <form role="search" className="search-box" onSubmit={submit}>{input}<button className="button primary">{label}<Arrow/></button></form>

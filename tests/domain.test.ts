@@ -118,3 +118,15 @@ test('T23 — KMA observation and cache preserve data provenance and freshness',
   assert.equal((await provider(grid)).state, 'cached')
   assert.equal(calls, 1)
 })
+
+test('past visits retain their recommendation signal and this-trip exclusions remove candidates', () => {
+  const prefs = { ...defaultPrefs(), required: [first.id] }
+  const past = { ...prefs, visited: [first.id] }
+  const prior = score(first, past, undefined, {})
+  assert.equal(prior.signals.diversity, 0)
+  assert(!prior.reasons.includes('newPlace'))
+  assert(prior.score < score(first, prefs, undefined, {}).score)
+  assert(generate(past, fixturePlaces).trip.days.some(day => day.items.some(item => item.place === first.id)))
+  const excluded = generate({ ...past, required: [], exclude: [first.id] }, fixturePlaces)
+  assert(excluded.trip.days.every(day => day.items.every(item => item.place !== first.id)))
+})

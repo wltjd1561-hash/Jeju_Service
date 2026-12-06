@@ -172,14 +172,9 @@ for (const path of ['/plan', '/plan?catalog=verified']) for (const stale of [fal
     await options.locator('summary').first().click()
     await expect(page.getByLabel('장소 데이터')).toHaveCount(0)
     if (stale) await expect(page.getByRole('alert')).toContainText(old.names.ko)
-    const add = async (label: string, place: Place) => {
-      const picker = page.locator('details.picker').filter({ has: page.locator('summary').filter({ hasText: label }) })
-      await picker.locator('summary').click()
-      await picker.getByRole('searchbox').fill(place.names.ko)
-      await picker.getByRole('button', { name: place.names.ko + ' +', exact: true }).click()
-    }
-    await add('제외할 장소', excluded)
-    if (!stale) await add('방문한 장소', visited)
+    const exclusions = page.getByRole('group', { name: '이번 여행에서 뺄 장소', exact: true })
+    await exclusions.getByRole('searchbox').fill(excluded.names.ko)
+    await exclusions.getByRole('button', { name: excluded.names.ko + ' +', exact: true }).click()
     if (stale) {
       await expect(departure.getByRole('status')).toHaveText(from.names.ko)
       await expect(page.getByLabel('도착 장소', { exact: true })).toHaveValue(to.id)
@@ -196,7 +191,7 @@ for (const path of ['/plan', '/plan?catalog=verified']) for (const stale of [fal
     const received = page.waitForResponse(response => response.url().endsWith('/api/plans/generate'))
     await page.getByRole('button', { name: '일정 생성', exact: true }).click()
     const result = await received
-    const expected: Partial<Preferences> = { catalog: 'verified', from: from.id, to: to.id, required: [required.id], exclude: [excluded.id], visited: [visited.id] }
+    const expected: Partial<Preferences> = { catalog: 'verified', from: from.id, to: to.id, required: [required.id], exclude: [excluded.id], visited: stale ? [visited.id] : [] }
     expect(result.request().postDataJSON().prefs).toMatchObject(expected)
     expect(result.ok()).toBe(true)
     const trip = (await result.json()).data.trip as Trip
@@ -281,4 +276,100 @@ test('P2 — sourced alternate names find the same place', async ({ request }) =
   const query = new URLSearchParams({ catalog: 'verified', q: alias, locale: 'ja' })
   const found = await (await request.get('/api/places?' + query)).json()
   expect(found.data.items.map((entry: Place) => entry.id)).toContain(place!.id)
+})
+
+for (const mobile of [false, true]) test.describe(mobile ? 'mobile exclusions' : 'desktop exclusions', () => {
+  test.use({ viewport: { width: mobile ? 390 : 1440, height: 900 }, isMobile: mobile, hasTouch: mobile })
+  test('unified exclusions are removable, resolve both conflicts, and apply to generation', async ({ page }) => {
+    const prefs = { ...defaultPrefs(), visited: ['seongsan'], exclude: ['dongmun'] }
+    await page.addInitScript(value => {
+      if (!localStorage.getItem('jeju.planPrefs')) localStorage.setItem('jeju.planPrefs', JSON.stringify(value))
+    }, prefs)
+    await page.goto('/#/plan')
+    const advanced = page.locator('.planner-extra')
+    await advanced.locator('summary').click()
+    await expect(advanced.getByText('방문한 장소', { exact: true })).toHaveCount(0)
+    await expect(advanced.getByText('제외할 장소', { exact: true })).toHaveCount(0)
+    const exclude = advanced.getByRole('group', { name: '이번 여행에서 뺄 장소', exact: true })
+    await expect(exclude.getByRole('searchbox')).toHaveAccessibleDescription('이미 가봤거나 이번 일정에 넣고 싶지 않은 장소를 선택하세요')
+    const required = page.getByRole('group', { name: '꼭 가고 싶은 곳', exact: true })
+    const pick = async (group: typeof exclude, name: string) => {
+      await group.getByRole('searchbox').fill(name)
+      const candidate = group.getByRole('button', { name: name + ' +', exact: true })
+      if (mobile) await candidate.tap()
+      else await candidate.click()
+    }
+    const market = '동문재래시장'
+    const coast = '섭지코지'
+    const generate = page.getByRole('button', { name: '일정 생성', exact: true })
+    const conflict = page.getByRole('alert').filter({ hasText: '모두 선택됐습니다' })
+    const legacyExclusion = exclude.getByRole('button', { name: market + ' ×', exact: true })
+    await expect(legacyExclusion).toBeVisible()
+    await legacyExclusion.click()
+    await expect(legacyExclusion).toHaveCount(0)
+    await pick(exclude, market)
+    await pick(required, coast)
+    await pick(exclude, coast)
+    const keepCoast = page.getByRole('button', { name: '뺄 장소에서 해제 · ' + coast, exact: true })
+    await expect(conflict).toBeVisible()
+    await expect(keepCoast).toBeFocused()
+    await keepCoast.click()
+    await expect(exclude.getByRole('button', { name: coast + ' ×', exact: true })).toHaveCount(0)
+    await expect(required.getByRole('button', { name: coast + ' ×', exact: true })).toBeVisible()
+
+    await pick(required, market)
+    let generationRequests = 0
+    page.on('request', request => { if (request.url().endsWith('/api/plans/generate')) generationRequests++ })
+    await generate.click()
+    await expect(conflict).toBeVisible()
+    expect(generationRequests).toBe(0)
+    await page.getByRole('button', { name: '꼭 가고 싶은 곳에서 해제 · ' + market, exact: true }).click()
+    await expect(conflict).toHaveCount(0)
+    await page.reload()
+    await advanced.locator('summary').click()
+    await expect(legacyExclusion).toBeVisible()
+    await expect(required.getByRole('button', { name: coast + ' ×', exact: true })).toBeVisible()
+    const response = page.waitForResponse(value => value.url().endsWith('/api/plans/generate'))
+    await generate.click()
+    const result = await response
+    expect(result.request().postDataJSON().prefs).toMatchObject({ required: ['seopji'], exclude: ['dongmun'], visited: ['seongsan'] })
+    expect(result.ok()).toBe(true)
+    const trip = (await result.json()).data.trip as Trip
+    expect(trip.prefs.visited).toEqual(['seongsan'])
+    expect(trip.days.flatMap(day => day.items.map(item => item.place))).not.toContain('dongmun')
+    await expect(page.locator('.timeline').getByRole('link', { name: coast, exact: true })).toBeVisible()
+    await expect(page.locator('.timeline').getByRole('link', { name: market, exact: true })).toHaveCount(0)
+  })
+})
+
+test('legacy drafts and saved trips open with existing history and exclusions', async ({ page }) => {
+  const place = (await (await page.request.get('/api/places/seongsan')).json()).data as Place
+  const prefs = { ...defaultPrefs(), visited: ['seongsan'], exclude: ['dongmun'] }
+  const trip = blank(prefs, '기존 방문 기록 검증', 'ai')
+  trip.days[0].items = [{ ...itemAt(place, 600), locked: true }]
+  await page.addInitScript(draft => localStorage.setItem('jeju.tripDraft.' + draft.id, JSON.stringify(draft)), trip)
+  await page.goto('/#/trips/new?draft=1&id=' + trip.id)
+  await expect(page.locator('.timeline-item')).toContainText('성산일출봉')
+  await expect(page.locator('.timeline-item')).toContainText('고정')
+  await page.goto('/#/login')
+  await page.getByRole('button', { name: '여행자 B', exact: true }).click()
+  await expect(page).toHaveURL(/#\/trips$/)
+  const saved = await page.request.post('/api/trips', { data: trip, headers: { 'X-Jeju-Request': '1' } })
+  expect(saved.ok()).toBe(true)
+  const stored = (await saved.json()).data as Trip
+  await page.goto('/#/trips/' + stored.id)
+  await expect(page.locator('.timeline-item')).toContainText('성산일출봉')
+  const reloaded = (await (await page.request.get('/api/trips/' + stored.id)).json()).data as Trip
+  expect(reloaded.prefs.visited).toEqual(prefs.visited)
+  expect(reloaded.prefs.exclude).toEqual(prefs.exclude)
+  expect(reloaded.days).toEqual(trip.days)
+
+  const legacyRequest = await page.request.post('/api/plans/generate', {
+    headers: { 'X-Jeju-Request': '1' },
+    data: { prefs: { ...prefs, required: ['dongmun'] }, title: 'Conflict check', key: crypto.randomUUID() },
+  })
+  expect(legacyRequest.ok()).toBe(true)
+  const generated = (await legacyRequest.json()).data
+  expect(generated.trip.days.flatMap((day: Trip['days'][number]) => day.items.map(item => item.place))).not.toContain('dongmun')
+  expect(generated.warnings).toContainEqual({ key: 'requiredConflict', place: 'dongmun' })
 })
