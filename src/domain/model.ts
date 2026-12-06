@@ -34,8 +34,8 @@ export const catalogFactsSchema = z.array(z.object({
 })).max(3)
 export const catalogRefsSchema = z.partialRecord(catalogProvider, z.string().min(1).max(100))
 export const placeSchema = z.object({
-  id: idSchema, names: translated, region: z.enum(regions), tags: z.array(z.enum(themes)).min(1).max(7),
-  category: z.enum(['landmark', 'beach', 'museum', 'market', 'cafe', 'restaurant', 'experience', 'shopping']),
+  id: idSchema, names: translated, region: z.enum(regions), tags: z.array(z.enum(themes)).max(7),
+  category: z.enum(['landmark', 'beach', 'museum', 'market', 'cafe', 'restaurant', 'experience', 'shopping', 'transitHub']),
   lat: z.number().min(33).max(34), lng: z.number().min(125).max(128),
   setting: z.enum(['indoor', 'outdoor', 'mixed', 'unknown']), minutes: z.number().int().min(15).max(240),
   price: z.number().int().min(0).max(1000000).nullable(), hours: z.tuple([time, time]).nullable(),
@@ -59,7 +59,8 @@ export const placeSchema = z.object({
       .refine(h => h.open < h.lastEntry && h.lastEntry <= h.close)).min(1),
   }).optional(),
   photo: z.enum(['east', 'west', 'north', 'south', 'forest']).optional(),
-}).refine(place => !place.hours || place.hours[0] < place.hours[1], { message: 'hours' })
+}).refine(place => place.category === 'transitHub' || place.tags.length > 0, { message: 'tags' })
+  .refine(place => !place.hours || place.hours[0] < place.hours[1], { message: 'hours' })
 export type Place = z.infer<typeof placeSchema>
 const date = z.iso.date().refine(value => value >= '2000-01-01' && value <= '2100-12-31')
 export const preferencesSchema = z.object({
@@ -163,12 +164,17 @@ export const statSchema = z.object({
 }).refine(stat => stat.end >= stat.start && stat.observed >= stat.end)
 export type TourismStat = z.infer<typeof statSchema>
 
+export type TransitDetails = {
+  steps: ({ type: 'walk'; minutes: number; meters: number }
+    | { type: 'bus'; minutes: number; buses: string[]; board: string; alight: string })[]
+  transfers: number; walkingMinutes: number; walkingMeters: number
+}
 export type RoadLeg = {
   from: string; to: string; km: number | null; minutes: number | null
   state: 'live' | 'cached' | 'estimated' | 'unknown'; source: string; at: string | null
-  points?: [number, number][]
+  points?: [number, number][]; transit?: TransitDetails
 }
 export type RuntimeInfo = {
   production: boolean; mapKey: string | null
-  directions: boolean; forecasts: boolean
+  directions: boolean; forecasts: boolean; transit?: boolean
 }

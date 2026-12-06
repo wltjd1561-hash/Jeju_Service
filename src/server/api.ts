@@ -10,7 +10,7 @@ import { defaultPrefs, idSchema, locales, modes, parties, placeSchema, preferenc
   type Place, type Replan, type RoadLeg, type SessionUser, type Snapshot, type Trip } from '../domain/model'
 import { adjustedRating, byPlace, constraints, copySnapshot, generate, haversine, replan, score, algorithm, snapshot, totals } from '../domain/planning'
 import { analytics, filters } from './analytics'
-import { cachedProvider, connections, demoDirections, kakaoDirections, kmaObservations, routeSource, unavailable, weatherSource } from './providers'
+import { cachedProvider, connections, demoDirections, kakaoDirections, kmaObservations, odsayDirections, routeSource, transitSource, unavailable, weatherSource } from './providers'
 import { digest, json, matches, parse, password, stamp, Store, token } from './store'
 
 class ApiError extends Error {
@@ -51,8 +51,10 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
   const api = express.Router()
   const weatherKey = process.env.KMA_SERVICE_KEY
   const directionsKey = process.env.KAKAO_MOBILITY_REST_API_KEY
+  const transitKey = process.env.ODSAY_SERVER_API_KEY?.trim()
   const weather = weatherKey ? cachedProvider(kmaObservations(weatherKey), 15 * 60 * 1000) : null
   const directions = directionsKey ? kakaoDirections(directionsKey) : null
+  const transit = transitKey ? odsayDirections(transitKey) : null
   const forecasts = forecastProvider ?? (weatherKey?.trim() ? kmaForecast(weatherKey.trim()) : null)
   const availablePlaces = (visible = true) => store.places(visible).filter(place => !config.production || place.state === 'verified')
   const prefsFor = (prefs: ReturnType<typeof defaultPrefs>) => ({ ...prefs, age: '' as const,
@@ -141,7 +143,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
   const release = revision && /^[0-9a-f]{40}$/i.test(revision) ? { revision, startedAt: stamp() } : undefined
   api.get('/health', routeHandler(() => ({ ready: true, connections, release })))
   api.get('/runtime', routeHandler(() => ({ production: config.production,
-    mapKey: config.mapKey ?? null, directions: Boolean(directions), forecasts: Boolean(forecasts) })))
+    mapKey: config.mapKey ?? null, directions: Boolean(directions), transit: Boolean(transit), forecasts: Boolean(forecasts) })))
   api.get('/session', routeHandler((_req, res) => res.locals.user ?? null))
   api.post('/auth/login', routeHandler((req, res) => {
     const data = credentials.parse(req.body)
@@ -224,22 +226,25 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
   }))
   api.post('/routes/day', routeHandler(async (req, res) => {
     const user = authenticated(res)
-    limit('road:' + user.id, 8)
-    const body = z.object({ stops: z.array(idSchema).min(2).max(12) }).parse(req.body)
+    const body = z.object({ stops: z.array(idSchema).min(2).max(12), mode: z.enum(['car', 'transit']).default('car') }).parse(req.body)
+    const provider = body.mode === 'transit' ? transit : directions
+    const source = body.mode === 'transit' ? transitSource : routeSource
+    limit('day-route:' + body.mode + ':' + user.id, 8)
     const placeMap = byPlace(availablePlaces())
     const stops = body.stops.map(id => placeMap.get(id) ?? notFound())
-    if (!directions || stops.some(place => place.state !== 'verified')) return []
+    if (!provider || stops.some(place => place.state !== 'verified')) return []
     const pairs = stops.slice(1).map((to, index) => ({ from: stops[index], to }))
     const unique = [...new Map(pairs.map(pair => [pair.from.id + ':' + pair.to.id, pair])).values()]
-    limit('road-provider', 24, 60000, unique.length)
+    limit('day-route-provider:' + body.mode, 24, 60000, unique.length)
     const segments: RoadLeg[] = []
     for (let index = 0; index < unique.length; index += 4) {
       const block = await Promise.all(unique.slice(index, index + 4).map(async pair => {
-        const result = pair.from.id === pair.to.id || pair.from.island || pair.to.island
-          ? unavailable<{ km: number; minutes: number; points?: [number, number][] }>(routeSource)
-          : await directions({ ...pair, mode: 'car' })
-        return { from: pair.from.id, to: pair.to.id, km: result.data?.km ?? null, minutes: result.data?.minutes ?? null,
-          points: result.data?.points, state: result.state, source: result.source, at: result.at }
+        const ids = { from: pair.from.id, to: pair.to.id }
+        if (ids.from === ids.to || pair.from.island || pair.to.island)
+          return { ...ids, km: null, minutes: null, state: 'unknown' as const, source, at: null }
+        const result = await provider({ ...pair, mode: body.mode })
+        return { ...ids, km: result.data?.km ?? null, minutes: result.data?.minutes ?? null,
+          points: result.data?.points, transit: result.data?.transit, state: result.state, source: result.source, at: result.at }
       }))
       segments.push(...block)
     }

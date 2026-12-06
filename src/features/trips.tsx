@@ -7,7 +7,7 @@ import { addDays, asMinutes, defaultPrefs, minutes, modes, replanSchema, trigger
   type Day, type Item, type Place, type Preferences, type Replan, type ReplanInput, type Snapshot, type Trip, type Warning, type WeatherEvidence } from '../domain/model'
 import { blank, byPlace, constraints, cost, itemAt, totals } from '../domain/planning'
 import { Alert, Arrow, Badge, Check, Confirm, Empty, Field, Load, LocalDate, Modal, Money, PageHead, PlaceCard, RemoteBlock, SearchBox, Select, Warnings, placeName } from '../ui/common'
-import { CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TripCard, useRoadRoute } from '../ui/itinerary'
+import { CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TripCard, useDayRoute } from '../ui/itinerary'
 import { PlacePicker, PreferencesFields } from './planner'
 import { addToDraft, clearDraft, draftPath, listDrafts, saveDraft, savedDraft } from './trip-draft'
 
@@ -140,7 +140,8 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
   const map = byPlace(places)
   const index = Math.min(day, trip.days.length - 1)
   const current = trip.days[index]
-  const roads = useRoadRoute(current, trip.prefs, Boolean(runtime?.directions && user))
+  const byBus = trip.prefs.mode === 'transit'
+  const roads = useDayRoute(current, trip.prefs, Boolean(user && (byBus ? runtime?.transit : runtime?.directions)))
   const saved = trip.revision > 0
   const dirty = JSON.stringify(trip) !== JSON.stringify(lastSaved)
   const warnings = [...generatedWarnings, ...constraints(trip, map, roads.legs)]
@@ -283,7 +284,7 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
       </div>}
     </section>
     <CostPanel trip={trip} roads={roads.legs}/>
-    {(roads.loading || roads.failed) && <p className="muted" role="status">{t(roads.failed ? 'roadUnavailable' : 'roadLoading')}</p>}
+    {(roads.loading || roads.failed) && <p className="muted" role="status">{t(byBus ? (roads.failed ? 'busUnavailable' : 'busLoading') : (roads.failed ? 'roadUnavailable' : 'roadLoading'))}</p>}
     <Warnings warnings={warnings}/>
     {warnings.some(warning => warning.key === 'budgetConflict') && <Link className="text-link" to="/explore?needs=free">{t('addFree')}<Arrow/></Link>}
     <div className="results-bar"><DayTabs count={trip.days.length} day={index} setDay={i => { setDay(i); select('') }}/><span className="muted"><LocalDate value={current.date}/></span></div>
@@ -311,7 +312,7 @@ function TripEditor({ initial, initialWarnings = [], updateRemote, refresh }: {
           }}/>
         <button className="button secondary" onClick={() => setAdding(true)}><Plus size={17}/>{t('addPlace')}</button>
       </section>
-      <aside className="editor-map"><DayMap roads={roads.legs} day={current} prefs={trip.prefs} selected={selected} select={id => {
+      <aside className="editor-map"><DayMap roads={byBus ? undefined : roads.legs} day={current} prefs={trip.prefs} selected={selected} select={id => {
         select(id)
         document.getElementById('stop-' + id)?.scrollIntoView({ block: 'nearest' })
       }}/><div className="map-caption"><span>{t('mode')}: {t(trip.prefs.mode)}</span><span>{t('legAssumptions')}</span></div></aside>

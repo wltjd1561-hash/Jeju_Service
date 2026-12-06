@@ -28,8 +28,10 @@ export function route(day: Day, places: Map<string, Place>, prefs: Preferences, 
     .map(road => [road.from + ':' + road.to, road]))
   const between = (from: Place, to: Place) => {
     const road = segments.get(from.id + ':' + to.id)
-    if (prefs.mode === 'car' && road && road.km !== null && road.minutes !== null) return road
-    return { ...leg(from, to, prefs.mode), state: 'estimated' as const, at: null, source: '' }
+    if (prefs.mode === 'car' && road && !road.transit && road.km !== null && road.minutes !== null) return road
+    if (prefs.mode === 'transit' && road?.transit && road.minutes !== null)
+      return { ...road, km: road.km ?? leg(from, to, prefs.mode).km }
+    return { ...leg(from, to, prefs.mode), state: 'estimated' as const, at: null, source: '', transit: undefined }
   }
   let from = findPlace(places, prefs.from ?? prefs.stay)
   const legs = day.items.flatMap(item => {
@@ -100,6 +102,7 @@ export function blank(prefs: Preferences, title: string, origin: Trip['origin'] 
 }
 export function eligible(place: Place, p: Preferences) {
   return !place.hidden && !place.island && !p.exclude.includes(place.id)
+    && (place.category !== 'transitHub' || p.required.includes(place.id))
 }
 export function windowsFor(place: Place, day: string) {
   const weekday = (['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const)[new Date(day + 'T00:00:00Z').getUTCDay()]

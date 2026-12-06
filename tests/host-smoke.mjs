@@ -75,7 +75,8 @@ try {
   await createMember(bob,'Mobile QA')
   const places=await alice.evaluate(async()=> (await (await fetch('/api/places/catalog')).json()).data)
   const supplement=JSON.parse(readFileSync(new URL('../data/official/jeju-catalog-supplement.json', import.meta.url)))
-  assert.equal(places.length,312+supplement.additions.length)
+  const hubs=JSON.parse(readFileSync(new URL('../data/official/jeju-transport-hubs.json', import.meta.url)))
+  assert.equal(places.length,312+supplement.additions.length+hubs.length)
   const [from,to]=places.filter(place=>place.region==='east'&&!place.island)
   for (const [page,path] of [[alice,'/plan'],[bob,'/plan?catalog=verified']]) {
     await page.goto(origin+'/#'+path)

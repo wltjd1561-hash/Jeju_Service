@@ -27,3 +27,5 @@ Overpass 질의의 지리 바운드는 `(33.14,126.12,33.58,127.00)`이다. 검�
 | 15049995 CSV | `62415d38b70d715562c0f7d694672bcbaab3bb9c11838bc0b5142b5f06e4fc2e` |
 | 15084198 CSV | `f71686d5cef852a8418b4e2e73015b9be312534de0a4f4f284c3259f4c4306a6` |
 | Overpass JSON | `e0a9c7ffb66d6015d707b40da6c43c0af1c998488d7b258c4560119e63a582da` |
+
+`jeju-transport-hubs.json`은 [관광안내소 표준자료](https://www.data.go.kr/data/15013112/standard.do)의 터미널 1층 좌표로 제주국제공항 교통 거점 1개를 추가한다. 일정 출발·도착지에 사용할 수 있으며 기존 카탈로그 장소 354개의 ID는 유지한다.

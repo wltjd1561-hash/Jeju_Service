@@ -44,10 +44,12 @@ test('P01 — true data files retain origins, scope and comparative impact', () 
     const ids = new Set(verified.map(place => place.id))
     assert.equal(originalIds.length, 312)
     assert(originalIds.every(id => ids.has(id)))
-    assert.equal(verified.length, originalIds.length + supplement.additions.length)
+    const hubs = JSON.parse(readFileSync(new URL('jeju-transport-hubs.json', officialDir), 'utf8')) as Place[]
+    assert(hubs.every(place => ids.has(place.id)))
+    assert.equal(verified.length, originalIds.length + supplement.additions.length + hubs.length)
     assert.equal(store.one('SELECT count(*) AS n FROM stats')?.n, 297)
     assert(verified.every(place => Boolean(place.rights && place.sourceId && place.updated)))
-    assert.equal(new Set(verified.map(place => place.category)).size, 7)
+    assert.equal(new Set(verified.filter(place => place.category !== 'transitHub').map(place => place.category)).size, 7)
     const seongsan = verified.find(place => place.names.ko === '성산일출봉')!
     const official = verifiedSignals(store, verified)
     const inputs = { ...defaultPrefs(), catalog: 'verified' as const, region: 'east' as const, required: [seongsan.id], interests: ['food' as const] }

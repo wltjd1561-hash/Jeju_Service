@@ -1,10 +1,11 @@
 import { z } from 'zod'
-import type { Place } from '../domain/model'
+import type { Place, TransitDetails } from '../domain/model'
+import { odsayRequest, parseOdsay } from './odsay-response'
 import { leg } from '../domain/planning'
 
 export type Observation<T> = { state: 'live' | 'cached' | 'estimated' | 'unknown'; data: T | null; source: string; at: string | null; reason?: string }
 export type Provider<T, I> = (input: I) => Promise<Observation<T>>
-type Direction = { km: number | null; minutes: number | null; points?: [number, number][] }
+type Direction = { km: number | null; minutes: number | null; points?: [number, number][]; transit?: TransitDetails }
 export type RouteRequest = { from: Place; to: Place; mode: 'car' | 'transit' | 'walk' }
 export const routeSource = 'https://developers.kakaomobility.com/guide/navi-api/start'
 export const weatherSource = 'https://www.data.go.kr/data/15084084/openapi.do'
@@ -41,6 +42,18 @@ export function kakaoDirections(key: string, client = fetch): Provider<Direction
     }
     return { state: 'live', source: routeSource, at: new Date().toISOString(),
       data: { km: route.summary.distance / 1000, minutes: Math.round(route.summary.duration / 60), points } }
+  }
+}
+export const transitSource = 'https://lab.odsay.com/guide/releaseReference'
+export function odsayDirections(key: string, client = fetch): Provider<Direction, RouteRequest> {
+  return async ({ from, to, mode }) => {
+    if (mode !== 'transit' || from.island || to.island) return unavailable(transitSource, 'unsupported')
+    const request = odsayRequest([from.lng, from.lat], [to.lng, to.lat], key)
+    const query = await requestJson(request, {}, client)
+    if (query.error) return unavailable(transitSource, query.error)
+    const data = parseOdsay(query.payload)
+    return data ? { state: 'live', source: transitSource, at: new Date().toISOString(), data }
+      : unavailable(transitSource, 'noUsableRoute')
   }
 }
 export const demoDirections: Provider<Direction, RouteRequest> = async ({ from, to, mode }) => ({

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "jeju-airport-terminal",
+    "names": { "ko": "제주국제공항", "en": "Jeju International Airport", "ja": "済州国際空港" },
+    "aliases": ["제주공항", "Jeju Airport", "CJU"],
+    "sourceId": "15013112-제주종합관광안내센터",
+    "region": "north",
+    "tags": [],
+    "category": "transitHub",
+    "lat": 33.5070772,
+    "lng": 126.4934311,
+    "setting": "indoor",
+    "minutes": 15,
+    "price": null,
+    "hours": null,
+    "island": false,
+    "hidden": false,
+    "address": "제주특별자치도 제주시 공항로 2",
+    "source": "https://www.data.go.kr/data/15013112/standard.do",
+    "state": "verified",
+    "updated": "2026-08-31",
+    "rights": "공공데이터포털 전국관광안내소 표준데이터"
+  }
+]

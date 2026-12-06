@@ -15,18 +15,19 @@ export function DayTabs({ count, day, setDay }: { count: number; day: number; se
       {locale === 'en' ? 'Day ' + (index + 1) : (index + 1) + t('day')}
     </button>)}</div>
 }
-export function useRoadRoute(day: Day, prefs: Preferences, enabled: boolean) {
+export function useDayRoute(day: Day, prefs: Preferences, enabled: boolean) {
   const { places } = useApp()
   const selected = [prefs.from ?? prefs.stay, ...day.items.filter(item => item.visit !== 'skipped').map(item => item.place),
     prefs.to ?? prefs.stay].filter((id): id is string => Boolean(id))
   const sameCatalog = selected.every(id => places.some(place => place.id === id && place.state === 'verified'))
-  const key = enabled && prefs.mode === 'car' && sameCatalog && selected.length > 1 && selected.length <= 12 ? selected.join(':') : ''
+  const key = enabled && prefs.mode !== 'walk' && sameCatalog && selected.length > 1 && selected.length <= 12 ? [prefs.mode, ...selected].join(':') : ''
   const [result, setResult] = useState<{ key: string; legs: RoadLeg[]; failed: boolean }>()
   useEffect(() => {
     if (!key) return
     const controller = new AbortController()
     const timeout = setTimeout(() => {
-      api<RoadLeg[]>('/routes/day', 'POST', { stops: key.split(':') }, AbortSignal.any([controller.signal, AbortSignal.timeout(13000)]))
+      const [mode, ...stops] = key.split(':')
+      api<RoadLeg[]>('/routes/day', 'POST', { stops, mode }, AbortSignal.any([controller.signal, AbortSignal.timeout(13000)]))
         .then(legs => { if (!controller.signal.aborted) setResult({ key, legs, failed: !legs.some(leg => leg.state === 'live' || leg.state === 'cached') }) })
         .catch(() => { if (!controller.signal.aborted) setResult({ key, legs: [], failed: true }) })
     }, 360)
@@ -41,7 +42,7 @@ export function CostPanel({ trip, roads }: { trip: Trip; roads?: RoadLeg[] }) {
   const travel = totals(trip, map, roads)
   return <div className="card cost-panel">
     <div><p>{t(money.unknown ? 'partial' : 'cost')} · {t('estimated')}</p><strong><Money amount={money.total}/></strong><small>{t('person')} <Money amount={money.perPerson}/>{money.unknown > 0 && ' · ' + t('missingCost') + ' ' + money.unknown}</small></div>
-    <div><p>{t('travel')}{roads?.some(road => road.state === 'live') && ' · ' + t('roadPartial')}</p><strong>{travel.km.toFixed(1)} km</strong><small>≈ {travel.minutes} {t('minute')}{travel.unknown > 0 && ' · ' + t('unknown')}</small></div>
+    <div><p>{t('travel')}{roads?.some(road => road.state === 'live') && ' · ' + t(trip.prefs.mode === 'transit' ? 'busPartial' : 'roadPartial')}</p><strong>{travel.km.toFixed(1)} km</strong><small>≈ {travel.minutes} {t('minute')}{travel.unknown > 0 && ' · ' + t('unknown')}</small></div>
     <details>
       <summary>{t('assumptions')}</summary>
       <div><p>{t('partial')} · {t('missingCost')} {money.unknown}</p>
@@ -55,6 +56,33 @@ function span(start: string, duration: number) {
   const end = asMinutes(start) + duration
   return start + '–' + String(Math.floor(end / 60)).padStart(2, '0') + ':' + String(end % 60).padStart(2, '0')
 }
+const jejuBusTimetables = 'https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule'
+
+function BusSegment({ segment }: { segment: Pick<RoadLeg, 'minutes' | 'transit' | 'source' | 'at'> }) {
+  const { t } = useApp()
+  const timetable = <a className="text-link" href={jejuBusTimetables} target="_blank" rel="noreferrer">{t('busTimetable')}</a>
+  if (!segment.transit) return <div className="leg bus-leg">
+    <span>{t('estimated')} · {segment.minutes === null ? t('unknown') : '≈ ' + segment.minutes + ' ' + t('minute')}</span>
+    {timetable}
+  </div>
+  const details = segment.transit
+  return <details className="leg bus-leg">
+    <summary>{t('busRouteDetails')} · {t('busDuration')} {segment.minutes} {t('minute')}</summary>
+    <p>{t('walk')} {details.walkingMinutes} {t('minute')} · {t('busTransfers')} {details.transfers}</p>
+    <ol>{details.steps.map((step, index) => step.type === 'walk'
+      ? <li key={index}>{t('walk')} {step.minutes} {t('minute')} · {step.meters} m</li>
+      : <li key={index}><strong>{t('busNumber')} {step.buses.join(' / ')}</strong>
+        <div>{t('busBoard')} {step.board} → {t('busAlight')} {step.alight}</div>
+        <span>{step.minutes} {t('minute')}</span>
+      </li>)}</ol>
+    <div className="bus-sources">
+      <a className="text-link" href={segment.source} title={segment.at ?? undefined} target="_blank" rel="noreferrer">ODsay</a>
+      {timetable}
+    </div>
+    <p className="muted">{t('busScheduleNotice')}</p>
+  </details>
+}
+
 export function Timeline({ day, prefs, map, selected, select, editing, change, move, remove, dayCount, dayIndex, onMoveDay, roads }: {
   day: Day; prefs: Preferences; map: Map<string, Place>; selected: string; select?: (id: string) => void;
   roads?: RoadLeg[]; editing?: boolean; change?: (id: string, patch: Partial<Item>) => void; move?: (id: string, direction: number) => void;
@@ -63,6 +91,7 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
   const { t, locale } = useApp()
   const [open, setOpen] = useState<string | null>(null)
   const segments = route(day, map, prefs, roads)
+  const arrival = segments.find(segment => !segment.item)
   if (!day.items.length) return <Empty>{t('emptyDay')}</Empty>
   let n = 0
   return <ol className="timeline"><li className="timeline-edge"><MapPin size={17}/>{t('from')} · {placeName(findPlace(map, prefs.from ?? prefs.stay), locale, '—')}</li>
@@ -73,7 +102,7 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
       const segment = segments.find(segment => segment.item === item.id)
       const number = item.kind === 'place' ? n : item.kind === 'meal' ? <Utensils size={15}/> : <Coffee size={15}/>
       return <li className={'timeline-item' + (selected === item.id ? ' selected' : '')} key={item.id} id={'stop-' + item.id}>
-        {segment && <div className="leg"><Route size={13}/>{segment.km?.toFixed(1)} km · {segment.minutes === null ? t('unknown') : (segment.state === 'estimated' ? '≈ ' : '') + segment.minutes + ' ' + t('minute')}{segment.at && <a className="text-link" href={segment.source} target="_blank" rel="noreferrer" title={segment.at}>{t('roadLive')}</a>}</div>}
+        {segment && (prefs.mode === 'transit' ? <BusSegment segment={segment}/> : <div className="leg"><Route size={13}/>{segment.km?.toFixed(1)} km · {segment.minutes === null ? t('unknown') : (segment.state === 'estimated' ? '≈ ' : '') + segment.minutes + ' ' + t('minute')}{segment.at && <a className="text-link" href={segment.source} target="_blank" rel="noreferrer" title={segment.at}>{t('roadLive')}</a>}</div>)}
         <div className="timeline-node">{select
           ? <button type="button" className="stop-number" aria-label={name} aria-pressed={selected === item.id} onClick={() => select(item.id)}>{number}</button>
           : <span className="stop-number" aria-hidden="true">{number}</span>}
@@ -109,7 +138,8 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
       </li>
     })}
     <li className="timeline-edge"><MapPin size={17}/>{t('to')} · {placeName(findPlace(map, prefs.to ?? prefs.stay), locale, '—')}
-      {segments.find(segment => !segment.item) && <span className="muted"> · {segments.find(segment => !segment.item)?.km?.toFixed(1)} km</span>}</li>
+      {arrival && (prefs.mode === 'transit' ? null : <span className="muted"> · {arrival.km?.toFixed(1)} km</span>)}</li>
+    {arrival && prefs.mode === 'transit' && <li><BusSegment segment={arrival}/></li>}
   </ol>
 }
 

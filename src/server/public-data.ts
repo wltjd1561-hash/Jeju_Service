@@ -38,10 +38,28 @@ function refreshVisitInfo(store: Store, places: Place[]) {
       agency: '제주관광공사', license: '공식 방문 안내 링크 및 사실 정보', notes: '성산일출봉 방문 정보', updated: '2026-12-04' }))
   })
 }
+function loadTransportHubs(store: Store) {
+  const id = 'jeju-transport-hubs-v1'
+  if (store.one('SELECT 1 FROM sources WHERE id=?', id)) return
+  const raw: unknown[] = JSON.parse(readFileSync(new URL('../../data/official/jeju-transport-hubs.json', import.meta.url), 'utf8'))
+  const places = raw.map(place => placeSchema.parse(place))
+  store.tx(() => {
+    if (store.one('SELECT 1 FROM sources WHERE id=?', id)) return
+    for (const place of places) {
+      if (!store.one('SELECT 1 FROM places WHERE id=?', place.id)) store.upsertPlace(place)
+    }
+    store.run('INSERT INTO sources VALUES(?,?)', id, JSON.stringify({
+      id, url: 'https://www.data.go.kr/data/15013112/standard.do', agency: '제주특별자치도 관광안내소',
+      license: '공공데이터포털 표준데이터, 출처 표시', notes: 'Jeju Airport terminal transit anchor', updated: '2026-08-31',
+    }))
+  })
+}
+
 export function loadVerifiedData(store: Store) {
   seedArrivalSnapshot(store)
   if (store.one('SELECT 1 FROM sources WHERE id=?', visitBatch) && store.one('SELECT 1 FROM sources WHERE id=?', batchId)) {
     loadCatalogSupplement(store)
+    loadTransportHubs(store)
     return
   }
   const read = (name: string): unknown[] => JSON.parse(readFileSync(new URL('../../data/official/' + name, import.meta.url), 'utf8'))
@@ -67,6 +85,7 @@ export function loadVerifiedData(store: Store) {
   })
   refreshVisitInfo(store, places)
   loadCatalogSupplement(store)
+  loadTransportHubs(store)
 }
 export function verifiedSignals(store: Store, places: Place[]) {
   const values = store.all("SELECT document FROM stats WHERE json_extract(document,'$.series')='jeju-admissions-2010-2019'")

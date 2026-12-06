@@ -319,6 +319,13 @@ summary { cursor: pointer; color: #1e5f51; font-weight: 720; }
 .stop-time { color: #496758; font-size: 12px; font-weight: 730; }
 .stop-why { margin-top: 4px; font-size: 12px; }
 .stop-why p { margin-top: 2px; }
+.bus-leg { overflow-wrap: anywhere; }
+details.bus-leg { display: block; }
+.bus-leg summary { cursor: pointer; font-weight: 650; padding-block: 5px; }
+.bus-leg ol { padding-inline-start: 1.3rem; }
+.bus-leg li + li { margin-block-start: 5px; }
+.bus-leg p { margin-block: 5px; }
+.bus-sources, .bus-leg:not(details) { display: flex; flex-wrap: wrap; gap: 5px 12px; }
 .leg { background: #f1f5ee; padding: 4px 9px; color: #45665a; font-size: 11px; }
 .timeline-edge { font-size: 13px; color: var(--muted); padding: 4px; }
 .stop-edit-controls { display: grid; grid-template-columns: repeat(2, 32px); gap: 4px; }
