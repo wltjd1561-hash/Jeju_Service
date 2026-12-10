@@ -1,3 +1,5 @@
+import { dayAnchors, dayDeadline, transportAnchors } from '../domain/anchors'
+import { usePrivateAnchors } from './private-anchor'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Bookmark, CalendarPlus, Check as CheckIcon, Copy, Link2, Map as MapIcon, Plus, Route, Save, Send, Sparkles } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -7,7 +9,7 @@ import { addDays, asMinutes, minutes, modes, replanSchema, triggers, tripSchema,
   type Day, type Item, type Place, type Preferences, type Replan, type ReplanInput, type Snapshot, type Trip, type Warning, type WeatherEvidence } from '../domain/model'
 import { byPlace, constraints, cost, itemAt, route, summarizeLegs, totals } from '../domain/planning'
 import { Alert, Arrow, Badge, Check, Confirm, Empty, Field, Load, LocalDate, Modal, Money, PageHead, PlaceCard, RemoteBlock, SearchBox, Select, Warnings, placeName } from '../ui/common'
-import { CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TravelNote, TripCard, useRoadRoute } from '../ui/itinerary'
+import { anchorLabel, CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TravelNote, TripCard, useRoadRoute } from '../ui/itinerary'
 import { PlacePicker, PreferencesFields } from './planner'
 import { addToDraft, clearDraft, draftPath, listDrafts, newManualDraft, saveDraft, savedDraft } from './trip-draft'
 
@@ -159,11 +161,20 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
   const [mobileView, setMobileView] = useState('list')
   const [generatedWarnings, setGeneratedWarnings] = useState(initialWarnings)
   const nav = useNavigate()
-  const map = byPlace(places)
+  const anchorState = usePrivateAnchors(trip.prefs)
+  const map = byPlace([...places, ...anchorState.places])
   const index = Math.min(day, trip.days.length - 1)
   const current = trip.days[index]
   const roads = useRoadRoute(current, trip.prefs, Boolean(runtime?.directions && user))
-  const travel = summarizeLegs(route(current, map, trip.prefs, roads.legs))
+  const segments = route(current, map, trip.prefs, roads.legs)
+  const travel = summarizeLegs(segments)
+  const finalLeg = segments.find(leg => !leg.item)
+  const lastEnd = current.items.filter(item => item.visit !== 'skipped')
+    .reduce((end, item) => Math.max(end, asMinutes(item.time) + item.duration), 0) || 9 * 60
+  const cutoff = dayDeadline(current.date, trip.prefs)
+  const arrival = finalLeg && finalLeg.minutes !== null ? lastEnd + finalLeg.minutes : null
+  const lateArrival = trip.prefs.dailyAnchors && finalLeg && arrival !== null && arrival > cutoff
+  const destination = dayAnchors(current.date, trip.prefs).to
   const saved = trip.revision > 0
   const dirty = JSON.stringify(trip) !== JSON.stringify(lastSaved)
   const warnings = [...generatedWarnings, ...constraints(trip, map, roads.legs)]
@@ -256,9 +267,12 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
         const last = value.items.at(-1)!
         const extra = extras[0]
         const start = asMinutes(last.time) + last.duration + 25
-        if (!extra || start + extra.duration > asMinutes(trip.prefs.deadline)) return value
+        if (!extra || start + extra.duration > dayDeadline(value.date, trip.prefs)) return value
+        const next = { ...value, items: [...value.items, { ...extra, time: minutes(start) }] }
+        const finalMove = route(next, map, trip.prefs).find(leg => !leg.item)?.minutes ?? 0
+        if (trip.prefs.dailyAnchors && start + extra.duration + finalMove > dayDeadline(value.date, trip.prefs)) return value
         used.add(extra.place)
-        return { ...value, items: [...value.items, { ...extra, time: minutes(start) }] }
+        return next
       })
       update({ ...trip, days, run: saved ? trip.run : output.trip.run })
       if (JSON.stringify(days) === JSON.stringify(trip.days)) setGeneratedWarnings([{ key: 'replacementMissing' }])
@@ -266,7 +280,7 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
     finally { setWorking(false) }
   }
   const newManual = trip.origin === 'manual' && !saved
-  const timeWarnings = warnings.filter(({ key }) => ['overlap', 'deadlineConflict', 'requiredConflict', 'hoursConflict', 'islandConflict', 'seasonUnavailable', 'preserveConflict'].includes(key))
+  const timeWarnings = warnings.filter(({ key }) => ['overlap', 'deadlineConflict', 'arrivalRequiredConflict', 'requiredConflict', 'hoursConflict', 'islandConflict', 'seasonUnavailable', 'preserveConflict'].includes(key))
   const otherWarnings = warnings.filter(({ key }) => key !== 'hoursUnknown' && !timeWarnings.some(warning => warning.key === key))
   const toolbar = (
     <section className="card panel toolbar-panel">
@@ -291,8 +305,8 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
         <Field label={t('title')}><input maxLength={100} value={trip.title} onChange={e => update({ ...trip, title: e.target.value })}/></Field>
         <Field label={t('start')}><input type="date" min="2000-01-01" max="2100-12-17" value={trip.prefs.start}
           onChange={e => { if (e.target.value && e.target.value.length === 10) prefs({ ...trip.prefs, start: e.target.value }) }}/></Field>
-        <PlacePicker label={t('from')} value={trip.prefs.from} change={from => prefs({ ...trip.prefs, from })}/>
-        <PlacePicker label={t('to')} value={trip.prefs.to} change={to => prefs({ ...trip.prefs, to })}/>
+        <PlacePicker label={t('from')} choices={trip.prefs.dailyAnchors ? [...transportAnchors, ...places] : places} value={trip.prefs.from} change={from => prefs({ ...trip.prefs, from })}/>
+        <PlacePicker label={t('to')} choices={trip.prefs.dailyAnchors ? [...transportAnchors, ...places] : places} value={trip.prefs.to} change={to => prefs({ ...trip.prefs, to, returnPoint: undefined })}/>
         <Select label={t('mode')} value={trip.prefs.mode} options={modes} onChange={mode => prefs({ ...trip.prefs, mode: mode as Preferences['mode'] })}/>
         <Select label={t('visit')} value={trip.status} options={['planned', 'ongoing', 'finished']} onChange={status => update({ ...trip, status: status as Trip['status'] })}/>
       </div>}
@@ -315,6 +329,13 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
     </section>}
     {newManual && toolbar}
     <div className="results-bar"><DayTabs count={trip.days.length} day={index} setDay={i => { setDay(i); select('') }}/><span className="muted"><LocalDate value={current.date}/></span></div>
+    {anchorState.loading && <p className="muted" role="status">{t('anchorLoading')}</p>}
+    {anchorState.failed && <Alert>{t('anchorResolveFailed')}</Alert>}
+    {lateArrival && <Alert>{t('arrivalSegmentLate')} · {anchorLabel(map, finalLeg.from, trip.prefs, locale)}
+      {' → '}{anchorLabel(map, destination, trip.prefs, locale)} · {t('arrivalBy')} {minutes(cutoff)}
+      {' · '}{t('arrivalExpected')} {minutes(arrival % 1440)}{arrival >= 1440 && ' (' + t('nextDay') + ')'}</Alert>}
+    {trip.prefs.dailyAnchors && current.date === trip.prefs.end && trip.prefs.arrivalBy && destination &&
+      (!finalLeg || finalLeg.minutes === null) && !anchorState.loading && <Alert>{t('arrivalUnconfirmed')} · {anchorLabel(map, destination, trip.prefs, locale)}</Alert>}
     {(roads.loading || roads.failed) && <p className="road-lookup-status muted" role="status">{t(roads.failed ? 'roadUnavailable' : 'roadLoading')}</p>}
     <div className="segmented mobile-map-switch">
       <button aria-pressed={mobileView === 'list'} onClick={() => setMobileView('list')}>{t('list')}</button>
@@ -340,7 +361,7 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
           emptyAction={<button className="button primary" onClick={() => setAdding(true)}><Plus size={17}/>{t('firstPlace')}</button>}/>
         {!!current.items.length && <button className="button secondary" onClick={() => setAdding(true)}><Plus size={17}/>{t('addPlace')}</button>}
       </section>
-      <aside className="editor-map"><DayMap roads={roads.legs} day={current} prefs={trip.prefs} selected={selected} select={id => {
+      <aside className="editor-map"><DayMap map={map} roads={roads.legs} day={current} prefs={trip.prefs} selected={selected} select={id => {
         select(id)
         document.getElementById('stop-' + id)?.scrollIntoView({ block: 'nearest' })
       }}/><div className="map-caption"><span>{t('mode')}: {t(trip.prefs.mode)}</span><TravelNote travel={travel}/></div></aside>
@@ -349,7 +370,7 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
       {!newManual && toolbar}
       <Warnings warnings={otherWarnings}/>
       {warnings.some(warning => warning.key === 'budgetConflict') && <Link className="text-link" to="/explore?needs=free">{t('addFree')}<Arrow/></Link>}
-      <CostPanel trip={trip} roads={roads.legs} travel={travel}/>
+      <CostPanel trip={trip} roads={roads.legs} travel={travel} map={map}/>
       <DraftForecast trip={trip} day={current} map={map}/>
     </div>
     {adding && <AddStop initialCatalog={trip.prefs.catalog} onClose={() => setAdding(false)} select={(place, kind) => {

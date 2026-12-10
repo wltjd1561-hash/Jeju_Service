@@ -586,3 +586,14 @@ dialog .map-plane { height: 216px; }
 .place-sources > :not(summary) { margin-top: 9px; }
 .login-layout { max-width: 495px; display: block; }
 .login-help { margin-top: 12px; }
+
+.anchor-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.anchor-shortcuts button { justify-content: flex-start; text-align: start; white-space: normal; }
+.anchor-shortcuts small, .timeline-edge > small { display: block; color: var(--muted); font-weight: 400; }
+.private-anchor-picker { gap: 6px; min-width: 0; }
+.private-anchor-picker h3 { margin: 0; font-size: 14px; }
+.anchor-search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: stretch; }
+.anchor-search-results { display: grid; gap: 5px; }
+.anchor-search-results .trip-destination { background: white; color: var(--ink); text-align: start; justify-content: space-between; }
+.anchor-search-results .trip-destination[aria-pressed=true] { border-color: var(--green); background: var(--green-light); }
+.anchor-preview .map-plane { height: clamp(168px, 27vh, 230px); }

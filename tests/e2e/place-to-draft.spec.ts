@@ -143,7 +143,7 @@ for (const { name, width, height } of sizes) {
       await start.fill(current.start)
       await page.getByLabel('종료일', { exact: true }).fill(current.end)
       await expect(page.getByText('이전에 선택한 시작일이 지났습니다.')).toHaveCount(0)
-      const departure = page.getByRole('group', { name: '출발 장소', exact: true })
+      const departure = page.getByRole('group', { name: '첫날 출발지 (선택)', exact: true })
       const query = departure.getByRole('searchbox')
       await query.fill('아침미소목쟝')
       await expect(departure.getByText('조건에 맞는 결과가 없습니다.')).toBeVisible()

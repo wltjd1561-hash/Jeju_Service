@@ -51,3 +51,9 @@
 기존 5km 격자 단기예보는 재설계와 새 일정에서 재사용한다. 승인된 키를 사용하는 실제 호출과 네 가지 시험 조건을 구분했다. [단기예보 연동 상태](FORECAST_PLANNING.md)
 
 - 제주특별자치도 버스정보시스템의 [공식 경로 검색](https://bus.jeju.go.kr/)과 [시간표](https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule)를 대중교통 일정에 연결한다. JEJU:ON 일정의 추정 이동 시간은 버스정보시스템의 시간표에서 가져온 값이 아니다. [대중교통 표시 및 ODsay 검증](FREE_TRANSIT.md)
+
+### 일정 이동 기준으로 사용하는 교통시설
+
+제주국제공항 국내외 터미널 인근은 공항 안내센터 좌표(공항로 2)를 사용한다. 제주항 연안(임항로 111)과 국제(임항로 191), 제주시외버스터미널(서광로 174)은 전국관광안내소표준데이터의 시설 내·입구 좌표로 구분한다. [공공데이터포털](https://www.data.go.kr/data/15013112/standard.do) · [공항 위치정보](https://www.data.go.kr/data/15002851/fileData.do) · [JDC 항만터미널](https://www.jdcdutyfree.com/mall/customer/harborguide.do)
+
+서귀포버스터미널 명칭은 제주버스정보의 표기, 주소 일주동로 9217은 기관 안내 자료를 참고했다. 좌표는 OpenStreetMap의 터미널 노드에서 가져왔으며 ODbL 1.0이 적용된다. 이 지점들은 일정의 이동 기준이며 체크인·승선·셔틀 시간은 별도로 확인해야 한다. [제주버스정보](https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule?viewtype=4) · [철도산업정보센터](https://www.kric.go.kr/jsp/board/portal/sub05/res/themeEssayDetail.jsp?board_seq=3288) · [OSM 좌표](https://www.openstreetmap.org/node/368736808) · [ODbL](https://www.openstreetmap.org/copyright)

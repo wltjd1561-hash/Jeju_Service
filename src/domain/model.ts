@@ -62,6 +62,16 @@ export const placeSchema = z.object({
 }).refine(place => !place.hours || place.hours[0] < place.hours[1], { message: 'hours' })
 export type Place = z.infer<typeof placeSchema>
 const date = z.iso.date().refine(value => value >= '2000-01-01' && value <= '2100-12-31')
+export const anchorReferenceSchema = z.object({
+  query: z.string().trim().min(2).max(180),
+  method: z.enum(['address', 'keyword']),
+  placeId: z.string().regex(/^[0-9]{1,24}$/).optional(),
+}).refine(value => value.method === 'address' ? !value.placeId : Boolean(value.placeId))
+export type AnchorReference = z.infer<typeof anchorReferenceSchema>
+export type AnchorResult = {
+  name: string; address: string; lat: number; lng: number; method: AnchorReference['method'];
+  placeId?: string; source: 'kakao' | 'demo'
+}
 export const preferencesSchema = z.object({
   catalog: z.enum(['demo', 'verified']).optional(),
   start: date, end: date, party: z.enum(parties), size: z.number().int().min(1).max(12),
@@ -69,6 +79,8 @@ export const preferencesSchema = z.object({
   region: z.enum(['', ...regions]), pace: z.enum(['relaxed', 'balanced', 'active']),
   mode: z.enum(modes), driving: z.enum(['beginner', 'regular', 'experienced']),
   from: nullableId, to: nullableId, stay: nullableId, deadline: time,
+  dailyAnchors: z.literal(true).optional(), lodging: anchorReferenceSchema.optional(), returnPoint: anchorReferenceSchema.optional(),
+  arrivalBy: time.optional(),
   budget: z.number().int().min(0).max(100000000).nullable(), budgetScope: z.enum(['group', 'person']),
   include: z.array(z.enum(costTypes)).max(4), extra: z.number().int().min(0).max(100000000),
   required: z.array(idSchema).max(20), exclude: z.array(idSchema).max(40), visited: z.array(idSchema).max(40),
@@ -173,4 +185,5 @@ export type RuntimeInfo = {
   production: boolean; mapKey: string | null
   odsay?: { key: string; origin: string } | null
   directions: boolean; forecasts: boolean
+  anchorSearch?: 'kakao' | 'demo' | 'off'
 }

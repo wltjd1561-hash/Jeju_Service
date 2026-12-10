@@ -43,15 +43,15 @@ function loadSdk(key: string) {
 type Props = {
   points: Point[]; selected?: string; pick?: (id: string) => void; connect?: boolean
   onArea?: (bounds: [number, number, number, number] | null) => void
-  roads?: RoadLeg[]; initialBounds?: MapBounds; onViewport?: (bounds: MapBounds) => void
+  kakaoOnly?: boolean; roads?: RoadLeg[]; initialBounds?: MapBounds; onViewport?: (bounds: MapBounds) => void
 }
 export function TravelMap(props: Props) {
-  const { runtime } = useApp()
+  const { runtime, t } = useApp()
   const key = runtime?.mapKey
-  if (!key || !props.points.length || props.points.some(point => point.place.state !== 'verified')) return <RouteDiagram {...props}/>
+  if (!key || !props.points.length || props.points.some(point => point.place.state !== 'verified')) return props.kakaoOnly ? <p className="muted">{t('mapSdkUnavailable')}</p> : <RouteDiagram {...props}/>
   return <KakaoMap key={key} {...props} sdkKey={key}/>
 }
-function KakaoMap({ sdkKey, points, selected, pick, onArea, connect, roads, initialBounds, onViewport }: Props & { sdkKey: string }) {
+function KakaoMap({ sdkKey, points, selected, pick, onArea, connect, roads, initialBounds, onViewport, kakaoOnly }: Props & { sdkKey: string }) {
   const { t, locale } = useApp()
   const node = useRef<HTMLDivElement>(null)
   const map = useRef<MapView | null>(null)
@@ -133,7 +133,7 @@ function KakaoMap({ sdkKey, points, selected, pick, onArea, connect, roads, init
     })
     return () => polylines.forEach(line => line.setMap(null))
   }, [layout, segments])
-  if (failed) return <><p className="muted">{t('mapSdkUnavailable')}</p><RouteDiagram points={points} selected={selected} pick={pick} connect={connect} onArea={onArea} initialBounds={initialBounds} onViewport={onViewport}/></>
+  if (failed) return <><p className="muted">{t('mapSdkUnavailable')}</p>{!kakaoOnly && <RouteDiagram points={points} selected={selected} pick={pick} connect={connect} onArea={onArea} initialBounds={initialBounds} onViewport={onViewport}/>}</>
   return <section className="card map-card" aria-label={t('map')}>
     <div className="map-head"><div><h3>{t('map')}</h3><Badge>Kakao Maps</Badge></div>
       {ready && onArea && <button className="button small secondary" onClick={() => {

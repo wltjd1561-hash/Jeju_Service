@@ -1,0 +1,132 @@
+import { mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import { expect, test, type Page } from '@playwright/test'
+import type { Trip } from '../../src/domain/model'
+
+const demoName = '서귀포 돌담 스테이'
+const demoAddress = '서귀포시 예시마을길 17'
+const coastal = '제주항 연안여객터미널'
+const airport = '제주국제공항'
+const headers = { 'X-Jeju-Request': '1' }
+
+async function capture(page: Page, name: string) {
+  const directory = process.env.JEJU_ANCHOR_CAPTURES
+  if (!directory) return
+  await mkdir(directory, { recursive: true })
+  await page.screenshot({ path: join(directory, name + '.jpg'), type: 'jpeg', quality: 86, animations: 'disabled' })
+}
+for (const mobile of [false, true]) test.describe(mobile ? 'mobile' : 'desktop', () => {
+  test.use({ viewport: { width: mobile ? 390 : 1440, height: mobile ? 844 : 940 }, isMobile: mobile, hasTouch: mobile })
+  test('private travel anchors restore and shape each day', async ({ page, browser }) => {
+    const device = mobile ? 'mobile' : 'desktop'
+    await page.goto('/#/plan')
+    const departure = page.getByRole('group', { name: '첫날 출발지 (선택)', exact: true })
+    await departure.getByRole('button', { name: /제주국제공항/ }).click()
+    await expect(departure.getByRole('status')).toHaveText(airport)
+    const lodging = page.locator('.private-anchor-picker').first()
+    const search = lodging.getByRole('searchbox', { name: '숙소 이름 또는 주소 검색' })
+    async function choose(query: string, screenshot?: boolean) {
+      await search.fill(query)
+      await lodging.getByRole('button', { name: '검색', exact: true }).click()
+      const choice = lodging.getByRole('button', { name: /서귀포 돌담 스테이.*예시마을길 17/ })
+      await expect(choice).toBeVisible()
+      await choice.click()
+      await expect(lodging.locator('.map-card')).toBeVisible()
+      if (screenshot) {
+        if (mobile) await lodging.evaluate(element => element.scrollIntoView({ block: 'start' }))
+        else await choice.scrollIntoViewIfNeeded()
+        await capture(page, 'lodging-address-' + device)
+      }
+      await lodging.getByRole('button', { name: '이 위치를 숙소로 설정' }).click()
+      await expect(lodging.getByRole('status')).toHaveText(query)
+    }
+    await choose(demoName)
+    await choose('서귀포시 시연동 17-2')
+    await lodging.getByRole('button', { name: '선택 해제', exact: true }).click()
+    await choose(demoAddress, true)
+    const detail = page.locator('.planner-extra')
+    await detail.locator('summary').first().click()
+    const arrival = page.getByRole('group', { name: '마지막 날 도착지 (선택)', exact: true })
+    await arrival.getByRole('button', { name: /제주항 연안여객터미널.*111/ }).click()
+    await page.getByLabel('도착 마감 시각 (선택)').fill('16:30')
+    await page.reload()
+    await expect(departure.getByRole('status')).toHaveText(airport)
+    await expect(lodging.getByRole('status')).toHaveText(demoAddress)
+    await detail.locator('summary').first().click()
+    await expect(arrival.getByRole('status')).toHaveText(coastal)
+    await expect(page.getByLabel('도착 마감 시각 (선택)')).toHaveValue('16:30')
+    const prefs = await page.evaluate(() => JSON.parse(localStorage.getItem('jeju.planPrefs')!))
+    expect(prefs.lodging).toEqual({ query: demoAddress, method: 'address' })
+    const response = page.waitForResponse(value => value.url().endsWith('/api/plans/generate'))
+    await page.getByRole('button', { name: '일정 생성', exact: true }).click()
+    const result = await response
+    const { data } = await result.json()
+    expect(result.ok()).toBe(true)
+    const trip = data.trip as Trip
+    expect(trip.prefs).toMatchObject({ from: 'anchor-jeju-airport', to: 'anchor-jeju-coastal', dailyAnchors: true, arrivalBy: '16:30' })
+    expect(trip.days.flatMap(value => value.items).every(item => !item.place?.startsWith('anchor-') && !item.place?.startsWith('private-'))).toBe(true)
+    expect(JSON.stringify(trip)).not.toContain('33.25471')
+    const edge = page.locator('.timeline-edge')
+    await expect(edge.first()).toContainText(airport)
+    await expect(edge.last()).toContainText(demoAddress)
+    await expect(page.locator('.day-travel-total strong')).toContainText('km')
+    if (mobile) await page.locator('.day-tabs').evaluate(element => element.scrollIntoView({ block: 'start' }))
+    await capture(page, 'day-one-anchors-' + device)
+
+    await page.getByRole('button', { name: '2일차', exact: true }).click()
+    await expect(edge.first()).toContainText(demoAddress)
+    await expect(edge.last()).toContainText(demoAddress)
+    if (mobile) await page.getByRole('button', { name: '지도', exact: true }).click()
+    await expect(page.locator('.editor-map').getByRole('button', { name: new RegExp(demoName) }).first()).toBeVisible()
+    if (mobile) await page.getByRole('button', { name: '목록', exact: true }).click()
+    if (mobile) await page.locator('.day-tabs').evaluate(element => element.scrollIntoView({ block: 'start' }))
+    await capture(page, 'day-two-anchors-' + device)
+    await page.getByRole('button', { name: '3일차', exact: true }).click()
+    await expect(edge.first()).toContainText(demoAddress)
+    await expect(edge.last()).toContainText(coastal)
+    await expect(edge.last()).toContainText('16:30')
+    await expect(page.locator('.day-travel-total strong')).toContainText('km')
+
+    if (mobile) return
+    await page.goto('/#/login')
+    await page.getByRole('button', { name: '여행자 B', exact: true }).click()
+    await expect(page).toHaveURL(/#\/trips$/)
+    const saved = await page.request.post('/api/trips', { headers, data: trip })
+    expect(saved.ok()).toBe(true)
+    const savedTrip = (await saved.json()).data as Trip
+    const lastDay = savedTrip.days.at(-1)!
+    expect(lastDay.items.length).toBeGreaterThan(0)
+    lastDay.items.at(-1)!.time = '16:20'
+    const patch = await page.request.patch('/api/trips/' + trip.id, { headers, data: savedTrip })
+    expect(patch.ok()).toBe(true)
+    await page.goto('/#/trips/' + trip.id + '?day=3')
+    await expect(page.getByRole('alert').filter({ hasText: '마지막 이동 시간이 부족합니다' })).toContainText(coastal)
+
+    const share = await page.request.post('/api/trips/' + trip.id + '/share', { headers })
+    expect(share.ok()).toBe(true)
+    const token = (await share.json()).data.token
+    const publish = await page.request.post('/api/community', { headers, data: {
+      trip: trip.id, selected: [0, 1, 2], title: '공개 경로 검증', description: '공개 일정에 관광지 이동만 담았습니다.',
+      tags: ['nature'], travelled: false, key: crypto.randomUUID(),
+    } })
+    expect(publish.ok()).toBe(true)
+    const id = (await publish.json()).data.id
+    const guest = await browser.newPage()
+    try {
+      for (const [apiPath, route] of [['/api/share/' + token, '/#/share/' + token], ['/api/community/' + id, '/#/community/' + id]]) {
+        const json = await (await guest.request.get(new URL(apiPath, page.url()).href)).text()
+        for (const value of [demoAddress, demoName, '33.25471', '126.56126', 'private-stay', '"lodging"', '"points"'])
+          expect(json).not.toContain(value)
+        for (const width of [1440, 390]) {
+          await guest.setViewportSize({ width, height: 844 })
+          await guest.goto(new URL(route, page.url()).href)
+          await expect(guest.locator('.snapshot-list')).toBeVisible()
+          if (width === 390) await guest.getByRole('button', { name: '지도', exact: true }).click()
+          await expect(guest.locator('.editor-map')).toBeVisible()
+          await expect(guest.locator('main')).not.toContainText(demoAddress)
+          await expect(guest.locator('[aria-label*="돌담 스테이"]')).toHaveCount(0)
+        }
+      }
+    } finally { await guest.close() }
+  })
+})

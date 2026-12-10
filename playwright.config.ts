@@ -16,6 +16,6 @@ export default defineConfig({
   },
   webServer: {
     url: url + '/api/health', command: 'npm run dev -- --port ' + port,
-    env: { DEMO_DB: ':memory:' }, timeout: 25000, reuseExistingServer: false,
+    env: { DEMO_DB: ':memory:', DEMO_ANCHOR_SEARCH: '1', KAKAO_LOCAL_REST_API_KEY: '' }, timeout: 25000, reuseExistingServer: false,
   },
 })

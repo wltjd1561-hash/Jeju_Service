@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { fixturePlaces } from '../data/fixtures/places'
+import { dayAnchors, dayDeadline, privateStayId, resolvedAnchor } from '../src/domain/anchors'
+import { defaultPrefs, type Preferences } from '../src/domain/model'
+import { blank, byPlace, constraints, generate, itemAt, route, totals } from '../src/domain/planning'
+import { anchorProvider } from '../src/server/anchor-search'
+
+test('daily anchors handle one-day and optional locations while retaining legacy routing', () => {
+  const prefs = {
+    ...defaultPrefs(), dailyAnchors: true, from: 'anchor-jeju-airport', to: 'anchor-jeju-coastal', arrivalBy: '14:00',
+    lodging: { query: '시연 주소 12', method: 'address' },
+  } satisfies Preferences
+  const trip = blank(prefs, 'Anchors')
+  const [first, middle, last] = trip.days
+  assert.deepEqual(dayAnchors(first.date, prefs), { from: prefs.from, to: privateStayId })
+  assert.deepEqual(dayAnchors(middle.date, prefs), { from: privateStayId, to: privateStayId })
+  assert.deepEqual(dayAnchors(last.date, prefs), { from: privateStayId, to: prefs.to })
+  assert.equal(dayDeadline(last.date, prefs), 840)
+  assert.equal(dayDeadline(first.date, prefs), 1080)
+  assert.deepEqual(dayAnchors(first.date, { ...prefs, end: first.date }), { from: prefs.from, to: prefs.to })
+  assert.deepEqual(dayAnchors(last.date, { ...prefs, lodging: undefined }), { from: null, to: prefs.to })
+  assert.deepEqual(dayAnchors(first.date, { ...prefs, lodging: undefined, to: null }), { from: prefs.from, to: null })
+  assert.deepEqual(dayAnchors(first.date, { ...prefs, lodging: undefined, from: null }), { from: null, to: null })
+  assert.deepEqual(dayAnchors(middle.date, { ...prefs, dailyAnchors: undefined, stay: 'seongsan' }), { from: prefs.from, to: prefs.to })
+
+  const lodging = resolvedAnchor(privateStayId, { name: 'Demo', address: 'Demo address', lat: 33.25, lng: 126.56, source: 'demo', method: 'address' })
+  const map = byPlace([...fixturePlaces, lodging])
+  for (const entry of trip.days) entry.items = [itemAt(fixturePlaces[0], 720)]
+  const legs = trip.days.map(entry => route(entry, map, prefs))
+  assert.equal(legs[0][0].from, prefs.from)
+  assert.equal(legs[1][0].from, privateStayId)
+  assert.equal(legs[2].at(-1)?.to, prefs.to)
+  assert(totals(trip, map).km > 0)
+  last.items[0].time = '13:55'
+  assert(constraints(trip, map).some(warning => warning.key === 'deadlineConflict' && warning.place === last.items[0].place))
+  const planned = generate(prefs, [...fixturePlaces, lodging]).trip
+  assert(planned.days.flatMap(day => day.items).every(item => !item.place?.startsWith('private-') && !item.place?.startsWith('anchor-')))
+})
+
+test('Kakao request uses documented methods, guardrails and stable selection from live results', async () => {
+  const calls: URL[] = []
+  const mockFetch: typeof fetch = async (input, init) => {
+    const url = new URL(String(input))
+    calls.push(url)
+    assert.equal(new Headers(init?.headers).get('Authorization'), 'KakaoAK test-key')
+    assert.equal(init?.cache, 'no-store')
+    const base = { address_name: '제주특별자치도 서귀포시 검증동', x: '126.56', y: '33.25' }
+    return Response.json({ documents: url.pathname.includes('/address')
+      ? [{ ...base, road_address: { address_name: '서귀포시 검증길 12', building_name: '모의 숙소' } }]
+      : [{ ...base, place_name: '모의 호텔', id: '35', road_address_name: '서귀포시 검증길 12' },
+        { ...base, place_name: '외부 지역', id: '36', y: '37.5' }] })
+  }
+  const provider = anchorProvider('test-key', false, mockFetch)
+  const address = await provider.search({ query: '서귀포시 검증길 12', scope: 'lodging' })
+  assert.equal(address?.[0].name, '모의 숙소')
+  assert.equal(calls[0].hostname, 'dapi.kakao.com')
+  assert.equal(calls[0].searchParams.get('analyze_type'), 'exact')
+  const hotel = await provider.resolve({ query: '모의 호텔', method: 'keyword', placeId: '35' }, 'lodging')
+  assert.equal(hotel?.placeId, '35')
+  assert.equal(calls[1].searchParams.get('category_group_code'), 'AD5')
+  assert.equal(await provider.resolve({ query: '모의 호텔', method: 'keyword', placeId: '36' }, 'lodging'), undefined)
+})

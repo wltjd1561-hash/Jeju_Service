@@ -1,3 +1,5 @@
+import { transportAnchor, transportAnchors } from '../domain/anchors'
+import { PrivateAnchorPicker } from './private-anchor'
 import { nameTerms, searchTerm } from '../domain/catalog'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, SlidersHorizontal, Sparkles } from 'lucide-react'
@@ -9,13 +11,13 @@ import { useApp } from '../app/state'
 import { Alert, Arrow, Check, Field, Load, PageHead, Pills, SearchBox, Select, placeName } from '../ui/common'
 import { draftPath, saveDraft } from './trip-draft'
 
-export function PlacePicker({ label, value, change, optional = true, choices, searchLabel }: {
-  label: string; value: string | null; change: (id: string | null) => void; optional?: boolean; choices?: Place[]; searchLabel?: string
+export function PlacePicker({ label, value, change, optional = true, choices, searchLabel, quickPlaces }: {
+  label: string; value: string | null; change: (id: string | null) => void; optional?: boolean; choices?: Place[]; searchLabel?: string; quickPlaces?: Place[]
 }) {
   const { places, locale, t } = useApp()
   const [query, setQuery] = useState('')
   const heading = useId()
-  const list = choices ?? places
+  const list = [...(quickPlaces ?? []), ...(choices ?? places)]
   const group = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const searchable = list.length > 50
@@ -36,6 +38,12 @@ export function PlacePicker({ label, value, change, optional = true, choices, se
     }}>
     <h3 id={heading}>{label}</h3>
     <SearchBox label={searchLabel} value={query} change={setQuery} placeholder={searchLabel} inputRef={input}/>
+    {!term && !value && !!quickPlaces?.length && <div className="anchor-shortcuts">
+      {quickPlaces.map(place => <button type="button" className="button secondary small" key={place.id}
+        onClick={() => choose(place.id)}><span>{placeName(place, locale)}<small>{place.address}</small></span></button>)}
+    </div>}
+    {quickPlaces?.some(place => place.rights) && !term && !value &&
+      <small><a className="text-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></small>}
     <small className="muted">{t('departureSingle')}</small>
     {value && <div className="selected-departure actions">
       <span role="status"><strong>{placeName(list.find(place => place.id === value), locale, value)}</strong></span>
@@ -101,6 +109,7 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
   const set = <K extends keyof Preferences>(key: K, value: Preferences[K]) => change({ ...p, [key]: value })
   const startControl = useRef<HTMLInputElement>(null)
   const conflictPanel = useRef<HTMLDivElement>(null)
+  const daily = !fixedStart || p.dailyAnchors
   const conflicts = fixedStart ? [] : planPlaceConflicts(p)
   function changePlaces(field: 'required' | 'exclude', values: string[]) {
     const next = { ...p, [field]: values }
@@ -133,9 +142,21 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
     </> : <MultiPlaces label={t('plannerExclude')} searchLabel={t('plannerExcludeSearch')} help={t('plannerExcludeHelp')}
       limit={40} choices={choices} values={p.exclude} change={values => changePlaces('exclude', values)}/>}
     <div className="form-grid">
-      <PlacePicker label={t('to')} choices={choices} value={p.to} change={value => set('to', value)}/>
-      <PlacePicker label={t('stay')} choices={choices} value={p.stay} change={value => set('stay', value)}/>
-      <Field label={t('deadline')}><input type="time" required value={p.deadline} onChange={e => set('deadline', e.target.value)}/></Field>
+      {daily ? <>
+        <div className="full form-stack">
+          <PlacePicker label={t('lastArrival')} searchLabel={t('lastArrivalSearch')} quickPlaces={transportAnchors}
+            choices={choices} value={p.to} change={value => change({ ...p, to: value, returnPoint: undefined })}/>
+          <details className="picker"><summary>{t('returnSearch')}</summary>
+            <PrivateAnchorPicker scope="arrival" value={p.returnPoint}
+              change={value => change({ ...p, to: value ? null : p.to, returnPoint: value })}/>
+          </details>
+        </div>
+        <Field label={t('arrivalBy')}><input type="time" value={p.arrivalBy ?? ''} onChange={e => set('arrivalBy', e.target.value || undefined)}/></Field>
+      </> : <>
+        <PlacePicker label={t('to')} choices={choices} value={p.to} change={value => set('to', value)}/>
+        <PlacePicker label={t('stay')} choices={choices} value={p.stay} change={value => set('stay', value)}/>
+        <Field label={t('deadline')}><input type="time" required value={p.deadline} onChange={e => set('deadline', e.target.value)}/></Field>
+      </>}
       <Field label={t('budget')}><input type="number" min="0" max="100000000" placeholder={t('optional')} value={p.budget ?? ''} onChange={e => set('budget', e.target.value === '' ? null : Number(e.target.value))}/></Field>
       <Select label={t('person')} options={['group', 'person']} value={p.budgetScope} onChange={value => set('budgetScope', value as Preferences['budgetScope'])}/>
     </div>
@@ -169,8 +190,18 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
           </div>
         })}
       </div>}
-      <PlacePicker label={t('from')} choices={choices} value={p.from} change={value => set('from', value)}
-        searchLabel={fixedStart ? undefined : t('plannerDepartureSearch')}/>
+      <div className="full form-stack">
+        <PlacePicker label={t(daily ? 'firstDeparture' : 'from')} choices={choices} value={p.from} change={value => set('from', value)}
+          searchLabel={daily ? t('plannerDepartureSearch') : undefined} quickPlaces={daily ? transportAnchors : undefined}/>
+        {daily && <>
+          <PrivateAnchorPicker scope="lodging" value={p.lodging}
+            change={value => change({ ...p, stay: value ? null : p.stay, lodging: value })}/>
+          {p.stay && <div className="selected-departure actions">
+            <strong>{placeName(choices.find(place => place.id === p.stay), locale, p.stay)}</strong>
+            <button className="text-button" type="button" onClick={() => set('stay', null)}>{t('clearAnchor')}</button>
+          </div>}
+        </>}
+      </div>
     </div>
     {fixedStart ? detailFields : <details className="planner-extra">
       <summary><SlidersHorizontal size={17} aria-hidden="true"/>{t('plannerMore')}<ChevronDown className="planner-disclosure" size={17} aria-hidden="true"/></summary>
@@ -183,11 +214,11 @@ const multiRefs = ['required', 'exclude', 'visited'] as const
 
 function catalogPreferences(prefs: Preferences, catalog: Place['state'], places: Place[]): { prefs: Preferences; removed: { field: string; id: string }[] } {
   const ids = new Set(places.filter(place => place.state === catalog).map(place => place.id))
-  const next = { ...prefs, catalog, age: '' as const }
+  const next = { ...prefs, dailyAnchors: true as const, catalog, age: '' as const }
   const removed: { field: string; id: string }[] = []
   for (const field of singleRefs) {
     const id = next[field]
-    if (id && !ids.has(id)) {
+    if (id && !ids.has(id) && (field === 'stay' || !transportAnchor(id))) {
       removed.push({ field, id })
       next[field] = null
     }

@@ -1,3 +1,4 @@
+import { anchorPlace, dayAnchors, dayDeadline, isTravelAnchor } from './anchors'
 import type { OfficialEvidence } from './evidence'
 import { byPlace } from './catalog'
 export { byPlace } from './catalog'
@@ -29,18 +30,19 @@ export function route(day: Day, places: Map<string, Place>, prefs: Preferences, 
   const between = (from: string, to: string, item: string) => {
     const road = segments.get(from + ':' + to)
     if (from !== to && prefs.mode === 'car' && road && road.km !== null && road.minutes !== null) return { ...road, item }
-    const estimate = from === to ? { km: 0, minutes: 0 } : leg(places.get(from), places.get(to), prefs.mode)
+    const estimate = from === to ? { km: 0, minutes: 0 } : leg(anchorPlace(places, from), anchorPlace(places, to), prefs.mode)
     return { from, to, item, ...estimate, state: estimate.minutes === null ? 'unknown' as const : 'estimated' as const, at: null, source: '' }
   }
-  let from = prefs.from ?? prefs.stay
+  const anchors = dayAnchors(day.date, prefs)
+  let from = anchors.from
   const legs = day.items.flatMap(item => {
     if (item.visit === 'skipped' || !item.place) return []
     const segment = from ? [between(from, item.place, item.id)] : []
     from = item.place
     return segment
   })
-  const to = prefs.to ?? prefs.stay
-  if (from && to && day.items.some(item => item.place && item.visit !== 'skipped')) legs.push(between(from, to, ''))
+  if (from && anchors.to && (prefs.dailyAnchors || day.items.some(item => item.place && item.visit !== 'skipped')))
+    legs.push(between(from, anchors.to, ''))
   return legs
 }
 
@@ -113,7 +115,7 @@ export function blank(prefs: Preferences, title: string, origin: Trip['origin'] 
     updated: new Date().toISOString() }
 }
 export function eligible(place: Place, p: Preferences) {
-  return !place.hidden && !place.island && !p.exclude.includes(place.id)
+  return !isTravelAnchor(place.id) && !place.hidden && !place.island && !p.exclude.includes(place.id)
 }
 export function windowsFor(place: Place, day: string) {
   const weekday = (['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const)[new Date(day + 'T00:00:00Z').getUTCDay()]
@@ -180,11 +182,10 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
   const pool = places.filter(place => eligible(place, prefs))
   const required = new Set(prefs.required)
   const used = new Set<string>()
+  const arrivalBlocked = new Set<string>()
   const target = { relaxed: 2, balanced: 3, active: 4 }[prefs.pace]
   const warnings: Warning[] = []
   let budgetLimited = false
-  const deadline = asMinutes(prefs.deadline)
-  const destination = findPlace(map, prefs.to ?? prefs.stay)
   const lunch = (after: number, limit: number) => {
     const start = Math.max(after, 11 * 60 + 30)
     const item = itemAt(null, start, 'meal')
@@ -198,8 +199,11 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
     return affordable
   }
   for (const day of trip.days) {
+    const anchors = dayAnchors(day.date, prefs)
+    const deadline = dayDeadline(day.date, prefs)
+    const destination = anchorPlace(map, anchors.to)
     let end = 9 * 60
-    let current = findPlace(map, prefs.from ?? prefs.stay)
+    let current = anchorPlace(map, anchors.from)
     let anchor = current
     let hadLunch = false
     for (let count = 0; count < target; count++) {
@@ -210,7 +214,13 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
         if (travel > limit) return []
         const finishBy = deadline - (leg(place, destination, prefs.mode).minutes ?? 0)
         const earliest = openStart(place, day.date, end + travel, place.minutes, finishBy)
-        if (earliest === null) return []
+        if (earliest === null) {
+          if (prefs.dailyAnchors && day.date === prefs.end && prefs.arrivalBy && required.has(place.id)
+            && finishBy < deadline && openStart(place, day.date, end + travel, place.minutes, deadline) !== null) {
+            arrivalBlocked.add(place.id)
+          }
+          return []
+        }
         let start = earliest
         let meal: Item | null = null
         if (prefs.breaks && !hadLunch && !lunch(earliest + place.minutes, finishBy)) {
@@ -259,7 +269,9 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
   }
   for (const id of required) if (!used.has(id)) {
     const place = map.get(id)
-    warnings.push({ key: place && trip.days.every(day => !inActivitySeason(place, day.date)) ? 'seasonUnavailable' : 'requiredConflict', place: id })
+    const key = arrivalBlocked.has(id) ? 'arrivalRequiredConflict'
+      : place && trip.days.every(day => !inActivitySeason(place, day.date)) ? 'seasonUnavailable' : 'requiredConflict'
+    warnings.push({ key, place: id })
   }
   if (!used.size) warnings.push({ key: 'noPlan' })
   if (budgetLimited) warnings.push({ key: 'budgetLimited' })
@@ -297,7 +309,9 @@ export function constraints(trip: Trip, places: Map<string, Place>, roads: RoadL
       }
       if ((segment?.minutes ?? 0) > 90) add('longLeg', place?.id)
     }
-    if (end + (legs.find(leg => !leg.item)?.minutes ?? 0) > asMinutes(trip.prefs.deadline)) add('deadlineConflict')
+    const arrival = legs.find(leg => !leg.item)
+    const endOfPlan = end || (arrival && trip.prefs.dailyAnchors ? 9 * 60 : 0)
+    if (endOfPlan + (arrival?.minutes ?? 0) > dayDeadline(day.date, trip.prefs)) add('deadlineConflict', arrival?.from)
   }
   if (cost(trip, places, roads).over) add('budgetConflict')
   return warnings
@@ -311,7 +325,7 @@ export function replan(original: Trip, input: ReplanInput, places: Place[], qual
   if (input.preferences) {
     const prefs = { ...input.preferences, start: original.prefs.start }
     if (dateSpan(prefs.start, prefs.end) < 1) return { trip, warnings: [{ key: 'dates' }] }
-    const desired = generate(prefs, places.filter(place => place.state === (prefs.catalog ?? 'demo')), quality, trip.title, official).trip
+    const desired = generate(prefs, places.filter(place => isTravelAnchor(place.id) || place.state === (prefs.catalog ?? 'demo')), quality, trip.title, official).trip
     trip.prefs = prefs
     trip.days = desired.days.map((day, i) => {
       const previous = original.days[i]
@@ -335,8 +349,8 @@ export function replan(original: Trip, input: ReplanInput, places: Place[], qual
   if (!day) return { trip, warnings: [...warnings, { key: 'noPlan' }] }
   const used = new Set(trip.days.flatMap(entry => entry.items.map(item => item.place)))
   const p = trip.prefs
-  const limit = asMinutes(p.deadline)
-  let previous = findPlace(map, p.from ?? p.stay)
+  const limit = dayDeadline(day.date, p)
+  let previous = anchorPlace(map, dayAnchors(day.date, p).from)
   let cursor = input.now ? asMinutes(input.now) : 0
   let reduced = false
   day.items = day.items.flatMap((item, index) => {
@@ -402,14 +416,17 @@ export function replan(original: Trip, input: ReplanInput, places: Place[], qual
 }
 
 export function snapshot(trip: Trip, places: Map<string, Place>, selected = trip.days.map((_, i) => i)): Snapshot {
-  const days = trip.days.filter((_, index) => selected.includes(index))
-  const clean = days.map(day => day.items.filter(item => item.visit !== 'skipped').map(({ place, kind, time, duration }) => ({ place, kind, time, duration })))
+  const days = trip.days.filter((_, index) => selected.includes(index)).map(day => ({
+    ...day, items: day.items.filter(item => item.visit !== 'skipped'
+      && (!item.place || (!isTravelAnchor(item.place) && item.place !== trip.prefs.stay))),
+  }))
+  const clean = days.map(day => day.items.map(({ place, kind, time, duration }) => ({ place, kind, time, duration })))
   const ids = clean.flatMap(day => day.flatMap(item => item.place ? [item.place] : []))
   return {
     catalog: ids.length && ids.every(id => places.get(id)?.state === 'verified') ? 'verified' : undefined,
     title: trip.title, days: clean, party: trip.prefs.party, size: trip.prefs.size, mode: trip.prefs.mode,
     regions: [...new Set(ids.flatMap(id => { const place = places.get(id); return place ? [place.region] : [] }))],
-    cost: cost({ ...trip, days, prefs: { ...trip.prefs, from: null, to: null, stay: null, extra: 0 } }, places).total,
+    cost: cost({ ...trip, days, prefs: { ...trip.prefs, from: null, to: null, stay: null, lodging: undefined, returnPoint: undefined, extra: 0 } }, places).total,
   }
 }
 export function copySnapshot(data: Snapshot, prefs: Preferences, source: string | null) {

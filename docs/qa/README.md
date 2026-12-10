@@ -64,3 +64,13 @@ PC와 모바일 검증은 로컬 Chromium에서 했다. 수정본의 도로 조�
 캡처는 `JEJU_REVIEW_SCREENSHOTS=docs/qa/screenshots npm run test:e2e -- place-to-draft`로 다시 생성할 수 있다.
 
 최종 검증에서 `npm run typecheck`, `npm run lint`, `npm test` 25건, `npm run test:e2e` 35건, 로컬 HTTPS에서 운영 형태를 확인하는 `npm run test:host`가 통과했다.
+
+## 첫날 출발지와 비공개 숙소
+
+Chromium에서 시연 주소·응답으로 촬영했다. 일정에는 이름 또는 주소 검색으로 확인한 숙소를 넣었고, 공항은 첫날 출발, 숙소는 첫날 도착과 둘째 날 출발·도착, 제주항 연안여객터미널은 마지막 날 도착으로 설정했다.
+
+| 화면 | PC | 모바일 |
+| --- | --- | --- |
+| 예약 주소로 숙소 검색 | [보기](screenshots/lodging-address-desktop.jpg) | [보기](screenshots/lodging-address-mobile.jpg) |
+| 1일차 공항 출발 | [보기](screenshots/day-one-anchors-desktop.jpg) | [보기](screenshots/day-one-anchors-mobile.jpg) |
+| 2일차 숙소 출발 | [보기](screenshots/day-two-anchors-desktop.jpg) | [보기](screenshots/day-two-anchors-mobile.jpg) |
