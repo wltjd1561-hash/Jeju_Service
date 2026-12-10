@@ -38,7 +38,8 @@ export function clearDraft(id: string) {
   try {
     window.localStorage.removeItem(prefix + id)
     if (readDraft(legacyKey)?.id === id) window.localStorage.removeItem(legacyKey)
-  } catch { /* Browser storage may be unavailable. */ }
+    return true
+  } catch { return false }
 }
 export const draftPath = (id: string) => '/trips/new?draft=1&id=' + encodeURIComponent(id)
 

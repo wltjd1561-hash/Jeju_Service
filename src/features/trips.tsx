@@ -55,12 +55,33 @@ function DraftForecast({ trip, day, map }: { trip: Trip; day: Day; map: Map<stri
 }
 
 export function Trips() {
-  const { t, locale, user, places, favoriteIds, sessionLoading } = useApp()
+  const { t, locale, user, places, favoriteIds, sessionLoading, notify } = useApp()
   const [params, setParams] = useSearchParams()
   const tab = params.get('view') ?? 'allTrips'
   const data = useRemote<Trip[]>(user ? '/trips' : null)
   const options = ['allTrips', 'ai', 'manual', 'copied', 'ongoing', 'finished']
-  const drafts = listDrafts()
+  const [drafts, setDrafts] = useState(listDrafts)
+  const [deleteError, setDeleteError] = useState('')
+  const [deletingTrip, setDeletingTrip] = useState(false)
+  function removeDraft(id: string) {
+    setDeleteError('')
+    if (!clearDraft(id)) { setDeleteError('draftStorageFailed'); return }
+    setDrafts(listDrafts())
+    notify(t('deletedDraft'))
+  }
+  async function removeTrip(trip: Trip) {
+    setDeleteError('')
+    setDeletingTrip(true)
+    try {
+      await api('/trips/' + trip.id, 'DELETE', { revision: trip.revision })
+      data.setData(current => current?.filter(item => item.id !== trip.id))
+      notify(t('deletedTrip'))
+    } catch (error) {
+      const code = (error as { code: string }).code
+      setDeleteError(code)
+      if (code === 'conflict' || code === 'notFound') data.refresh()
+    } finally { setDeletingTrip(false) }
+  }
   const favorites = tab === 'favorite'
   const replanning = tab === 'replan'
   const dayCount = new Intl.NumberFormat(locale, { style: 'unit', unit: 'day' })
@@ -70,6 +91,7 @@ export function Trips() {
       <Link className={'button small secondary' + (!favorites ? ' active' : '')} aria-current={!favorites ? 'page' : undefined} to="/trips">{t('savedTrips')}</Link>
       <Link className={'button small secondary' + (favorites ? ' active' : '')} aria-current={favorites ? 'page' : undefined} to="/trips?view=favorite">{t('favorite')}</Link>
     </nav>
+    {!favorites && deleteError && <Alert>{t(deleteError)}</Alert>}
     {!favorites && drafts.length > 0 && <section className="trip-list-section">
       <h2>{t('tripDrafts')}</h2>
       <div className="grid three">{drafts.map(draft => {
@@ -79,9 +101,14 @@ export function Trips() {
         return <article className="card trip-card" key={draft.id}>
           <p><Badge tone="amber">{caption}</Badge></p>
           <h3>{title}</h3>
-          <Link className="button primary small" to={draftPath(draft.id)} aria-label={t('resumeDraft') + ' · ' + title + ' · ' + caption}>
-            {t('resumeDraft')}<Arrow/>
-          </Link>
+          <div className="actions">
+            <Link className="button primary small" to={draftPath(draft.id)} aria-label={t('resumeDraft') + ' · ' + title + ' · ' + caption}>
+              {t('resumeDraft')}<Arrow/>
+            </Link>
+            <Confirm label={t('deleteDraft')} run={() => removeDraft(draft.id)}>
+              <strong>{title}</strong><br/>{t('deleteDraftNote')}
+            </Confirm>
+          </div>
         </article>
       })}</div>
     </section>}
@@ -100,7 +127,11 @@ export function Trips() {
           <summary>{t('moreFilters')}</summary>
           <Select label={t('results')} options={options} value={replanning ? 'allTrips' : tab} onChange={view => setParams({ view })}/>
         </details>}
-        {filtered.length ? <div className="grid three">{filtered.map(trip => <TripCard key={trip.id} trip={trip}/>)}</div>
+        {filtered.length ? <div className="grid three">{filtered.map(trip => <TripCard key={trip.id} trip={trip} actions={
+          <Confirm label={t('deleteTrip')} disabled={deletingTrip} run={() => void removeTrip(trip)}>
+            <strong>{trip.title}</strong><br/>{t('deleteTripNote')}
+          </Confirm>
+        }/>)}</div>
           : <Empty action={!drafts.length && !trips.length ? <Link className="button secondary" to="/plan">{t('makeTrip')}</Link>
             : trips.length ? <button className="button secondary" onClick={() => setParams({})}>{t('clear')}</button> : undefined}>
             {t(trips.length ? 'noResults' : drafts.length ? replanning ? 'replanSaveDraft' : 'continueDraftHelp' : 'noTrips')}
