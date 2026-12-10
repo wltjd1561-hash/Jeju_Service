@@ -57,9 +57,9 @@ export function anchorProvider(key: string | undefined, demo: boolean, client = 
     return results?.length === 0 && !input.method && method === 'address' ? lookup('keyword') : results
   }
   async function resolve(reference: AnchorReference, scope: Input['scope']) {
-    const results = await search({ query: reference.query, method: reference.method, scope })
-    return reference.method === 'address' ? results?.length === 1 ? results[0] : undefined
-      : results?.find(result => result.placeId === reference.placeId)
+    if (reference.method !== 'address') return undefined
+    const results = await search({ query: reference.query, method: 'address', scope })
+    return results?.length === 1 ? results[0] : undefined
   }
   return { source, search, resolve }
 }

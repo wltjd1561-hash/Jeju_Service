@@ -13,7 +13,7 @@ import { anchorReferenceSchema, defaultPrefs, idSchema, locales, modes, parties,
 import { adjustedRating, byPlace, constraints, copySnapshot, generate, haversine, replan, score, algorithm, snapshot, totals } from '../domain/planning'
 import { analytics, filters } from './analytics'
 import { cachedProvider, connections, demoDirections, kakaoDirections, kmaObservations, routeSource, unavailable, weatherSource } from './providers'
-import { digest, json, matches, parse, password, stamp, Store, token } from './store'
+import { digest, json, matches, parse, password, readTripDocument, stamp, Store, token } from './store'
 
 class ApiError extends Error {
   constructor(readonly status: number, readonly code: string) { super(code) }
@@ -290,7 +290,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
   }))
 
   api.get('/trips', routeHandler((_req, res) => store.all('SELECT document FROM trips WHERE owner=? ORDER BY json_extract(document,\'$.updated\') DESC',
-    authenticated(res).id).map(row => parse<Trip>(row.document))))
+    authenticated(res).id).map(row => readTripDocument(row.document))))
   api.get('/trips/:id', routeHandler((req, res) => owned(pathId(req), authenticated(res))))
   api.post('/trips', routeHandler((req, res) => {
     const owner = authenticated(res)
@@ -338,7 +338,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
       const trip = owned(pathId(req), user)
       if (trip.revision !== data.revision) return fail(409, 'conflict')
       const row = store.one('SELECT document FROM revisions WHERE trip=? AND version=?', trip.id, data.version) ?? notFound()
-      return store.putTrip(parse<Trip>(row.document), user.id, trip)
+      return store.putTrip(readTripDocument(row.document), user.id, trip)
     })
   }))
   api.post('/trips/:id/replan', routeHandler(async (req, res) => {

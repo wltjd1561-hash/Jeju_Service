@@ -1,5 +1,5 @@
 import { dayAnchors, dayDeadline, transportAnchors } from '../domain/anchors'
-import { usePrivateAnchors } from './private-anchor'
+import { PrivateAnchorPicker, usePrivateAnchors } from './private-anchor'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Bookmark, CalendarPlus, Check as CheckIcon, Copy, Link2, Map as MapIcon, Plus, Route, Save, Send, Sparkles } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -307,6 +307,13 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
           onChange={e => { if (e.target.value && e.target.value.length === 10) prefs({ ...trip.prefs, start: e.target.value }) }}/></Field>
         <PlacePicker label={t('from')} choices={trip.prefs.dailyAnchors ? [...transportAnchors, ...places] : places} value={trip.prefs.from} change={from => prefs({ ...trip.prefs, from })}/>
         <PlacePicker label={t('to')} choices={trip.prefs.dailyAnchors ? [...transportAnchors, ...places] : places} value={trip.prefs.to} change={to => prefs({ ...trip.prefs, to, returnPoint: undefined })}/>
+        {trip.prefs.dailyAnchors && <details className="picker full">
+          <summary>{t('privateLocations')}</summary>
+          <PrivateAnchorPicker scope="lodging" value={trip.prefs.lodging}
+            change={lodging => prefs({ ...trip.prefs, lodging, stay: lodging ? null : trip.prefs.stay })}/>
+          <PrivateAnchorPicker scope="arrival" value={trip.prefs.returnPoint}
+            change={returnPoint => prefs({ ...trip.prefs, returnPoint, to: returnPoint ? null : trip.prefs.to })}/>
+        </details>}
         <Select label={t('mode')} value={trip.prefs.mode} options={modes} onChange={mode => prefs({ ...trip.prefs, mode: mode as Preferences['mode'] })}/>
         <Select label={t('visit')} value={trip.status} options={['planned', 'ongoing', 'finished']} onChange={status => update({ ...trip, status: status as Trip['status'] })}/>
       </div>}

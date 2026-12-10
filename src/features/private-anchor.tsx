@@ -10,7 +10,9 @@ type Scope = 'lodging' | 'arrival'
 type Lookup = { rows: AnchorResult[]; query: string; error?: string }
 const keys = { lodging: privateStayId, arrival: privateArrivalId }
 const resolve = (reference: AnchorReference, scope: Scope, signal?: AbortSignal) =>
-  api<AnchorResult | null>('/anchors/resolve', 'POST', { reference, scope }, signal)
+  reference.method === 'address'
+    ? api<AnchorResult | null>('/anchors/resolve', 'POST', { reference, scope }, signal)
+    : Promise.resolve(null)
 
 export function usePrivateAnchors(prefs: Preferences) {
   const key = JSON.stringify([prefs.lodging ?? null, prefs.returnPoint ?? null])
@@ -46,6 +48,7 @@ export function PrivateAnchorPicker({ scope, value, change }: {
   const [preview, setPreview] = useState(false)
   const [busy, setBusy] = useState(false)
   const request = useRef<AbortController>(null)
+  const searchInput = useRef<HTMLInputElement>(null)
   const searchLabel = t(scope === 'lodging' ? 'lodgingSearch' : 'returnSearch')
   const enabled = runtime?.anchorSearch === 'kakao' || runtime?.anchorSearch === 'demo'
   useEffect(() => () => request.current?.abort(), [])
@@ -72,19 +75,20 @@ export function PrivateAnchorPicker({ scope, value, change }: {
       if (!controller.signal.aborted) setLookup({ query: term, rows: [], error: (reason as { code: string }).code })
     } finally { if (!controller.signal.aborted) setBusy(false) }
   }
-  const canConfirm = candidate && lookup && (candidate.method !== 'address' || lookup.rows.filter(row => row.method === 'address').length === 1)
+  const canConfirm = candidate?.method === 'address' && lookup?.rows.filter(row => row.method === 'address').length === 1
   return <div className="form-stack private-anchor-picker">
     {scope === 'lodging' && <h3>{t('lodgingOptional')}</h3>}
     {value && <div className="selected-departure actions">
       <strong role="status">{value.query}</strong>
       <button className="text-button" type="button" onClick={() => { change(undefined); edit('') }}>{t('clearAnchor')}</button>
     </div>}
+    {value?.method === 'keyword' && <Alert>{t('anchorLegacyName')}</Alert>}
     <div className="anchor-search-row" onKeyDown={event => {
       if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.target instanceof HTMLInputElement) {
         event.preventDefault(); void search()
       }
     }}>
-      <SearchBox label={searchLabel} value={query} change={edit} placeholder={searchLabel}/>
+      <SearchBox label={searchLabel} value={query} change={edit} placeholder={searchLabel} inputRef={searchInput}/>
       <button type="button" className="button secondary" disabled={!enabled || busy || query.trim().length < 2} onClick={() => void search()}>{t('search')}</button>
     </div>
     <small className="muted">{t(scope === 'lodging' ? 'lodgingSearchHelp' : 'returnSearchHelp')}</small>
@@ -104,12 +108,17 @@ export function PrivateAnchorPicker({ scope, value, change }: {
       {candidate.source === 'kakao' && <a className="text-link" rel="noreferrer" target="_blank"
         href={candidate.placeId ? 'https://place.map.kakao.com/' + candidate.placeId
           : 'https://map.kakao.com/link/map/' + encodeURIComponent(candidate.name) + ',' + candidate.lat + ',' + candidate.lng}>{t('openKakaoMap')}</a>}
-      {!canConfirm && <Alert>{t('anchorSearchExact')}</Alert>}
-      <button type="button" className="button primary" disabled={!canConfirm} onClick={() => {
-        if (!lookup) return
-        change({ query: lookup.query, method: candidate.method, ...(candidate.placeId && { placeId: candidate.placeId }) })
-        setPreview(false); setLookup(undefined); setCandidate(undefined); setQuery('')
-      }}>{t(scope === 'lodging' ? 'confirmLodging' : 'confirmArrival')}</button>
+      {candidate.method === 'keyword' ? <>
+        <p className="muted">{t('anchorAddressForSave')}</p>
+        <button type="button" className="button secondary" onClick={() => { edit(''); searchInput.current?.focus() }}>{t('anchorEnterAddress')}</button>
+      </> : <>
+        {!canConfirm && <Alert>{t('anchorSearchExact')}</Alert>}
+        <button type="button" className="button primary" disabled={!canConfirm} onClick={() => {
+          if (!lookup) return
+          change({ query: lookup.query, method: 'address' })
+          edit('')
+        }}>{t(scope === 'lodging' ? 'confirmLodging' : 'confirmArrival')}</button>
+      </>}
     </div>}
   </div>
 }

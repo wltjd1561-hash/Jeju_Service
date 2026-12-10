@@ -6,12 +6,19 @@ import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypt
 import { seedAnalytics } from './seed-analytics'
 import { fixturePlaces } from '../../data/fixtures/places'
 import { adjustedRating, byPlace, generate, snapshot, type Quality } from '../domain/planning'
-import { addDays, defaultPrefs, ratingSchema, type Place, type Trip, type Post, type Review, type Comment, type SessionUser, type Snapshot, type TourismStat } from '../domain/model'
+import { addDays, anchorReferenceSchema, defaultPrefs, ratingSchema, type Place, type Trip, type Post, type Review, type Comment, type SessionUser, type Snapshot, type TourismStat } from '../domain/model'
 
 type Cell = string | number | bigint | null | Uint8Array
 type Row = Record<string, Cell>
 export const json = JSON.stringify
 export const parse = <T>(value: Cell): T => JSON.parse(String(value)) as T
+export function readTripDocument(document: Cell): Trip {
+  const trip = parse<Trip>(document)
+  const { lodging, returnPoint } = trip.prefs
+  if (lodging) trip.prefs.lodging = anchorReferenceSchema.parse(lodging)
+  if (returnPoint) trip.prefs.returnPoint = anchorReferenceSchema.parse(returnPoint)
+  return trip
+}
 export const stamp = () => new Date().toISOString()
 export const token = () => randomBytes(32).toString('base64url')
 export const digest = (value: string) => createHash('sha256').update(value).digest('hex')
@@ -73,7 +80,7 @@ export class Store {
   }
   trip(id: string, owner: string) {
     const row = this.one('SELECT document FROM trips WHERE id=? AND owner=?', id, owner)
-    return row && parse<Trip>(row.document)
+    return row && readTripDocument(row.document)
   }
   putTrip(trip: Trip, owner: string, existing?: Trip) {
     const next = { ...trip, revision: (existing?.revision ?? 0) + 1, updated: stamp() }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fixturePlaces } from '../data/fixtures/places'
 import { dayAnchors, dayDeadline, privateStayId, resolvedAnchor } from '../src/domain/anchors'
-import { defaultPrefs, type Preferences } from '../src/domain/model'
+import { anchorReferenceSchema, defaultPrefs, type Preferences } from '../src/domain/model'
 import { blank, byPlace, constraints, generate, itemAt, route, totals } from '../src/domain/planning'
 import { anchorProvider } from '../src/server/anchor-search'
 
@@ -38,7 +38,7 @@ test('daily anchors handle one-day and optional locations while retaining legacy
   assert(planned.days.flatMap(day => day.items).every(item => !item.place?.startsWith('private-') && !item.place?.startsWith('anchor-')))
 })
 
-test('Kakao request uses documented methods, guardrails and stable selection from live results', async () => {
+test('Kakao request uses documented methods, guardrails and discards a saved provider ID and resolves only independent addresses', async () => {
   const calls: URL[] = []
   const mockFetch: typeof fetch = async (input, init) => {
     const url = new URL(String(input))
@@ -56,8 +56,13 @@ test('Kakao request uses documented methods, guardrails and stable selection fro
   assert.equal(address?.[0].name, '모의 숙소')
   assert.equal(calls[0].hostname, 'dapi.kakao.com')
   assert.equal(calls[0].searchParams.get('analyze_type'), 'exact')
-  const hotel = await provider.resolve({ query: '모의 호텔', method: 'keyword', placeId: '35' }, 'lodging')
-  assert.equal(hotel?.placeId, '35')
+  const hotels = await provider.search({ query: '모의 호텔', scope: 'lodging' })
+  assert.equal(hotels?.length, 1)
+  assert.equal(hotels?.[0].placeId, '35')
   assert.equal(calls[1].searchParams.get('category_group_code'), 'AD5')
-  assert.equal(await provider.resolve({ query: '모의 호텔', method: 'keyword', placeId: '36' }, 'lodging'), undefined)
+  const legacy = anchorReferenceSchema.parse({ query: '모의 호텔', method: 'keyword', placeId: '35' })
+  assert.deepEqual(legacy, { query: '모의 호텔', method: 'keyword' })
+  assert.equal(await provider.resolve(legacy, 'lodging'), undefined)
+  assert.equal(calls.length, 2)
+  assert.equal((await provider.resolve({ query: '서귀포시 검증길 12', method: 'address' }, 'lodging'))?.address, '서귀포시 검증길 12')
 })

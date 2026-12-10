@@ -1,7 +1,8 @@
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import type { Trip } from '../../src/domain/model'
+import { defaultPrefs, type Trip } from '../../src/domain/model'
+import { blank } from '../../src/domain/planning'
 
 const demoName = '서귀포 돌담 스테이'
 const demoAddress = '서귀포시 예시마을길 17'
@@ -40,7 +41,13 @@ for (const mobile of [false, true]) test.describe(mobile ? 'mobile' : 'desktop',
       await lodging.getByRole('button', { name: '이 위치를 숙소로 설정' }).click()
       await expect(lodging.getByRole('status')).toHaveText(query)
     }
-    await choose(demoName)
+    await search.fill(demoName)
+    await lodging.getByRole('button', { name: '검색', exact: true }).click()
+    await lodging.getByRole('button', { name: /서귀포 돌담 스테이.*예시마을길 17/ }).click()
+    await expect(lodging.locator('.map-card')).toBeVisible()
+    await expect(lodging.getByRole('button', { name: '이 위치를 숙소로 설정' })).toHaveCount(0)
+    await lodging.getByRole('button', { name: '주소 직접 입력' }).click()
+    await expect(search).toBeFocused()
     await choose('서귀포시 시연동 17-2')
     await lodging.getByRole('button', { name: '선택 해제', exact: true }).click()
     await choose(demoAddress, true)
@@ -101,6 +108,9 @@ for (const mobile of [false, true]) test.describe(mobile ? 'mobile' : 'desktop',
     expect(patch.ok()).toBe(true)
     await page.goto('/#/trips/' + trip.id + '?day=3')
     await expect(page.getByRole('alert').filter({ hasText: '마지막 이동 시간이 부족합니다' })).toContainText(coastal)
+    await page.getByRole('button', { name: '2일차', exact: true }).click()
+    await expect(edge.first()).toContainText(demoAddress)
+    await expect(edge.first()).toContainText(demoName)
 
     const share = await page.request.post('/api/trips/' + trip.id + '/share', { headers })
     expect(share.ok()).toBe(true)
@@ -129,4 +139,34 @@ for (const mobile of [false, true]) test.describe(mobile ? 'mobile' : 'desktop',
       }
     } finally { await guest.close() }
   })
+})
+
+test('legacy named lodging opens for address replacement without a saved provider ID', async ({ page }) => {
+  await page.goto('/#/login')
+  await page.getByRole('button', { name: '여행자 B', exact: true }).click()
+  await expect(page).toHaveURL(/#\/trips$/)
+  const prefs = { ...defaultPrefs(), dailyAnchors: true as const }
+  const trip = blank(prefs, '이전 이름 기반 숙소 설정')
+  const previous = { ...trip, prefs: { ...prefs, lodging: { query: demoName, method: 'keyword', placeId: '901' } } }
+  const saved = await page.request.post('/api/trips', { headers, data: previous })
+  expect(saved.ok()).toBe(true)
+  expect((await saved.json()).data.prefs.lodging).toEqual({ query: demoName, method: 'keyword' })
+  let requests = 0
+  page.on('request', request => { if (request.url().endsWith('/api/anchors/resolve')) requests++ })
+  await page.goto('/#/trips/' + trip.id + '?day=2')
+  await expect(page.getByRole('alert')).toContainText('저장한 위치를 다시 확인하지 못했습니다')
+  expect(requests).toBe(0)
+  await page.getByRole('button', { name: '여행 기본 정보' }).click()
+  await page.getByText('숙소·반납 지점 설정', { exact: true }).click()
+  const lodging = page.locator('.private-anchor-picker').first()
+  await expect(lodging.getByRole('alert')).toContainText('예약 내역의 주소')
+  await lodging.getByRole('searchbox').fill(demoAddress)
+  await lodging.getByRole('button', { name: '검색', exact: true }).click()
+  await lodging.locator('.anchor-search-results button').first().click()
+  await lodging.getByRole('button', { name: '이 위치를 숙소로 설정' }).click()
+  const patch = page.waitForResponse(response => response.url().endsWith('/api/trips/' + trip.id) && response.request().method() === 'PATCH')
+  await page.getByRole('button', { name: '저장', exact: true }).click()
+  const savedAddress = await patch
+  expect(savedAddress.ok()).toBe(true)
+  expect((await savedAddress.json()).data.prefs.lodging).toEqual({ query: demoAddress, method: 'address' })
 })

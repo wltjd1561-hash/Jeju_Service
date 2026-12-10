@@ -64,9 +64,9 @@ export type Place = z.infer<typeof placeSchema>
 const date = z.iso.date().refine(value => value >= '2000-01-01' && value <= '2100-12-31')
 export const anchorReferenceSchema = z.object({
   query: z.string().trim().min(2).max(180),
+  // Retain old search text so that a previously saved trip still opens.
   method: z.enum(['address', 'keyword']),
-  placeId: z.string().regex(/^[0-9]{1,24}$/).optional(),
-}).refine(value => value.method === 'address' ? !value.placeId : Boolean(value.placeId))
+})
 export type AnchorReference = z.infer<typeof anchorReferenceSchema>
 export type AnchorResult = {
   name: string; address: string; lat: number; lng: number; method: AnchorReference['method'];

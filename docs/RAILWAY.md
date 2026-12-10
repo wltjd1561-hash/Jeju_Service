@@ -68,6 +68,30 @@ SQLite와 볼륨은 단일 서비스 인스턴스로 사용한다. 무료 플랜
 
 같은 카카오디벨로퍼스 앱에서 **카카오맵 → 사용 설정 → 상태 ON**을 확인한 뒤 플랫폼 키의 REST API 키를 Railway 프로젝트의 **JEJU:ON 서비스 → Variables**에 `KAKAO_LOCAL_REST_API_KEY`로 넣는다. JavaScript 지도용 `KAKAO_MAP_JS_KEY`와 자동차 길찾기용 `KAKAO_MOBILITY_REST_API_KEY`는 기존 용도로 사용한다. 카카오맵 로컬 주소 변환과 키워드 검색의 무료 일간 한도는 각각 100,000건이며, 개발자 계정에서 카카오맵을 처음 활성화한 앱에만 무료 한도가 적용된다. 적용 앱과 월간·일간 사용량은 카카오디벨로퍼스의 **통계 → 쿼터**에서 확인한다. 유료 전환은 운영 승인 후 별도로 판단한다. [카카오맵 설정](https://developers.kakao.com/docs/ko/kakaomap/common) · [공식 쿼터](https://developers.kakao.com/docs/ko/getting-started/quota)
 
-예약 내역에서 사용자가 입력한 검색어와 선택에 필요한 장소 ID만 비공개 설계·일정에 저장한다. 검색 결과의 주소·이름·좌표 및 경로선은 데이터베이스와 브라우저 저장소에 기록하지 않는다. 저장한 일정을 열 때 검색어로 다시 조회하며, 조회가 실패하면 이전 검색어와 확인 필요 상태를 표시한다. 숙소와 사용자 검색 도착지가 포함된 이동 구간은 추정 거리·시간을 사용한다. 공개 동행 링크와 커뮤니티는 관광지 방문 목록으로 별도 지도를 그린다. [로컬 API 명세](https://developers.kakao.com/docs/ko/local/dev-guide) · [카카오의 여행 일정 저장 범위 안내](https://devtalk.kakao.com/t/api/152683)
+숙소명은 검색과 지도 확인에 사용한다. 저장과 복원에는 사용자가 직접 입력하고 지도에서 확인한 유일한 도로명주소·지번주소를 사용한다. 장소 ID는 검색 화면의 카카오맵 링크에만 일시적으로 사용한다. 기존 이름 기반 선택은 일정에서 확인할 수 있고, 다시 위치를 사용하려면 여행 기본 정보의 **숙소·반납 지점 설정**에서 주소를 직접 입력한다. 검색 결과와 좌표는 현재 이용 과정의 메모리에서 사용한다. 숙소나 사용자 검색 도착지가 포함된 구간은 추정 거리·시간을 표시한다. 공개 공유는 관광지 방문 목록으로 구성한다. [로컬 API 명세](https://developers.kakao.com/docs/ko/local/dev-guide) · [카카오의 여행 일정 저장 범위 안내](https://devtalk.kakao.com/t/api/152683)
 
 `DEMO_ANCHOR_SEARCH=1`은 시연 서버에서만 가상 숙소와 렌터카 위치를 반환한다. 운영에서 키가 없으면 공식 교통시설 선택과 관광지 검색, 숙소 없이 일정 만들기를 사용할 수 있다.
+
+#### 운영과 분리한 실제 응답 테스트
+
+로컬에서는 서버를 시작할 셸에 `KAKAO_LOCAL_REST_API_KEY`를 설정한다. Windows PowerShell에서는 아래처럼 화면에 표시되지 않는 입력으로 키를 받아 현재 프로세스에만 설정할 수 있다.
+
+```powershell
+$localKey = Read-Host 'Kakao Local REST API key' -AsSecureString
+$env:KAKAO_LOCAL_REST_API_KEY = [System.Net.NetworkCredential]::new('', $localKey).Password
+```
+
+별도 Railway 테스트 서비스를 쓰는 경우 해당 서비스의 **Variables**에 같은 이름으로 추가한다. 서버의 `/api/runtime`에서 `anchorSearch`가 `kakao`인지 확인한다. 이 응답은 키 값 대신 연결 모드만 반환한다.
+
+자동 검증은 로컬 테스트용 메모리 DB에서 실행한다. 공개 숙박시설의 정확한 이름·도로명·지번을 지정한 뒤 다음을 실행한다.
+
+```powershell
+$env:JEJU_LIVE_ANCHOR_CHECK = '1'
+$env:JEJU_LIVE_LODGING_NAME = '공개 숙박시설의 이름'
+$env:JEJU_LIVE_LODGING_ROAD = '공개 숙박시설의 도로명주소'
+$env:JEJU_LIVE_LODGING_LOT = '공개 숙박시설의 지번주소'
+npm run test:e2e -- anchor-live.spec.ts
+Remove-Item Env:KAKAO_LOCAL_REST_API_KEY, Env:JEJU_LIVE_ANCHOR_CHECK
+```
+
+이 테스트는 실제 검색 세 가지의 위치를 비교하고, 주소로 저장한 3일 일정의 재조회, 2일차 출발지와 마지막 도착지, 비회원 공유 응답과 화면을 확인한다. 실제 응답을 담는 스크린샷·동영상·브라우저 트레이스는 설정에서 비활성화한다.
