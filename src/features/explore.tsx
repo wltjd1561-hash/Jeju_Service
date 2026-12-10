@@ -3,7 +3,7 @@ import { ChevronLeft, ExternalLink, List, Locate, Map, MapPin, Plus, SlidersHori
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useRemote, type Results } from '../app/api'
 import { useApp } from '../app/state'
-import { catalogFacilityKeys, regions, themes, type Place } from '../domain/model'
+import { catalogFacilityKeys, localDate, regions, themes, type Place } from '../domain/model'
 import { Alert, Badge, Empty, Favorite, LocalDate, Money, PageHead, Pagination, PlaceCard, PlaceImage, RemoteBlock, SearchBox, Select, placeName } from '../ui/common'
 import { TravelMap, type MapBounds } from '../ui/TravelMap'
 import { AddPlaceToTrip } from './add-place-to-trip'
@@ -160,8 +160,10 @@ export function PlaceDetail() {
   return <div className="shell page">
     <Link className="text-link back-link" to={back} state={previous}><ChevronLeft size={18}/>{t('explore')}</Link>
     <RemoteBlock remote={data}>{place => {
-      const evidence = place.operationEvidence
+      const operation = place.operationEvidence
+      const evidence = operation?.period && operation.period.through < localDate() ? undefined : operation
       const general = evidence && !evidence.period && !evidence.visited
+      const seasonal = place.visitInfo?.hours ?? (general ? evidence.seasonalHours : undefined)
       const hours = general && !evidence.scopedHours ? evidence.hours : undefined
       const closure = general ? evidence.closure : undefined
       const fee = general ? evidence.fee : undefined
@@ -170,7 +172,7 @@ export function PlaceDetail() {
       <div className="detail-layout">
         <div className="card panel">
           <dl className="facts">
-            <div><dt>{t('hours')}</dt><dd>{hours ?? (place.visitInfo ? t('seasonalHours') : place.hours?.join('–') ?? (Object.values(place.hoursWeek ?? {}).some(windows => windows.length) ? t('weeklyHours') : t('unknown')))}</dd></div>
+            <div><dt>{t('hours')}</dt><dd>{hours ?? (seasonal ? t('seasonalHours') : place.hours?.join('–') ?? (Object.values(place.hoursWeek ?? {}).some(windows => windows.length) ? t('weeklyHours') : t('unknown')))}</dd></div>
             <div><dt>{t('catalogClosure')}</dt><dd>{closure ?? (place.visitInfo?.firstMonday ? t('monthlyClosure')
               : Object.entries(place.hoursWeek ?? {}).filter(([, windows]) => !windows.length).map(([day]) => t(day)).join(', ')
                 || place.catalogFacts?.find(fact => fact.closureNotice)?.closureNotice || t('unknown'))}</dd></div>
@@ -198,7 +200,7 @@ export function PlaceDetail() {
           </section>}
           {place.season && place.seasonSource && <p className="actions"><Badge tone="green">{t('seasonVerified')}</Badge>
             <a className="text-link" href={place.seasonSource} target="_blank" rel="noreferrer">{t(place.season)}<ExternalLink size={14}/></a></p>}
-          {place.hoursWeek && Object.keys(place.hoursWeek).length > 0 && <section className="place-hours">
+          {(!seasonal || place.visitInfo) && place.hoursWeek && Object.keys(place.hoursWeek).length > 0 && <section className="place-hours">
             <h2>{t('weeklyHours')}</h2>
             <dl className="weekly-hours">{(['Mo','Tu','We','Th','Fr','Sa','Su'] as const).map(day => {
               const windows = place.hoursWeek?.[day]
@@ -207,9 +209,9 @@ export function PlaceDetail() {
             })}</dl>
           </section>}
           {place.activityMonths && <p className="muted">{t('activityMonths')} {place.activityMonths.map(month => new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, month - 1)))).join(', ')}</p>}
-          {place.visitInfo && <section className="place-hours">
+          {seasonal && <section className="place-hours">
             <h2>{t('seasonalHours')}</h2>
-            <ul>{place.visitInfo.hours.map(hours => <li key={hours.open}>
+            <ul>{seasonal.map(hours => <li key={hours.months.join('-')}>
               {hours.months.map(month => new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, month - 1)))).join(', ')}
               {' · '}{hours.open}–{hours.close}{' · '}{t('lastEntry')} {hours.lastEntry}</li>)}</ul>
           </section>}

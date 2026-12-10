@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { defaultPrefs, type Place, placeSchema } from '../src/domain/model'
-import { blank, itemAt, windowsFor } from '../src/domain/planning'
+import { blank, constraints, itemAt, windowsFor } from '../src/domain/planning'
 import { loadVerifiedData } from '../src/server/public-data'
 import { Store } from '../src/server/store'
 
@@ -87,5 +87,28 @@ test('operation research corrects dated values and preserves local changes and s
     loadVerifiedData(store)
     assert.deepEqual(store.all('SELECT * FROM places ORDER BY id'), snapshot)
     assert.equal(store.one("SELECT count(*) AS n FROM sources WHERE id LIKE 'catalog-operations-%'")?.n, 1)
+  } finally { store.db.close() }
+})
+
+test('the park uses seasonal admission and trail hours when checking a trip', () => {
+  const store = new Store(':memory:')
+  try {
+    loadVerifiedData(store)
+    const park = store.places(false).find(place => place.id === 'jto-4138')!
+    const places = new Map([[park.id, park]])
+    assert.deepEqual(windowsFor(park, '2026-10-31'), [['09:00', '18:00']])
+    assert.deepEqual(windowsFor(park, '2026-11-01'), [['09:00', '17:30']])
+    assert.deepEqual(windowsFor(park, '2027-02-28'), [['09:00', '17:30']])
+    assert.deepEqual(windowsFor(park, '2027-03-01'), [['09:00', '18:00']])
+
+    const winterDay = '2026-12-20'
+    const winter = blank({ ...defaultPrefs(), start: winterDay, end: winterDay }, 'Winter visit')
+    const hoursConflict = (start: number, duration: number) => {
+      winter.days[0].items = [{ ...itemAt(park, start), duration }]
+      return constraints(winter, places).some(warning => warning.key === 'hoursConflict')
+    }
+    assert.equal(hoursConflict(15 * 60, 60), false)
+    assert.equal(hoursConflict(15 * 60 + 1, 60), true)
+    assert.equal(hoursConflict(15 * 60, 151), true)
   } finally { store.db.close() }
 })

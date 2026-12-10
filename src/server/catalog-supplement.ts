@@ -110,7 +110,7 @@ export function loadCatalogSupplement(store: Store) {
         }
       }
       if (patch.admission !== undefined && place.price !== null && place.price !== patch.admission) delete evidence.fee
-      if (!evidence.hours && !evidence.closure && !evidence.fee) continue
+      if (!evidence.hours && !evidence.seasonalHours && !evidence.closure && !evidence.fee) continue
       store.upsertPlace(placeSchema.parse({
         ...place, hoursWeek, hoursSource, price: place.price ?? patch.admission ?? null, operationEvidence: evidence,
       }))

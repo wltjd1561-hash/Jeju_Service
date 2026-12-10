@@ -187,13 +187,16 @@
     "id": "jto-4138",
     "name": "제주곶자왈도립공원",
     "evidence": {
-      "hours": "3–10월 09:00–16:30 / 11–2월 09:00–15:00",
+      "seasonalHours": [
+        { "months": [3, 4, 5, 6, 7, 8, 9, 10], "open": "09:00", "lastEntry": "16:30", "close": "18:00" },
+        { "months": [11, 12, 1, 2], "open": "09:00", "lastEntry": "15:00", "close": "17:30" }
+      ],
       "closure": "연중무휴",
       "fee": "일반 1,000원",
-      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000021111&menuId=DOM_000001718008000000",
+      "source": "https://access.visitkorea.or.kr/ms/detail.do?cotId=f21e4438-b038-45ad-b715-1f55a84515ab",
       "checked": "2026-12-10",
-      "comparison": "https://access.visitkorea.or.kr/ms/detail.do?cotId=f21e4438-b038-45ad-b715-1f55a84515ab",
-      "scopedHours": true
+      "sourceDate": "2026-11-24",
+      "comparison": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000021111&menuId=DOM_000001718008000000"
     },
     "admission": 1000
   },
