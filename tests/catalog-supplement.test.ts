@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { defaultPrefs, type Place, placeSchema } from '../src/domain/model'
-import { blank, itemAt, windowsFor } from '../src/domain/planning'
+import { blank, constraints, itemAt, windowsFor } from '../src/domain/planning'
 import { loadVerifiedData } from '../src/server/public-data'
 import { Store } from '../src/server/store'
 
@@ -58,5 +58,57 @@ test('museum opening, closing and fee reach planning and are tied to an official
     assert.equal(coast.price, null)
     assert.equal(coast.hoursWeek, undefined)
     assert.equal(store.places().filter(place => place.names.ko === '넥슨뮤지엄').length, 0)
+  } finally { store.db.close() }
+})
+
+test('operation research corrects dated values and preserves local changes and scoped evidence', () => {
+  const store = new Store(':memory:')
+  try {
+    loadVerifiedData(store)
+    const get = (id: string) => store.places(false).find(place => place.id === id)!
+    const museum = get('osm-way-375045060')
+    const farm = get('jto-642')
+    assert.equal(museum.hoursWeek?.Mo?.[0][1], '18:30')
+    assert.deepEqual(farm.hoursWeek?.Tu, [])
+    assert.equal(farm.operationEvidence?.sourceDate, '2026-12-04')
+    assert.equal(get('osm-node-12803428461').operationEvidence?.visited, '2026-09-19')
+    const exhibition = get('osm-way-375049062')
+    assert.equal(exhibition.price, null)
+    assert.deepEqual(exhibition.operationEvidence?.period, { from: '2026-09-02', through: '2027-01-31' })
+    assert.equal(get('osm-node-3201140842').operationEvidence, undefined)
+    assert.equal(get('museum-395c5e879b01c7a').price, 7500)
+
+    store.run("DELETE FROM sources WHERE id LIKE 'catalog-operations-%'")
+    store.upsertPlace({ ...museum, updated: '2026-12-11', operationEvidence: undefined, hoursWeek: { Mo: [['10:00', '14:00']] } })
+    loadVerifiedData(store)
+    const snapshot = store.all('SELECT * FROM places ORDER BY id')
+    assert.equal(get(museum.id).operationEvidence, undefined)
+    assert.deepEqual(get(museum.id).hoursWeek?.Mo, [['10:00', '14:00']])
+    loadVerifiedData(store)
+    assert.deepEqual(store.all('SELECT * FROM places ORDER BY id'), snapshot)
+    assert.equal(store.one("SELECT count(*) AS n FROM sources WHERE id LIKE 'catalog-operations-%'")?.n, 1)
+  } finally { store.db.close() }
+})
+
+test('the park uses seasonal admission and trail hours when checking a trip', () => {
+  const store = new Store(':memory:')
+  try {
+    loadVerifiedData(store)
+    const park = store.places(false).find(place => place.id === 'jto-4138')!
+    const places = new Map([[park.id, park]])
+    assert.deepEqual(windowsFor(park, '2026-10-31'), [['09:00', '18:00']])
+    assert.deepEqual(windowsFor(park, '2026-11-01'), [['09:00', '17:30']])
+    assert.deepEqual(windowsFor(park, '2027-02-28'), [['09:00', '17:30']])
+    assert.deepEqual(windowsFor(park, '2027-03-01'), [['09:00', '18:00']])
+
+    const winterDay = '2026-12-20'
+    const winter = blank({ ...defaultPrefs(), start: winterDay, end: winterDay }, 'Winter visit')
+    const hoursConflict = (start: number, duration: number) => {
+      winter.days[0].items = [{ ...itemAt(park, start), duration }]
+      return constraints(winter, places).some(warning => warning.key === 'hoursConflict')
+    }
+    assert.equal(hoursConflict(15 * 60, 60), false)
+    assert.equal(hoursConflict(15 * 60 + 1, 60), true)
+    assert.equal(hoursConflict(15 * 60, 151), true)
   } finally { store.db.close() }
 })

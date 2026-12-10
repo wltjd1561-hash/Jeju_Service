@@ -126,7 +126,9 @@ export function windowsFor(place: Place, day: string) {
 }
 const monthOf = (day: string) => Number(day.slice(5, 7))
 function hoursForMonth(place: Place, day: string) {
-  return place.visitInfo?.hours.find(hours => hours.months.includes(monthOf(day)))
+  const evidence = place.operationEvidence
+  const seasonal = place.visitInfo?.hours ?? (!evidence?.period && !evidence?.visited ? evidence?.seasonalHours : undefined)
+  return seasonal?.find(hours => hours.months.includes(monthOf(day)))
 }
 const inActivitySeason = (place: Place, day: string) => !place.activityMonths || place.activityMonths.includes(monthOf(day))
 function openStart(place: Place, day: string, arrival: number, duration: number, deadline: number) {
