@@ -159,22 +159,43 @@ export function PlaceDetail() {
   function maybe(value: boolean | null) { return t(value === null ? 'unknown' : value ? 'available' : 'unavailable') }
   return <div className="shell page">
     <Link className="text-link back-link" to={back} state={previous}><ChevronLeft size={18}/>{t('explore')}</Link>
-    <RemoteBlock remote={data}>{place => <>
+    <RemoteBlock remote={data}>{place => {
+      const evidence = place.operationEvidence
+      const general = evidence && !evidence.period && !evidence.visited
+      const hours = general && !evidence.scopedHours ? evidence.hours : undefined
+      const closure = general ? evidence.closure : undefined
+      const fee = general ? evidence.fee : undefined
+      return <>
       <PageHead eyebrow={t(place.region)} title={placeName(place, locale)} actions={<><Favorite id={place.id}/><button className="button primary" onClick={() => setAdd(true)}><Plus size={18}/>{t('addToTrip')}</button></>}>{t(place.category)} · {t(place.setting)}{!place.names[locale] && ' · ' + t('originalPlaceName')}</PageHead>
       <div className="detail-layout">
         <div className="card panel">
           <dl className="facts">
-            <div><dt>{t('hours')}</dt><dd>{place.visitInfo ? t('seasonalHours') : place.hours?.join('–') ?? (Object.values(place.hoursWeek ?? {}).some(windows => windows.length) ? t('weeklyHours') : t('unknown'))}</dd></div>
-            <div><dt>{t('catalogClosure')}</dt><dd>{place.visitInfo?.firstMonday ? t('monthlyClosure')
+            <div><dt>{t('hours')}</dt><dd>{hours ?? (place.visitInfo ? t('seasonalHours') : place.hours?.join('–') ?? (Object.values(place.hoursWeek ?? {}).some(windows => windows.length) ? t('weeklyHours') : t('unknown')))}</dd></div>
+            <div><dt>{t('catalogClosure')}</dt><dd>{closure ?? (place.visitInfo?.firstMonday ? t('monthlyClosure')
               : Object.entries(place.hoursWeek ?? {}).filter(([, windows]) => !windows.length).map(([day]) => t(day)).join(', ')
-                || place.catalogFacts?.find(fact => fact.closureNotice)?.closureNotice || t('unknown')}</dd></div>
-            <div><dt>{t('admission')}</dt><dd>{place.price === null ? t('unknown') : place.price === 0 ? t('free') : <Money amount={place.price}/>} {(place.visitInfo?.adultAdmission || (place.price !== null && place.catalogFacts?.some(fact => fact.adultPrice === place.price))) && ' · ' + t('adultAdmission')}</dd></div>
+                || place.catalogFacts?.find(fact => fact.closureNotice)?.closureNotice || t('unknown'))}</dd></div>
+            <div><dt>{t('admission')}</dt><dd>{fee ?? <>{place.price === null ? t('unknown') : place.price === 0 ? t('free') : <Money amount={place.price}/>} {(place.visitInfo?.adultAdmission || (place.price !== null && place.catalogFacts?.some(fact => fact.adultPrice === place.price))) && ' · ' + t('adultAdmission')}</>}</dd></div>
             <div><dt>{t('address')}</dt><dd>{place.address ?? t('unknown')}</dd></div>
             <div><dt>{t('visitMinutes')}</dt><dd>{place.minutes} {t('minute')} · {t('estimated')}</dd></div>
             <div><dt>{t('parking')}</dt><dd>{maybe(place.parking)}</dd></div>
             <div><dt>{t('charging')}</dt><dd>{maybe(place.charging)}</dd></div>
             <div><dt>{t('accessible')}</dt><dd>{maybe(place.accessible)}</dd></div>
           </dl>
+          {evidence && <section className="place-hours">
+            <h2>{t(evidence.visited ? 'operationReview' : 'operationResearch')}</h2>
+            {evidence.period && <p>{t('operationPeriod')} <LocalDate value={evidence.period.from}/> – <LocalDate value={evidence.period.through}/></p>}
+            {evidence.since && <p>{t('operationSince')} <LocalDate value={evidence.since}/></p>}
+            {evidence.visited && <p>{t('operationVisitDate')} {evidence.visited.length === 7 ? <time dateTime={evidence.visited}>{evidence.visited}</time> : <LocalDate value={evidence.visited}/>}</p>}
+            {((evidence.hours && !hours) || (evidence.closure && !closure) || (evidence.fee && !fee)) && <dl className="facts small-facts">
+              {evidence.hours && !hours && <div><dt>{t('hours')}</dt><dd>{evidence.hours}</dd></div>}
+              {evidence.closure && !closure && <div><dt>{t('catalogClosure')}</dt><dd>{evidence.closure}</dd></div>}
+              {evidence.fee && !fee && <div><dt>{t('admission')}</dt><dd>{evidence.fee}</dd></div>}
+            </dl>}
+            <p><a className="text-link" href={evidence.source} target="_blank" rel="noreferrer">{t('operationSource')}</a>
+              {evidence.comparison && <> · <a className="text-link" href={evidence.comparison} target="_blank" rel="noreferrer">{t('operationComparison')}</a></>}
+              {' · '}{t('checkedOn')} <LocalDate value={evidence.checked}/>
+              {evidence.sourceDate && <> · {t('operationSourceDate')} <LocalDate value={evidence.sourceDate}/></>}</p>
+          </section>}
           {place.season && place.seasonSource && <p className="actions"><Badge tone="green">{t('seasonVerified')}</Badge>
             <a className="text-link" href={place.seasonSource} target="_blank" rel="noreferrer">{t(place.season)}<ExternalLink size={14}/></a></p>}
           {place.hoursWeek && Object.keys(place.hoursWeek).length > 0 && <section className="place-hours">
@@ -231,6 +252,6 @@ export function PlaceDetail() {
       </div>
       {params.has('add') && <AddPlaceToTrip place={place} onClose={() => setAdd(false)}
         preferSaved={params.get('add') === 'saved'}/>}
-    </>}</RemoteBlock>
+    </>}}</RemoteBlock>
   </div>
 }

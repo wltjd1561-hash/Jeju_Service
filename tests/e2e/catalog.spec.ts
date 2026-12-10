@@ -7,7 +7,7 @@ test('official catalog displays sourced hours, closures and facility flags on de
   expect(museum).toBeTruthy()
   await page.goto('/#/places/' + museum.id)
   await expect(page.getByRole('heading', { name: '소암기념관' })).toBeVisible()
-  await expect(page.getByText('무료 · 개인 성인 1명 기준', { exact: true })).toBeVisible()
+  await expect(page.getByText('무료', { exact: true })).toBeVisible()
   const hours = page.locator('section.place-hours').filter({ has: page.getByRole('heading', { name: '요일별 운영시간' }) })
   await expect(hours.locator('dl > div').filter({ hasText: '월요일' })).toContainText('휴무')
   await expect(hours.locator('dl > div').filter({ hasText: '화요일' })).toContainText('09:00–18:00')

@@ -1,0 +1,938 @@
+[
+  {
+    "id": "jto-3609",
+    "name": "보롬왓",
+    "evidence": {
+      "closure": "연중무휴",
+      "fee": "중학생 이상 6,000원",
+      "source": "https://www.boromwat.co.kr/",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "jto-630",
+    "name": "백약이오름",
+    "evidence": {
+      "closure": "정상 일부 출입 제한",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500232",
+      "checked": "2026-12-10",
+      "since": "2024-08-01"
+    }
+  },
+  {
+    "id": "jto-1018",
+    "name": "본태박물관",
+    "evidence": {
+      "hours": "10:00–18:00 / 입장 17:00",
+      "closure": "연중무휴",
+      "fee": "상설전시 성인 30,000원",
+      "source": "https://bontemuseum.com/visitor-information/",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "jto-642",
+    "name": "아침미소목장",
+    "evidence": {
+      "hours": "10:00–17:00 / 마지막 주문 16:30",
+      "closure": "화요일, 설·추석 연휴",
+      "fee": "입장 무료 / 체험 별도",
+      "source": "https://access.visitkorea.or.kr/ms/detail.do?cotId=baccfa5d-f746-4628-9874-55c1eb285f2b",
+      "checked": "2026-12-10",
+      "sourceDate": "2026-12-04"
+    },
+    "weeklyCorrection": {
+      "previous": [
+        "10:00",
+        "17:00"
+      ],
+      "window": [
+        "10:00",
+        "17:00"
+      ],
+      "closedTuesday": true
+    },
+    "admission": 0
+  },
+  {
+    "id": "jto-1238",
+    "name": "이중섭거리",
+    "evidence": {
+      "hours": "상시 개방",
+      "fee": "무료",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000020199&menuId=DOM_000001718003000000",
+      "checked": "2026-12-10"
+    },
+    "admission": 0
+  },
+  {
+    "id": "jto-741",
+    "name": "일출랜드",
+    "evidence": {
+      "closure": "연중무휴",
+      "source": "https://access.visitkorea.or.kr/ms/detail.do?cotId=1c551d7d-01f4-4cf3-b9f0-75323293267d",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "jto-1521",
+    "name": "수월봉",
+    "evidence": {
+      "fee": "무료",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000020148&menuId=DOM_000001718002000000",
+      "checked": "2026-12-10"
+    },
+    "admission": 0
+  },
+  {
+    "id": "jto-3119",
+    "name": "제주러브랜드",
+    "evidence": {
+      "closure": "연중무휴",
+      "fee": "성인 10,000원",
+      "source": "https://m.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500550",
+      "checked": "2026-12-10"
+    },
+    "admission": 10000
+  },
+  {
+    "id": "jto-4414",
+    "name": "넥슨컴퓨터박물관",
+    "evidence": {
+      "hours": "10:00–18:00",
+      "closure": "월요일",
+      "fee": "성인 14,000원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500099&menuId=DOM_000001718006000000",
+      "checked": "2026-12-10"
+    },
+    "admission": 14000
+  },
+  {
+    "id": "jto-495",
+    "name": "사려니숲길",
+    "evidence": {
+      "hours": "09:00–17:00(17:00까지 퇴장)",
+      "closure": "연중무휴 / 악천후 시 통제",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500281&menuId=DOM_000001719003000000",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "jto-3535",
+    "name": "건강과성박물관",
+    "evidence": {
+      "hours": "09:00–19:00 / 입장 18:00",
+      "fee": "성인 15,000원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500039&menuId=DOM_000001718006000000",
+      "checked": "2026-12-10"
+    },
+    "admission": 15000
+  },
+  {
+    "id": "jto-3475",
+    "name": "새별오름",
+    "evidence": {
+      "closure": "연중무휴",
+      "fee": "무료",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500309&menuId=DOM_000001718000000000",
+      "checked": "2026-12-10"
+    },
+    "admission": 0
+  },
+  {
+    "id": "jto-3007",
+    "name": "신비의도로",
+    "evidence": {
+      "fee": "무료",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500396&menuId=DOM_000001718000000000",
+      "checked": "2026-12-10"
+    },
+    "admission": 0
+  },
+  {
+    "id": "jto-5309",
+    "name": "포도뮤지엄",
+    "evidence": {
+      "hours": "10:00–18:00",
+      "closure": "화요일(공휴일 정상 운영)",
+      "fee": "성인 10,000원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_300000000013383&menuId=DOM_000001718000000000",
+      "checked": "2026-12-10"
+    },
+    "admission": 10000
+  },
+  {
+    "id": "jto-6292",
+    "name": "제주레일바이크",
+    "evidence": {
+      "hours": "3–10월 09:00–17:30",
+      "closure": "연중무휴 / 악천후 시 휴장 가능",
+      "fee": "2인승 34,000원 / 3인승 45,000원 / 4인승 52,000원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000020139",
+      "checked": "2026-12-10",
+      "scopedHours": true
+    }
+  },
+  {
+    "id": "jto-6843",
+    "name": "백록담",
+    "evidence": {
+      "closure": "정상 탐방 사전예약 필요",
+      "source": "https://visithalla.jeju.go.kr/board/board.do?bbsId=notice",
+      "checked": "2026-12-10",
+      "comparison": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500685"
+    }
+  },
+  {
+    "id": "jto-4138",
+    "name": "제주곶자왈도립공원",
+    "evidence": {
+      "hours": "3–10월 09:00–16:30 / 11–2월 09:00–15:00",
+      "closure": "연중무휴",
+      "fee": "일반 1,000원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000021111&menuId=DOM_000001718008000000",
+      "checked": "2026-12-10",
+      "comparison": "https://access.visitkorea.or.kr/ms/detail.do?cotId=f21e4438-b038-45ad-b715-1f55a84515ab",
+      "scopedHours": true
+    },
+    "admission": 1000
+  },
+  {
+    "id": "jto-4368",
+    "name": "제주레포츠랜드",
+    "evidence": {
+      "closure": "연중무휴",
+      "fee": "카트 20,500원 등 체험별 요금",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000019535",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "jto-3117",
+    "name": "헬로키티아일랜드",
+    "evidence": {
+      "hours": "기본 09:00–18:00 / 매표 17:00",
+      "closure": "연중무휴",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500695&menuId=DOM_000001718006000000",
+      "checked": "2026-12-10",
+      "scopedHours": true
+    }
+  },
+  {
+    "id": "jto-5917",
+    "name": "서귀포치유의숲",
+    "evidence": {
+      "hours": "4–10월 입장 08:00–16:00 / 11–3월 입장 09:00–16:00",
+      "closure": "연중무휴 / 기상악화 시 통제",
+      "fee": "성인 1,000원 / 주차 별도",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000018311&menuId=DOM_000001718002000000",
+      "checked": "2026-12-10",
+      "scopedHours": true
+    },
+    "admission": 1000
+  },
+  {
+    "id": "jto-4451",
+    "name": "노형수퍼마켙",
+    "evidence": {
+      "hours": "09:00–19:00",
+      "fee": "성인 15,000원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_200000000012059",
+      "checked": "2026-12-10"
+    },
+    "admission": 15000
+  },
+  {
+    "id": "osm-node-330006952",
+    "name": "성산일출봉",
+    "evidence": {
+      "hours": "11–2월 06:00–18:00(매표 17:00) / 3–4·9–10월 05:00–19:00(18:00) / 5–8월 04:30–20:00(19:00)",
+      "closure": "매월 첫 월요일. 공휴일이면 다음 날",
+      "fee": "성인 5,000원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500349&menuId=DOM_000001718003000000",
+      "checked": "2026-12-10"
+    },
+    "admission": 5000
+  },
+  {
+    "id": "osm-node-4403097489",
+    "name": "한라산국립공원",
+    "evidence": {
+      "closure": "탐방로·기상에 따라 통제",
+      "fee": "탐방 무료 / 주차 유료",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500685",
+      "checked": "2026-12-10",
+      "comparison": "https://visithalla.jeju.go.kr/board/board.do?bbsId=notice"
+    },
+    "admission": 0
+  },
+  {
+    "id": "osm-node-2501640367",
+    "name": "섭지코지",
+    "evidence": {
+      "closure": "연중무휴",
+      "fee": "입장 무료 / 주차 유료",
+      "source": "https://m.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500343&menuId=DOM_700000000010839",
+      "checked": "2026-12-10"
+    },
+    "admission": 0
+  },
+  {
+    "id": "osm-node-4250505002",
+    "name": "천지연폭포",
+    "evidence": {
+      "hours": "09:00–22:00 / 입장 21:20",
+      "fee": "성인 2,000원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500618",
+      "checked": "2026-12-10"
+    },
+    "admission": 2000
+  },
+  {
+    "id": "osm-node-5783367756",
+    "name": "우진해장국",
+    "evidence": {
+      "hours": "본관 06:00–22:00 / 별관 08:00–16:00",
+      "closure": "본관 설·추석 연휴 / 별관 화요일",
+      "source": "https://m.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000018375&menuId=DOM_000001719003000000",
+      "checked": "2026-12-10",
+      "scopedHours": true
+    }
+  },
+  {
+    "id": "osm-node-3752231625",
+    "name": "원앙폭포",
+    "evidence": {
+      "fee": "입장 무료",
+      "source": "https://jiok2.tistory.com/entry/%EC%A0%9C%EC%A3%BC-%EC%9B%90%EC%95%99%ED%8F%AD%ED%8F%AC-%EB%A7%91%EC%9D%80-%EB%AC%BC%EC%9D%80-%EA%B9%8A%EC%97%88%EA%B3%A0-%EB%8F%88%EB%82%B4%EC%BD%94-%EA%B3%84%EA%B3%A1-%EB%AC%BC%EC%9D%80-9%EC%9B%94%EC%97%90%EB%8F%84-%EC%B0%A8%EA%B0%80%EC%9B%A0%EC%96%B4%EC%9A%94",
+      "checked": "2026-12-10",
+      "visited": "2026-09"
+    }
+  },
+  {
+    "id": "osm-way-1075451809",
+    "name": "스누피가든",
+    "evidence": {
+      "hours": "10–3월 09:00–18:00(입장 17:00) / 4–9월 09:00–19:00(입장 18:00)",
+      "closure": "연중무휴",
+      "fee": "성인 19,000원",
+      "source": "https://www.snoopygarden.com/ticket-info",
+      "checked": "2026-12-10",
+      "comparison": "https://www.snoopygarden.com/ticket"
+    },
+    "admission": 19000
+  },
+  {
+    "id": "osm-node-3785776723",
+    "name": "노리매",
+    "evidence": {
+      "hours": "09:00–18:00",
+      "source": "https://m.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000018415",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "osm-node-4826763030",
+    "name": "소정방폭포",
+    "evidence": {
+      "closure": "태풍 기간 통제 가능",
+      "source": "https://m.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500373&menuId=DOM_000001817000000002",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "osm-way-375168060",
+    "name": "오설록티뮤지엄",
+    "evidence": {
+      "hours": "일반 09:00–18:00",
+      "closure": "연중무휴",
+      "fee": "전시시설 입장 무료",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500457&menuId=DOM_000001719005000000",
+      "checked": "2026-12-10",
+      "scopedHours": true
+    },
+    "admission": 0
+  },
+  {
+    "id": "osm-way-253976811",
+    "name": "김녕미로공원",
+    "evidence": {
+      "hours": "기본 09:00–18:00 / 입장 17:00",
+      "fee": "성인 9,900원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500005&menuId=DOM_000001703010008000",
+      "checked": "2026-12-10",
+      "scopedHours": true
+    },
+    "admission": 9900
+  },
+  {
+    "id": "osm-way-982162082",
+    "name": "9.81 파크 제주",
+    "evidence": {
+      "hours": "09:00–18:00 / 체험별 상이",
+      "closure": "연중무휴",
+      "source": "https://visitjeju.net/kr/detail/view?contentsid=CNTS_200000000008633",
+      "checked": "2026-12-10",
+      "scopedHours": true
+    }
+  },
+  {
+    "id": "osm-way-288933009",
+    "name": "만장굴",
+    "evidence": {
+      "hours": "09:00–18:00 / 입장·매표 17:00",
+      "closure": "매월 첫 수요일",
+      "fee": "일반 4,000원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500182&menuId=DOM_000001703010003000",
+      "checked": "2026-12-10",
+      "comparison": "https://www.yna.co.kr/view/AKR20261126067100056"
+    },
+    "admission": 4000
+  },
+  {
+    "id": "osm-way-372521658",
+    "name": "메이즈랜드",
+    "evidence": {
+      "hours": "11–1월 09:00–17:30(매표 16:30) / 2–3·10월 09:00–18:00(17:00) / 4–5·8–9월 09:00–18:30(17:30) / 6–7월 09:00–19:00(18:00)",
+      "closure": "연중무휴",
+      "fee": "성인 16,000원",
+      "source": "https://m.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000001158",
+      "checked": "2026-12-10",
+      "scopedHours": true
+    },
+    "admission": 16000
+  },
+  {
+    "id": "osm-way-375490037",
+    "name": "제주돌문화공원",
+    "evidence": {
+      "hours": "09:00–18:00",
+      "fee": "성인 5,000원",
+      "source": "https://visitjeju.net/kr/detail/view?contentsid=CONT_000000000500547",
+      "checked": "2026-12-10"
+    },
+    "admission": 5000
+  },
+  {
+    "id": "osm-node-3774680569",
+    "name": "산방산랜드",
+    "evidence": {
+      "hours": "09:30–18:00",
+      "source": "https://m.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500286",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "osm-way-370342656",
+    "name": "비자림",
+    "evidence": {
+      "hours": "09:00–18:00 / 입장 17:00",
+      "closure": "연중무휴",
+      "fee": "일반 3,000원",
+      "source": "https://m.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500270&menuId=DOM_000001718000000000",
+      "checked": "2026-12-10"
+    },
+    "admission": 3000
+  },
+  {
+    "id": "osm-way-375036950",
+    "name": "휴애리자연생활공원",
+    "evidence": {
+      "hours": "09:00–18:00",
+      "fee": "성인 13,000원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500707&menuId=DOM_200000000010940",
+      "checked": "2026-12-10"
+    },
+    "admission": 13000
+  },
+  {
+    "id": "osm-way-371667202",
+    "name": "생각하는 정원",
+    "evidence": {
+      "hours": "09:00–18:00",
+      "closure": "연중무휴",
+      "fee": "성인 15,000원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000001191&menuId=DOM_000001703010008000",
+      "checked": "2026-12-10"
+    },
+    "admission": 15000
+  },
+  {
+    "id": "osm-way-375189171",
+    "name": "제주허브동산",
+    "evidence": {
+      "hours": "09:00–22:00",
+      "fee": "성인 13,000원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500582&menuId=DOM_000001718000000000",
+      "checked": "2026-12-10"
+    },
+    "admission": 13000
+  },
+  {
+    "id": "osm-node-368735470",
+    "name": "제주해녀박물관",
+    "evidence": {
+      "hours": "09:00–18:00",
+      "closure": "월요일",
+      "fee": "성인 1,100원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500580&menuId=DOM_000002000000000081",
+      "checked": "2026-12-10"
+    },
+    "admission": 1100
+  },
+  {
+    "id": "osm-relation-20364165",
+    "name": "국립제주박물관",
+    "evidence": {
+      "hours": "09:00–18:00 / 입장 17:30",
+      "source": "https://jeju.museum.go.kr/html/kr/sub01/sub01_010201.html",
+      "checked": "2026-12-10",
+      "comparison": "https://jeju.museum.go.kr/html/kr/sub01/sub01_0107.html"
+    }
+  },
+  {
+    "id": "osm-node-368733805",
+    "name": "초콜릿박물관",
+    "evidence": {
+      "hours": "10:30–17:00",
+      "closure": "연중무휴",
+      "fee": "대인 8,000원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500625&menuId=DOM_000001718006000000",
+      "checked": "2026-12-10"
+    },
+    "admission": 8000
+  },
+  {
+    "id": "osm-way-375045060",
+    "name": "세계 조가비 박물관",
+    "evidence": {
+      "hours": "09:00–18:30 / 매표 17:30",
+      "closure": "연중무휴",
+      "fee": "성인 7,000원",
+      "source": "https://access.visitkorea.or.kr/ms/detail.do?cotId=31b4eb6a-d8fd-4eff-9b04-77b0d7a769e3",
+      "checked": "2026-12-10",
+      "comparison": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500356",
+      "sourceDate": "2026-12-04"
+    },
+    "weeklyCorrection": {
+      "previous": [
+        "09:00",
+        "21:00"
+      ],
+      "window": [
+        "09:00",
+        "18:30"
+      ]
+    },
+    "admission": 7000
+  },
+  {
+    "id": "osm-way-375049062",
+    "name": "이중섭미술관",
+    "evidence": {
+      "hours": "창작스튜디오 전시 09:00–18:00",
+      "fee": "아카이브 전시 무료",
+      "source": "https://www.visitjeju.net/kr/festival/view?contentsid=CNTS_300000000015138",
+      "checked": "2026-12-10",
+      "comparison": "https://www.jjtnews.com/news/articleView.html?idxno=26760",
+      "period": {
+        "from": "2026-09-02",
+        "through": "2027-01-31"
+      }
+    }
+  },
+  {
+    "id": "osm-way-370264619",
+    "name": "제주민속촌",
+    "evidence": {
+      "hours": "3–10월 09:00–19:00(매표·입장 18:00) / 11–2월 09:00–18:00(17:00)",
+      "closure": "연중무휴",
+      "fee": "성인 15,000원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500553&menuId=DOM_000002016003000000",
+      "checked": "2026-12-10",
+      "scopedHours": true
+    },
+    "admission": 15000
+  },
+  {
+    "id": "osm-node-368735788",
+    "name": "서귀포감귤박물관",
+    "evidence": {
+      "hours": "09:00–18:00",
+      "fee": "일반 1,500원",
+      "source": "https://visitjeju.net/kr/detail/view?contentsid=CONT_000000000500019",
+      "checked": "2026-12-10"
+    },
+    "admission": 1500
+  },
+  {
+    "id": "osm-way-375489404",
+    "name": "제주세계자연유산센터",
+    "evidence": {
+      "hours": "09:00–17:50 / 매표 17:20",
+      "closure": "매월 첫 화요일, 설날, 추석",
+      "fee": "성인 3,000원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500559&menuId=DOM_000001718003000000",
+      "checked": "2026-12-10"
+    },
+    "admission": 3000
+  },
+  {
+    "id": "osm-node-368734526",
+    "name": "제주교육박물관",
+    "evidence": {
+      "hours": "09:00–18:00 / 입장 17:30",
+      "source": "https://org.jje.go.kr/jjemuseum/index.jje",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "osm-node-368898290",
+    "name": "서복전시관",
+    "evidence": {
+      "hours": "09:00–18:00 / 입장 17:30",
+      "closure": "1월 1일, 설날, 추석",
+      "fee": "무료",
+      "source": "https://eticket.seogwipo.go.kr/contents?bmcode=seobok",
+      "checked": "2026-12-10",
+      "sourceDate": "2023-05-10"
+    },
+    "admission": 0
+  },
+  {
+    "id": "osm-way-375507283",
+    "name": "제주씨월드",
+    "evidence": {
+      "hours": "09:00–18:00 / 실제 운항은 계절·기상에 따라 변동",
+      "closure": "연중무휴",
+      "source": "https://m.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500476&menuId=DOM_000002016004000000",
+      "checked": "2026-12-10",
+      "scopedHours": true
+    }
+  },
+  {
+    "id": "osm-way-1475508857",
+    "name": "제주안전체험관",
+    "evidence": {
+      "hours": "09:00–18:00",
+      "closure": "월요일",
+      "fee": "무료",
+      "source": "https://kasem.safekorea.go.kr/ptlCont.do?pgParam=T000000121%2F%2F%2F%2F%2F%2Fall%2F%2F1%2Fdetail&url=sftCnterDtl",
+      "checked": "2026-12-10"
+    },
+    "admission": 0
+  },
+  {
+    "id": "osm-way-249857724",
+    "name": "테디베어뮤지엄",
+    "evidence": {
+      "hours": "09:00–18:00 / 입장 17:30",
+      "closure": "연중무휴",
+      "fee": "성인 12,000원",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500575&menuId=DOM_000001718006000000",
+      "checked": "2026-12-10"
+    },
+    "admission": 12000
+  },
+  {
+    "id": "osm-way-352594467",
+    "name": "제주항공우주박물관",
+    "evidence": {
+      "hours": "09:00–18:00 / 입장 17:00",
+      "closure": "매월 셋째 월요일(공휴일이면 다음 첫 평일)",
+      "source": "https://m.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500578",
+      "checked": "2026-12-10",
+      "comparison": "https://ssy700411.tistory.com/1110"
+    }
+  },
+  {
+    "id": "osm-node-5378863825",
+    "name": "늘봄흑돼지",
+    "evidence": {
+      "closure": "연중무휴",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000020492&menuId=DOM_000001719000000000",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "osm-node-4631514689",
+    "name": "양가형제",
+    "evidence": {
+      "hours": "11:00–19:30 / 휴게 15:00–16:00 / 마지막 주문 18:30",
+      "closure": "목요일",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000018471&menuId=DOM_200000000010960",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "osm-node-10768104192",
+    "name": "홀리데이홀릭",
+    "evidence": {
+      "hours": "월–금 10:00–20:00(주문 19:00) / 토–일 10:00–18:00(주문 17:00)",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_300000000013608",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "osm-node-12803428461",
+    "name": "고국수",
+    "evidence": {
+      "hours": "09:00–18:00",
+      "source": "https://jiok2.tistory.com/entry/%EA%B3%A0%EA%B5%AD%EC%88%98-%EA%B8%B0%EC%95%8884%EB%8F%84-%EB%8B%A4%EB%85%80%EA%B0%84-%EC%A0%9C%EC%A3%BC%EA%B3%B5%ED%95%AD-%EA%B7%BC%EC%B2%98-%EA%B0%88%EC%B9%98%EA%B5%AD%EC%88%98-%EB%A7%9B%EC%A7%91",
+      "checked": "2026-12-10",
+      "visited": "2026-09-19"
+    }
+  },
+  {
+    "id": "osm-node-7878125027",
+    "name": "짱구분식",
+    "evidence": {
+      "hours": "휴게 15:45–17:00 / 마지막 주문 20:30",
+      "closure": "목요일",
+      "source": "https://m.visitjeju.net/kr/detail/view?contentsid=CNTS_300000000015794",
+      "checked": "2026-12-10",
+      "scopedHours": true
+    }
+  },
+  {
+    "id": "osm-node-368950786",
+    "name": "협재 해수욕장",
+    "evidence": {
+      "hours": "해변 상시 개방",
+      "fee": "무료",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500697&menuId=DOM_000001707005000000",
+      "checked": "2026-12-10"
+    },
+    "admission": 0
+  },
+  {
+    "id": "osm-node-10705713498",
+    "name": "오버더센스",
+    "evidence": {
+      "hours": "토·일 10:00–16:00 / 마지막 주문 15:30",
+      "closure": "월–금",
+      "source": "https://m.visitjeju.net/kr/detail/view?contentsid=CNTS_300000000012674",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "osm-node-10924303137",
+    "name": "하소로커피",
+    "evidence": {
+      "hours": "10:00–18:00 / 마지막 주문 17:30",
+      "closure": "추석 당일",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_200000000014776&menuId=DOM_000001719000000000",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "osm-node-10904573088",
+    "name": "비수기애호가",
+    "evidence": {
+      "hours": "10:00–18:00 / 마지막 주문 17:30",
+      "source": "https://visitjeju.net/kr/detail/view?contentsid=CNTS_300000000015644",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "osm-node-10824611861",
+    "name": "글러트니커피",
+    "evidence": {
+      "hours": "11:00–20:00 / 마지막 주문 19:30",
+      "closure": "연중무휴",
+      "source": "https://superchart.com/ko/@nampo-stairs-citrus-soap-dish/jeju-airport-cafe-butter-tteok-tiramisu/",
+      "checked": "2026-12-10",
+      "visited": "2026-04-24"
+    }
+  },
+  {
+    "id": "osm-node-13536039726",
+    "name": "윈드스톤",
+    "evidence": {
+      "hours": "월–토 09:00–17:00 / 일 12:00–17:00",
+      "closure": "격주 일요일",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_200000000013024",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "osm-node-4200293192",
+    "name": "카페공작소",
+    "evidence": {
+      "closure": "연중무휴",
+      "source": "https://visitjeju.net/kr/detail/view?contentsid=CNTS_000000000018312&menuId=DOM_000001719000000000",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "jto-6285",
+    "name": "목장카페 드르쿰다",
+    "evidence": {
+      "hours": "카페 09:00–18:00 / 레저 09:20–17:00",
+      "closure": "연중무휴",
+      "source": "https://m.visitjeju.net/kr/detail/view?contentsid=CNTS_200000000009866",
+      "checked": "2026-12-10",
+      "scopedHours": true
+    }
+  },
+  {
+    "id": "museum-c574ffee760f8a4",
+    "name": "소암기념관",
+    "evidence": {
+      "hours": "09:00–18:00 / 입장 17:30",
+      "closure": "월요일, 1월 1일, 설날, 추석",
+      "fee": "무료",
+      "source": "https://eticket.seogwipo.go.kr/contents?bmcode=soam",
+      "checked": "2026-12-10"
+    },
+    "admission": 0
+  },
+  {
+    "id": "museum-82195d8bd8b866a",
+    "name": "제주도립 김창열미술관",
+    "evidence": {
+      "hours": "09:00–18:00 / 7–9월 09:00–19:00 / 매표는 운영 종료 30분 전",
+      "fee": "성인 2,000원",
+      "source": "https://kimtschang-yeul.jeju.go.kr/cnt/cntManagerView.do?idx=12&menuNum=7200",
+      "checked": "2026-12-10",
+      "scopedHours": true
+    },
+    "admission": 2000
+  },
+  {
+    "id": "museum-c647dfb7c1f055c",
+    "name": "루나폴",
+    "evidence": {
+      "closure": "연중무휴 / 우천 시 조기 종료 가능",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000022135",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "museum-df0c828dd165374",
+    "name": "제주 현대미술관",
+    "evidence": {
+      "fee": "성인 2,000원",
+      "source": "https://m.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500583",
+      "checked": "2026-12-10"
+    },
+    "admission": 2000
+  },
+  {
+    "id": "museum-66ebd64f0c20970",
+    "name": "김영갑갤러리 (두모악)",
+    "evidence": {
+      "hours": "09:30–18:00 / 매표 17:20",
+      "fee": "성인 5,000원",
+      "source": "https://visitjeju.net/kr/detail/view?contentsid=CNTS_000000000000972&menuId=DOM_000001718003000000",
+      "checked": "2026-12-10"
+    },
+    "admission": 5000
+  },
+  {
+    "id": "museum-c84e15de6122e86",
+    "name": "제주커피박물관 바움",
+    "evidence": {
+      "hours": "09:00–18:00",
+      "fee": "박물관 무료",
+      "source": "https://www.visitjeju.net/u/4SX",
+      "checked": "2026-12-10"
+    },
+    "admission": 0
+  },
+  {
+    "id": "museum-aea9e4867c111f5",
+    "name": "제주4·3 평화기념관",
+    "evidence": {
+      "hours": "09:00–18:00 / 입장 17:00",
+      "closure": "매월 첫째·셋째 월요일. 공휴일이면 다음 첫 비공휴일",
+      "fee": "무료",
+      "source": "https://jeju43peace.or.kr/kor/sub05_04_01.do",
+      "checked": "2026-12-10",
+      "comparison": "https://www.much.go.kr/cooperation/net/jeju43.do"
+    },
+    "admission": 0
+  },
+  {
+    "id": "museum-008a6d4785ef4bd",
+    "name": "유동룡미술관",
+    "evidence": {
+      "hours": "10:00–18:00 / 입장 17:00",
+      "source": "https://itamijunmuseum.com/sub04/sub01.php",
+      "checked": "2026-12-10"
+    }
+  },
+  {
+    "id": "museum-395c5e879b01c7a",
+    "name": "김택화미술관",
+    "evidence": {
+      "hours": "10:00–18:00 / 입장 17:30",
+      "closure": "목요일. 공휴일은 세부 공지 확인",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_200000000010815",
+      "checked": "2026-12-10",
+      "comparison": "https://www.visitjeju.net/kr/themtour/view?contentsid=CNTS_300000000015050"
+    }
+  },
+  {
+    "id": "museum-514a65e2c6ad916",
+    "name": "숨도 귤림성",
+    "evidence": {
+      "hours": "매표 17:30 / 카페 09:00–18:00",
+      "closure": "연중무휴",
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=cont_000000000500337&menuid=dom_000001718006000000",
+      "checked": "2026-12-10",
+      "scopedHours": true
+    }
+  },
+  {
+    "id": "museum-6da4eda62bd674b",
+    "name": "피규어뮤지엄",
+    "evidence": {
+      "hours": "09:30–18:00 / 입장 17:30",
+      "closure": "연중무휴",
+      "fee": "성인 14,000원",
+      "source": "https://visitjeju.net/kr/detail/view?contentsid=CNTS_000000000022724",
+      "checked": "2026-12-10"
+    },
+    "admission": 14000
+  },
+  {
+    "id": "museum-4f2e41fb05a464e",
+    "name": "여미지식물원",
+    "evidence": {
+      "hours": "09:00–18:00 / 매표 17:30",
+      "closure": "연중무휴",
+      "fee": "성인 12,000원",
+      "source": "https://m.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500442&menuId=DOM_000001817000000002",
+      "checked": "2026-12-10"
+    },
+    "admission": 12000
+  },
+  {
+    "id": "museum-119f56cf166a051",
+    "name": "제주해양동물박물관",
+    "evidence": {
+      "hours": "09:00–18:00",
+      "closure": "수요일",
+      "fee": "성인 10,000원",
+      "source": "https://www.jejumarineanimal.com/visit",
+      "checked": "2026-12-10",
+      "comparison": "https://visitjeju.net/kr/detail/view?contentsid=CNTS_000000000022805"
+    },
+    "admission": 10000
+  },
+  {
+    "id": "museum-85b9e85bcc3e1c8",
+    "name": "한림공원",
+    "evidence": {
+      "hours": "매표 시작 09:00 / 계절별 마감은 방문 전 확인",
+      "closure": "연중무휴",
+      "fee": "성인 15,000원",
+      "source": "https://hallimpark.com/guide",
+      "checked": "2026-12-10",
+      "comparison": "https://hallimpark.com/90",
+      "scopedHours": true
+    },
+    "admission": 15000
+  }
+]
