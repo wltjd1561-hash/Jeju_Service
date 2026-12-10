@@ -62,9 +62,17 @@ function loadBaseSupplement(store: Store) {
   })
 }
 
+const locationFields = placeSchema.shape
+const locationCorrection = z.object({
+  previous: z.object({ address: locationFields.address, lat: locationFields.lat, lng: locationFields.lng }),
+  address: z.string().min(1).max(240),
+  lat: locationFields.lat, lng: locationFields.lng,
+  locationSource: z.url({ protocol: /^https$/ }),
+})
 const research = z.array(z.object({
   id: idSchema, name: z.string().min(1), evidence: operationEvidenceSchema,
   admission: z.number().int().nonnegative().optional(),
+  locationCorrection: locationCorrection.optional(),
   weeklyCorrection: z.object({
     previous: windowSchema,
     window: windowSchema,
@@ -110,9 +118,16 @@ export function loadCatalogSupplement(store: Store) {
         }
       }
       if (patch.admission !== undefined && place.price !== null && place.price !== patch.admission) delete evidence.fee
-      if (!evidence.hours && !evidence.seasonalHours && !evidence.closure && !evidence.fee) continue
+      const location = patch.locationCorrection
+      const correctLocation = location && place.address === location.previous.address &&
+        place.lat === location.previous.lat && place.lng === location.previous.lng
+      const hasEvidence = evidence.hours || evidence.seasonalHours || evidence.closure || evidence.fee
+      if (!hasEvidence && !correctLocation) continue
       store.upsertPlace(placeSchema.parse({
-        ...place, hoursWeek, hoursSource, price: place.price ?? patch.admission ?? null, operationEvidence: evidence,
+        ...place,
+        ...(correctLocation ? { address: location.address, lat: location.lat, lng: location.lng, locationSource: location.locationSource } : {}),
+        hoursWeek, hoursSource, price: place.price ?? patch.admission ?? null,
+        operationEvidence: hasEvidence ? evidence : place.operationEvidence,
       }))
     }
     store.run('INSERT INTO sources VALUES(?,?)', id, JSON.stringify({

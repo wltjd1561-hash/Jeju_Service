@@ -2,6 +2,13 @@
   {
     "id": "jto-3609",
     "name": "보롬왓",
+    "locationCorrection": {
+      "previous": { "address": "제주특별자치도 제주시 서연길 10 관음정사", "lat": 33.4125904, "lng": 126.7524681 },
+      "address": "제주특별자치도 서귀포시 표선면 번영로 2350-104",
+      "lat": 33.41367,
+      "lng": 126.75351,
+      "locationSource": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000020050&menuId=DOM_000001718000000000"
+    },
     "evidence": {
       "closure": "연중무휴",
       "fee": "중학생 이상 6,000원",
@@ -33,6 +40,13 @@
   {
     "id": "jto-642",
     "name": "아침미소목장",
+    "locationCorrection": {
+      "previous": { "address": "제주특별자치도 제주시 번영로 854-1", "lat": 33.4548342, "lng": 126.5864531 },
+      "address": "제주특별자치도 제주시 첨단동길 160-30",
+      "lat": 33.4534055,
+      "lng": 126.587364,
+      "locationSource": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000020230&menuId=DOM_000001718000000000"
+    },
     "evidence": {
       "hours": "10:00–17:00 / 마지막 주문 16:30",
       "closure": "화요일, 설·추석 연휴",

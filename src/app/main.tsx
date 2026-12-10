@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { HashRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { createHashRouter, createRoutesFromElements, Link, NavLink, Outlet, Route, RouterProvider, useLocation } from 'react-router-dom'
 import { Compass, Globe2, House, MapPinned, MessageCircle, Search, UserRound } from 'lucide-react'
 import { AppProvider, useApp } from './state'
 import { Brand, Empty, Load } from '../ui/common'
@@ -63,25 +63,7 @@ function Layout() {
     </header>
     <main id="main" tabIndex={-1}>
       <Suspense fallback={<div className="shell page"><Load/></div>}>
-        <Routes>
-          <Route path="/" element={<Home/>}/>
-          <Route path="/plan" element={<Planner/>}/>
-          <Route path="/explore" element={<Explore/>}/>
-          <Route path="/places/:id" element={<Place/>}/>
-          <Route path="/trips" element={<Trips/>}/>
-          <Route path="/trips/new" element={<Trip/>}/>
-          <Route path="/trips/:id" element={<Trip/>}/>
-          <Route path="/share/:token" element={<Shared/>}/>
-          <Route path="/community" element={<Community/>}/>
-          <Route path="/community/new" element={<Publish/>}/>
-          <Route path="/community/:id" element={<Post/>}/>
-          <Route path="/login" element={<SignIn key="login"/>}/>
-          <Route path="/signup" element={<SignIn key="signup" signup/>}/>
-          <Route path="/account" element={<Account/>}/>
-          <Route path="/admin" element={<Admin/>}/>
-          {(['about', 'sources', 'privacy', 'terms'] as const).map(page => <Route key={page} path={'/' + page} element={<Info page={page}/>}/>)}
-          <Route path="*" element={<div className="shell page"><Empty action={<Link className="button primary" to="/">{t('home')}</Link>}>{t('notFound')}</Empty></div>}/>
-        </Routes>
+        <Outlet/>
       </Suspense>
     </main>
     <footer className="site-footer">
@@ -93,4 +75,31 @@ function Layout() {
   </>
 }
 
-createRoot(document.getElementById('root')!).render(<HashRouter><AppProvider><Layout/></AppProvider></HashRouter>)
+function NotFound() {
+  const { t } = useApp()
+  return <div className="shell page"><Empty action={<Link className="button primary" to="/">{t('home')}</Link>}>{t('notFound')}</Empty></div>
+}
+
+const router = createHashRouter(createRoutesFromElements(
+  <Route element={<AppProvider><Layout/></AppProvider>}>
+    <Route path="/" element={<Home/>}/>
+    <Route path="/plan" element={<Planner/>}/>
+    <Route path="/explore" element={<Explore/>}/>
+    <Route path="/places/:id" element={<Place/>}/>
+    <Route path="/trips" element={<Trips/>}/>
+    <Route path="/trips/new" element={<Trip/>}/>
+    <Route path="/trips/:id" element={<Trip/>}/>
+    <Route path="/share/:token" element={<Shared/>}/>
+    <Route path="/community" element={<Community/>}/>
+    <Route path="/community/new" element={<Publish/>}/>
+    <Route path="/community/:id" element={<Post/>}/>
+    <Route path="/login" element={<SignIn key="login"/>}/>
+    <Route path="/signup" element={<SignIn key="signup" signup/>}/>
+    <Route path="/account" element={<Account/>}/>
+    <Route path="/admin" element={<Admin/>}/>
+    {(['about', 'sources', 'privacy', 'terms'] as const).map(page => <Route key={page} path={'/' + page} element={<Info page={page}/>}/>)}
+    <Route path="*" element={<NotFound/>}/>
+  </Route>,
+))
+
+createRoot(document.getElementById('root')!).render(<RouterProvider router={router}/>)

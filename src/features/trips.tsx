@@ -1,8 +1,8 @@
 import { dayAnchors, dayDeadline, transportAnchors } from '../domain/anchors'
 import { PrivateAnchorPicker, usePrivateAnchors } from './private-anchor'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Bookmark, CalendarPlus, Check as CheckIcon, Copy, Link2, Map as MapIcon, Plus, Route, Save, Send, Sparkles } from 'lucide-react'
-import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, useRemote } from '../app/api'
 import { useApp } from '../app/state'
 import { addDays, asMinutes, minutes, modes, replanSchema, triggers, tripSchema,
@@ -11,7 +11,7 @@ import { byPlace, constraints, cost, itemAt, route, summarizeLegs, totals } from
 import { Alert, Arrow, Badge, Check, Confirm, Empty, Field, Load, LocalDate, Modal, Money, PageHead, PlaceCard, RemoteBlock, SearchBox, Select, Warnings, placeName } from '../ui/common'
 import { anchorLabel, CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TravelNote, TripCard, useRoadRoute } from '../ui/itinerary'
 import { PlacePicker, PreferencesFields } from './planner'
-import { addToDraft, clearDraft, draftPath, listDrafts, newManualDraft, saveDraft, savedDraft } from './trip-draft'
+import { addToDraft, clearDraft, draftPath, draftWasRemoved, listDrafts, newManualDraft, saveDraft, savedDraft } from './trip-draft'
 
 function ForecastSource({ evidence }: { evidence: WeatherEvidence }) {
   const { t, locale } = useApp()
@@ -154,7 +154,8 @@ export function TripRoute() {
     if (params.get('place') && !places.length) return <div className="shell page">{catalogError ? <Alert retry={reloadCatalog}>{t(catalogError)}</Alert> : <Load/>}</div>
     const draftId = params.get('id')
     if (params.has('draft')) {
-      const restored = savedDraft(draftId ?? undefined) ?? (fromState?.draft?.id === draftId ? fromState?.draft : undefined)
+      const fallback = draftId && !draftWasRemoved(draftId) && fromState?.draft?.id === draftId ? fromState.draft : undefined
+      const restored = savedDraft(draftId ?? undefined) ?? fallback
       if (restored) return <TripEditor key={restored.id} initial={restored} initialDay={initialDay} initialWarnings={fromState?.warnings}/>
       return <div className="shell page"><Empty action={<Link className="button primary" to="/trips">{t('trips')}</Link>}>{t('notFound')}</Empty></div>
     }
@@ -208,6 +209,9 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
   const destination = dayAnchors(current.date, trip.prefs).to
   const saved = trip.revision > 0
   const dirty = JSON.stringify(trip) !== JSON.stringify(lastSaved)
+  const leavingAfterCommit = useRef(false)
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    saved && dirty && !leavingAfterCommit.current && currentLocation.pathname !== nextLocation.pathname)
   const warnings = [...generatedWarnings, ...constraints(trip, map, roads.legs)]
   const remaining = current.items.filter(item => item.visit === 'pending' && item.place)
   useEffect(() => {
@@ -262,6 +266,7 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
     try {
       if (method === 'delete') {
         await api('/trips/' + trip.id, 'DELETE', { revision: trip.revision })
+        leavingAfterCommit.current = true
         nav('/trips')
         return
       }
@@ -270,7 +275,11 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
       const value = await api<Trip>(updating ? '/trips/' + next.id : '/trips', updating ? 'PATCH' : 'POST', next)
       setTrip(value); setLastSaved(value)
       if (updating) updateRemote?.(value)
-      else { clearDraft(value.id); nav('/trips/' + value.id, { replace: method === 'save' }) }
+      else {
+        if (method === 'save') clearDraft(value.id)
+        leavingAfterCommit.current = true
+        nav('/trips/' + value.id, { replace: method === 'save' })
+      }
       notify(t('tripSaved'))
     } catch (error) {
       setError((error as { code: string }).code)
@@ -351,6 +360,13 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
     </section>
   )
   return <div className="shell page editor">
+    {blocker.state === 'blocked' && <Modal title={t('leaveUnsavedTitle')} onClose={blocker.reset}>
+      <p>{t('leaveUnsavedDescription')}</p>
+      <div className="actions">
+        <button className="button secondary" onClick={blocker.reset}>{t('continueEditing')}</button>
+        <button className="button danger-fill" onClick={blocker.proceed}>{t('leaveWithoutSaving')}</button>
+      </div>
+    </Modal>}
     <Link className="text-link back-link" to="/trips"><ArrowLeft size={17}/>{t('trips')}</Link>
     <PageHead title={trip.title || t('defaultTitle')} eyebrow={<Badge tone="green">{t(trip.origin === 'ai' ? 'ruleEngine' : runtime?.production ? 'productionMode' : 'demoMode')}</Badge>}
       actions={<button className="button primary" onClick={() => void commit('save')} disabled={working}><Save size={17}/>{t('save')}</button>}>

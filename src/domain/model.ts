@@ -59,6 +59,7 @@ export const placeSchema = z.object({
   hoursSource: z.url({ protocol: /^https$/ }).optional(),
   catalogFacts: catalogFactsSchema.optional(), catalogRefs: catalogRefsSchema.optional(),
   sourceId: z.string().max(100).optional(), address: z.string().max(240).nullable().default(null),
+  locationSource: z.url({ protocol: /^https$/ }).optional(),
   description: translated.optional(), season: z.enum(['spring', 'summer', 'autumn', 'winter']).nullable().default(null),
   seasonSource: z.url({ protocol: /^https$/ }).optional(),
   aliases: z.array(z.string().min(1).max(120)).max(16).optional(),
