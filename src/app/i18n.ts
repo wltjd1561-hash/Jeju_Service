@@ -19,6 +19,7 @@ const dictionary = {
   confirmArrival: ['이 위치를 도착지로 설정','Use this location as the destination','この位置を到着地に設定'],
   addressMatch: ['주소 검색 결과','Address match','住所の検索結果'],
   anchorSearchEmpty: ['찾은 위치가 없습니다. 이름이나 전체 주소를 다시 입력하거나 위치 없이 계속하세요.','No locations found. Try a name or full address, or continue without a location.','場所が見つかりません。名前か完全な住所を入力し直すか、場所を設定せずに続けてください。'],
+  ramadaOfficialAddress: ['라마다프라자 제주호텔 공식 주소','Ramada Plaza Jeju Hotel official address','ラマダプラザ済州ホテルの公式住所'],
   anchorAddressForSave: ['이름으로 찾은 위치를 확인한 뒤, 다시 열 때 쓸 도로명주소 또는 지번주소를 직접 입력하세요.','After checking the location, enter its road-name or lot-number address to reopen it later.','位置を確認したら、次回も使えるよう道路名住所または地番住所を直接入力してください。'],
   anchorEnterAddress: ['주소 직접 입력','Enter address','住所を直接入力'],
   anchorLegacyName: ['이전에 숙소명이나 장소명으로 설정한 위치입니다. 다시 사용하려면 예약 내역의 주소를 입력해 주세요.','This location was previously saved by name. Enter its booking address to use it again.','以前は名前で保存された場所です。再度使うには予約の住所を入力してください。'],

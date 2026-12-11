@@ -8,6 +8,7 @@ const changes = z.object({
   id: idSchema, name: z.string().min(1),
   hoursWeek: weeklyHoursSchema.optional(), hoursSource: z.url({ protocol: /^https$/ }).optional(),
   address: z.string().min(1).max(240).nullable().optional(),
+  locationSource: placeSchema.shape.locationSource,
   price: z.number().int().min(0).max(1000000).nullable().optional(),
   catalogFacts: catalogFactsSchema.optional(), catalogRefs: catalogRefsSchema.optional(),
 })
@@ -29,8 +30,10 @@ function merge(place: Place, patch: z.infer<typeof changes>): Place {
   }
   const facts = evidence.size ? [...evidence.values()] : undefined
   const addedHours = Object.keys(hoursWeek).length > Object.keys(place.hoursWeek ?? {}).length
+  const addedAddress = !place.address?.trim() && patch.address
   return placeSchema.parse({
-    ...place, address: place.address ?? patch.address ?? null, price: place.price ?? patch.price ?? null,
+    ...place, price: place.price ?? patch.price ?? null,
+    ...(addedAddress && { address: addedAddress, locationSource: patch.locationSource ?? place.locationSource }),
     catalogRefs: { ...patch.catalogRefs, ...place.catalogRefs }, catalogFacts: facts,
     hoursWeek: addedHours ? hoursWeek : place.hoursWeek,
     hoursSource: place.hoursSource ?? (addedHours ? patch.hoursSource : undefined),
