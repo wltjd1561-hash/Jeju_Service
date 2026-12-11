@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../app/api'
 import { useApp } from '../app/state'
 import { privateArrivalId, privateStayId, resolvedAnchor } from '../domain/anchors'
+import { searchTerm } from '../domain/catalog'
 import type { AnchorReference, AnchorResult, Place, Preferences } from '../domain/model'
 import { Alert, Badge, SearchBox } from '../ui/common'
 import { TravelMap } from '../ui/TravelMap'
@@ -9,6 +10,8 @@ import { TravelMap } from '../ui/TravelMap'
 type Scope = 'lodging' | 'arrival'
 type Lookup = { rows: AnchorResult[]; query: string; error?: string }
 const keys = { lodging: privateStayId, arrival: privateArrivalId }
+const ramadaNames = new Set(['라마다프라자제주호텔', '라마다프라자호텔', '제주라마다프라자호텔', 'ramadaplazajejuhotel'])
+const ramadaAddress = '제주특별자치도 제주시 탑동로 66'
 const resolve = (reference: AnchorReference, scope: Scope, signal?: AbortSignal) =>
   reference.method === 'address'
     ? api<AnchorResult | null>('/anchors/resolve', 'POST', { reference, scope }, signal)
@@ -76,6 +79,9 @@ export function PrivateAnchorPicker({ scope, value, change }: {
     } finally { if (!controller.signal.aborted) setBusy(false) }
   }
   const canConfirm = candidate?.method === 'address' && lookup?.rows.filter(row => row.method === 'address').length === 1
+  const showRamadaAddress = scope === 'lodging' && runtime?.anchorSearch === 'kakao' && lookup &&
+    ramadaNames.has(searchTerm(lookup.query).replace(/\s+/g, '')) &&
+    !lookup.rows.some(row => /탑동로\s+66(?![\d-])/.test(row.address))
   return <div className="form-stack private-anchor-picker">
     {scope === 'lodging' && <h3>{t('lodgingOptional')}</h3>}
     {value && <div className="selected-departure actions">
@@ -96,6 +102,10 @@ export function PrivateAnchorPicker({ scope, value, change }: {
     {busy && <p role="status">{t('loading')}</p>}
     <Alert>{lookup?.error ? t(lookup.error) : ''}</Alert>
     {lookup && !lookup.error && !lookup.rows.length && <p role="status">{t('anchorSearchEmpty')}</p>}
+    {showRamadaAddress && <p>
+      <a className="text-link" href="https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=98752"
+        target="_blank" rel="noreferrer">{t('ramadaOfficialAddress')}</a>{' · '}{ramadaAddress}
+    </p>}
     {!!lookup?.rows.length && <div className="anchor-search-results">
       {lookup.rows.map((row, index) => <button key={index} className="trip-destination" type="button"
         aria-pressed={candidate === row} onClick={() => { setCandidate(row); setPreview(true) }}>

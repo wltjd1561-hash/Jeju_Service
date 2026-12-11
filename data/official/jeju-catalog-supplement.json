@@ -4,6 +4,72 @@
   "locationsSha256": "62415d38b70d715562c0f7d694672bcbaab3bb9c11838bc0b5142b5f06e4fc2e",
   "patches": [
     {
+      "id": "osm-way-1075451809",
+      "name": "스누피가든",
+      "address": "제주특별자치도 제주시 구좌읍 금백조로 930",
+      "locationSource": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_200000000010956"
+    },
+    {
+      "id": "osm-way-375168060",
+      "name": "오설록티뮤지엄",
+      "address": "제주특별자치도 서귀포시 안덕면 신화역사로 15",
+      "locationSource": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500457"
+    },
+    {
+      "id": "osm-node-368735788",
+      "name": "서귀포감귤박물관",
+      "address": "제주특별자치도 서귀포시 효돈순환로 441",
+      "locationSource": "https://eticket.seogwipo.go.kr/contents?bmcode=tangerines"
+    },
+    {
+      "id": "osm-way-375489404",
+      "name": "제주세계자연유산센터",
+      "address": "제주특별자치도 제주시 조천읍 선교로 569-36",
+      "locationSource": "https://access.visitkorea.or.kr/ms/detail.do?cotId=26660241-c032-4e86-92e2-5c5faf4a53cf"
+    },
+    {
+      "id": "osm-way-372521658",
+      "name": "메이즈랜드",
+      "address": "제주특별자치도 제주시 구좌읍 비자림로 2134-47",
+      "locationSource": "https://access.visitkorea.or.kr/ms/detail.do?cotId=5ca156cd-be25-432e-a2c8-be26c8502fcf"
+    },
+    {
+      "id": "osm-way-592000932",
+      "name": "상효원수목원",
+      "address": "제주특별자치도 서귀포시 산록남로 2847-37",
+      "locationSource": "https://www.knuh.ac.kr/weblink/download/viewer/1775524594341/index.html"
+    },
+    {
+      "id": "osm-way-375480940",
+      "name": "노루생태관찰원",
+      "address": "제주특별자치도 제주시 명림로 520",
+      "locationSource": "https://japanese.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=77192"
+    },
+    {
+      "id": "osm-way-370264619",
+      "name": "제주민속촌",
+      "address": "제주특별자치도 서귀포시 표선면 민속해안로 631-34",
+      "locationSource": "https://access.visitkorea.or.kr/ms/detail.do?cotId=d89dfd34-c4dc-48dc-9041-b2e0f0517d71"
+    },
+    {
+      "id": "osm-way-375036950",
+      "name": "휴애리자연생활공원",
+      "address": "제주특별자치도 서귀포시 남원읍 신례동로 256",
+      "locationSource": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500707"
+    },
+    {
+      "id": "osm-way-370342656",
+      "name": "비자림",
+      "address": "제주특별자치도 제주시 구좌읍 비자숲길 55",
+      "locationSource": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500270"
+    },
+    {
+      "id": "osm-way-264998406",
+      "name": "혼인지",
+      "address": "제주특별자치도 서귀포시 성산읍 혼인지로 39-22",
+      "locationSource": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500699"
+    },
+    {
       "id": "jto-1018",
       "name": "본태박물관",
       "catalogRefs": {

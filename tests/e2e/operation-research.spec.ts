@@ -28,5 +28,10 @@ test('place details show review visits and scoped operation periods', async ({ p
   await expect(seasonal.getByRole('listitem').filter({ hasText: '09:00–17:30' })).toContainText('Last entry 15:00')
   await expect(seasonal.getByRole('listitem').filter({ hasText: '09:00–18:00' })).toContainText('Last entry 16:30')
   await expect(page.getByRole('heading', { name: 'Hours by day' })).toHaveCount(0)
+
+  await page.goto('/#/places/osm-way-1075451809')
+  await expect(seasonal.getByRole('listitem').filter({ hasText: '09:00–18:00' })).toContainText('Last entry 17:00')
+  await expect(seasonal.getByRole('listitem').filter({ hasText: '09:00–19:00' })).toContainText('Last entry 18:00')
+  await expect(page.getByText('제주특별자치도 제주시 구좌읍 금백조로 930', { exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })

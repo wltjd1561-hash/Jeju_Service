@@ -10,6 +10,30 @@ const coastal = '제주항 연안여객터미널'
 const airport = '제주국제공항'
 const headers = { 'X-Jeju-Request': '1' }
 
+test('Ramada Plaza lodging shows the official address when the keyword returns other branches', async ({ page }) => {
+  const officialAddress = '제주특별자치도 제주시 탑동로 66'
+  await page.route('**/api/runtime', async route => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, data: { ...payload.data, anchorSearch: 'kakao' } } })
+  })
+  await page.route('**/api/anchors/search', route => route.fulfill({ json: { data: [{
+    name: '라마다 제주 시티호텔', address: '제주특별자치도 제주시 중앙로 304',
+    lat: 33.49, lng: 126.54, source: 'kakao', method: 'keyword', placeId: '42',
+  }] } }))
+  await page.goto('/#/plan')
+  const lodging = page.locator('.private-anchor-picker').first()
+  const search = lodging.getByRole('searchbox', { name: '숙소 이름 또는 주소 검색' })
+  await search.fill('라마다 프라자 제주호텔')
+  await lodging.getByRole('button', { name: '검색', exact: true }).click()
+  const source = lodging.getByRole('link', { name: '라마다프라자 제주호텔 공식 주소' })
+  await expect(source).toHaveAttribute('href', /visitkorea\.or\.kr/)
+  await expect(lodging.getByText(officialAddress)).toBeVisible()
+  await expect(lodging.getByRole('button', { name: '이 위치를 숙소로 설정' })).toHaveCount(0)
+  await search.fill(officialAddress)
+  await expect(source).toHaveCount(0)
+})
+
 async function capture(page: Page, name: string) {
   const directory = process.env.JEJU_ANCHOR_CAPTURES
   if (!directory) return

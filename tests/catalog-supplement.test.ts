@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { defaultPrefs, type Place, placeSchema } from '../src/domain/model'
-import { blank, constraints, itemAt, windowsFor } from '../src/domain/planning'
+import { blank, constraints, generate, itemAt, windowsFor } from '../src/domain/planning'
 import { loadVerifiedData } from '../src/server/public-data'
 import { Store } from '../src/server/store'
 
@@ -22,6 +22,10 @@ test('catalog startup supplements an existing database and preserves a stored tr
     const owner = String(store.one('SELECT id FROM users LIMIT 1')?.id)
     const custom = { ...original, hoursWeek: { Mo: [['10:00', '14:00'] as [string, string]] }, price: 500 }
     store.upsertPlace(custom)
+    const museumWithLocalAddress = baseline.find(place => place.id === 'osm-way-375168060')!
+    store.upsertPlace({ ...museumWithLocalAddress, address: '관리자 주소' })
+    const garden = baseline.find(place => place.id === 'osm-way-1075451809')!
+    store.upsertPlace({ ...garden, address: ' ' })
     store.run('INSERT INTO favorites VALUES(?,?)', owner, original.id)
     const trip = blank({ ...defaultPrefs(), catalog: 'verified', required: [original.id] }, 'Saved Jeju trip')
     trip.days[0].items.push(itemAt(original, 12 * 60))
@@ -39,6 +43,9 @@ test('catalog startup supplements an existing database and preserves a stored tr
     assert.deepEqual(updated.hoursWeek?.Mo, [['10:00', '14:00']])
     assert.equal(updated.catalogFacts?.find(fact => fact.provider === 'visitjeju')?.facilities?.accessibleElevator, false)
     assert.equal(updated.accessible, original.accessible)
+    assert.equal(current.get(museumWithLocalAddress.id)?.address, '관리자 주소')
+    assert.equal(current.get(museumWithLocalAddress.id)?.locationSource, undefined)
+    assert.equal(current.get(garden.id)?.address, '제주특별자치도 제주시 구좌읍 금백조로 930')
     assert.equal(store.one("SELECT count(*) AS n FROM sources WHERE id LIKE 'catalog-supplement-%'")?.n, 1)
     assert.equal(store.all('PRAGMA foreign_key_check').length, 0)
   } finally { store.db.close() }
@@ -116,5 +123,38 @@ test('the park uses seasonal admission and trail hours when checking a trip', ()
     assert.equal(hoursConflict(15 * 60, 60), false)
     assert.equal(hoursConflict(15 * 60 + 1, 60), true)
     assert.equal(hoursConflict(15 * 60, 151), true)
+  } finally { store.db.close() }
+})
+
+test('Snoopy Garden uses the published seasons and admission deadlines in generated and edited trips', () => {
+  const store = new Store(':memory:')
+  try {
+    loadVerifiedData(store)
+    const verified = store.places(false).filter(place => place.state === 'verified')
+    const garden = verified.find(place => place.id === 'osm-way-1075451809')!
+    assert.equal(verified.length, 354)
+    assert.equal(verified.filter(place => !place.address).length, 140)
+    assert.equal(garden.address, '제주특별자치도 제주시 구좌읍 금백조로 930')
+    assert.match(garden.locationSource ?? '', /CNTS_200000000010956/)
+    assert.deepEqual(windowsFor(garden, '2027-03-31'), [['09:00', '18:00']])
+    assert.deepEqual(windowsFor(garden, '2027-04-01'), [['09:00', '19:00']])
+    assert.deepEqual(windowsFor(garden, '2027-09-30'), [['09:00', '19:00']])
+    assert.deepEqual(windowsFor(garden, '2027-10-01'), [['09:00', '18:00']])
+
+    const day = '2027-01-05'
+    const prefs = { ...defaultPrefs(), start: day, end: day, required: [garden.id] }
+    const { trip, warnings } = generate(prefs, [garden])
+    assert(trip.days[0].items.some(item => item.place === garden.id))
+    assert(!warnings.some(warning => warning.place === garden.id && warning.key === 'hoursUnknown'))
+    const check = (date: string, start: number, duration: number) => {
+      const edited = blank({ ...prefs, start: date, end: date, deadline: '20:00' }, 'Visit')
+      edited.days[0].items = [{ ...itemAt(garden, start), duration }]
+      return constraints(edited, new Map([[garden.id, garden]])).some(warning => warning.key === 'hoursConflict')
+    }
+    assert.equal(check(day, 17 * 60, 60), false)
+    assert.equal(check(day, 17 * 60 + 1, 45), true)
+    assert.equal(check('2027-07-01', 18 * 60, 60), false)
+    assert.equal(check('2027-07-01', 18 * 60 + 1, 45), true)
+    assert.equal(check('2027-07-01', 18 * 60, 61), true)
   } finally { store.db.close() }
 })

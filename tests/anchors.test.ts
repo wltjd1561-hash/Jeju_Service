@@ -60,9 +60,28 @@ test('Kakao request uses documented methods, guardrails and discards a saved pro
   assert.equal(hotels?.length, 1)
   assert.equal(hotels?.[0].placeId, '35')
   assert.equal(calls[1].searchParams.get('category_group_code'), 'AD5')
+  assert.equal(calls[1].searchParams.get('query'), '모의 호텔')
+  assert.equal(calls[1].searchParams.get('rect'), '126.1,33.1,127.05,33.62')
+  assert.equal(calls[0].searchParams.has('rect'), false)
   const legacy = anchorReferenceSchema.parse({ query: '모의 호텔', method: 'keyword', placeId: '35' })
   assert.deepEqual(legacy, { query: '모의 호텔', method: 'keyword' })
   assert.equal(await provider.resolve(legacy, 'lodging'), undefined)
   assert.equal(calls.length, 2)
   assert.equal((await provider.resolve({ query: '서귀포시 검증길 12', method: 'address' }, 'lodging'))?.address, '서귀포시 검증길 12')
+})
+
+test('lodging falls back to the regional keyword only after an empty local search', async () => {
+  const calls: string[] = []
+  const provider = anchorProvider('test-key', false, async input => {
+    const term = new URL(String(input)).searchParams.get('query')!
+    calls.push(term)
+    if (term === '오류 호텔') return new Response('', { status: 429 })
+    return Response.json({ documents: term === '제주 모의 호텔' ? [{
+      address_name: '제주특별자치도 서귀포시 검증동', x: '126.56', y: '33.25',
+      id: '42', place_name: '모의 호텔',
+    }] : [] })
+  })
+  assert.equal((await provider.search({ query: '모의 호텔', scope: 'lodging' }))?.[0].placeId, '42')
+  assert.equal(await provider.search({ query: '오류 호텔', scope: 'lodging' }), null)
+  assert.deepEqual(calls, ['모의 호텔', '제주 모의 호텔', '오류 호텔'])
 })
