@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
-import { catalogFactsSchema, catalogRefsSchema, idSchema, operationEvidenceSchema, placeSchema, weeklyHoursSchema, windowSchema, type Place } from '../domain/model'
+import { admissionInfoSchema, catalogFactsSchema, catalogRefsSchema, idSchema, operationEvidenceSchema, placeSchema, weeklyHoursSchema, windowSchema, type Place } from '../domain/model'
 import type { Store } from './store'
 
 const changes = z.object({
@@ -83,8 +83,7 @@ const research = z.array(z.object({
   }).optional(),
 }))
 
-export function loadCatalogSupplement(store: Store) {
-  loadBaseSupplement(store)
+function loadOperationResearch(store: Store) {
   const raw = readFileSync(new URL('../../data/official/jeju-operation-research.json', import.meta.url))
   const id = 'catalog-operations-' + createHash('sha256').update(raw).digest('hex').slice(0, 24)
   if (store.one('SELECT 1 FROM sources WHERE id=?', id)) return
@@ -138,4 +137,36 @@ export function loadCatalogSupplement(store: Store) {
       license: '운영 사실 및 개별 근거 링크', notes: 'Place operation research', updated: patches[0]?.evidence.checked,
     }))
   })
+}
+
+const admissionResearch = z.object({
+  checked: z.iso.date(),
+  reference: z.url({ protocol: /^https$/ }),
+  places: z.array(admissionInfoSchema.omit({ checked: true }).extend({ id: idSchema, name: z.string().min(1) })),
+})
+
+function loadAdmissionResearch(store: Store) {
+  const raw = readFileSync(new URL('../../data/official/jeju-admission-fees.json', import.meta.url))
+  const id = 'catalog-admission-' + createHash('sha256').update(raw).digest('hex').slice(0, 24)
+  if (store.one('SELECT 1 FROM sources WHERE id=?', id)) return
+  const { checked, reference, places } = admissionResearch.parse(JSON.parse(raw.toString('utf8')))
+  store.tx(() => {
+    if (store.one('SELECT 1 FROM sources WHERE id=?', id)) return
+    const current = new Map(store.places(false).map(place => [place.id, place]))
+    for (const { id: placeId, name, ...info } of places) {
+      const place = current.get(placeId)
+      if (place?.state !== 'verified' || place.names.ko !== name || place.price !== null || place.updated > checked) continue
+      store.upsertPlace({ ...place, price: info.adult, admissionInfo: { ...info, checked } })
+    }
+    store.run('INSERT INTO sources VALUES(?,?)', id, JSON.stringify({
+      id, url: reference, agency: '제주특별자치도관광협회 및 시설별 공식 안내', updated: checked,
+      license: '개별 확인한 입장료 사실 및 출처 링크', notes: 'Individual admission fee research',
+    }))
+  })
+}
+
+export function loadCatalogSupplement(store: Store) {
+  loadBaseSupplement(store)
+  loadOperationResearch(store)
+  loadAdmissionResearch(store)
 }

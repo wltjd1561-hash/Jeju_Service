@@ -25,6 +25,11 @@ export const weeklyHoursSchema = z.partialRecord(weekdays, z.array(windowSchema)
 const catalogProvider = z.enum(['visitjeju', 'tourapi', 'museum'])
 export const catalogFacilityKeys = ['accessibleParking', 'accessibleElevator', 'accessibleToilet', 'toiletTurningSpace', 'accessibleSeating', 'childcare', 'infoDesk'] as const
 const notice = z.string().min(1).max(300)
+const admissionAmount = z.number().int().min(0).max(1000000)
+export const admissionInfoSchema = z.object({
+  adult: admissionAmount, youth: admissionAmount.optional(), child: admissionAmount.optional(), note: notice.optional(),
+  source: z.url({ protocol: /^https$/ }), checked: z.iso.date(),
+})
 export const catalogFactsSchema = z.array(z.object({
   provider: catalogProvider, source: z.url({ protocol: /^https$/ }), observed: z.iso.date(),
   hoursDays: z.array(weekdays).max(7).optional(), rest: windowSchema.optional(), holidayHours: windowSchema.optional(),
@@ -65,6 +70,7 @@ export const placeSchema = z.object({
   aliases: z.array(z.string().min(1).max(120)).max(16).optional(),
   activityMonths: z.array(z.number().int().min(1).max(12)).min(1).max(12).optional(),
   operationEvidence: operationEvidenceSchema.optional(),
+  admissionInfo: admissionInfoSchema.optional(),
   visitInfo: z.object({
     source: z.url({ protocol: /^https$/ }), checked: z.iso.date(), firstMonday: z.boolean(),
     adultAdmission: z.boolean(),

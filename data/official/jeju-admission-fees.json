@@ -1,0 +1,57 @@
+{
+  "checked": "2026-12-11",
+  "reference": "https://visitjeju.or.kr/issue/spots.htm?act=view&seq=59867",
+  "places": [
+    {
+      "id": "osm-way-375480940", "name": "노루생태관찰원", "adult": 1000,
+      "note": "일반 입장 기준. 먹이 주기 체험 요금은 별도입니다.",
+      "source": "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=81731"
+    },
+    {
+      "id": "osm-way-372139574", "name": "선녀와나무꾼 테마공원", "adult": 13000, "youth": 11000, "child": 10000,
+      "source": "https://visitjeju.net/kr/detail/view?contentsid=CONT_000000000500077"
+    },
+    {
+      "id": "jto-3163", "name": "성읍민속마을", "adult": 0,
+      "note": "마을 관람 기준입니다.",
+      "source": "https://korean.visitkorea.or.kr/detail/rem_detail.do?cotid=ee086406-eaf6-4bf8-af98-1b4a7e091d9f"
+    },
+    {
+      "id": "jto-1081", "name": "소인국테마파크", "adult": 12000, "youth": 9000, "child": 7000,
+      "source": "https://www.nculture.org/cul/localCultureDetail.do?contentType=G&targetId=2707930"
+    },
+    {
+      "id": "osm-way-290489123", "name": "아르떼뮤지엄", "adult": 18000, "youth": 14000, "child": 11000,
+      "note": "제주 전시 입장권 기준. 카페 포함권은 별도이며, 제주도민은 증빙 시 3,000원 할인됩니다.",
+      "source": "https://kr.artemuseum.com/jeju"
+    },
+    {
+      "id": "osm-node-4826762936", "name": "에코랜드 테마파크", "adult": 21000, "youth": 18000,
+      "note": "만 20세 이상 성인 기준. 어린이·단체 요금은 공식 안내에서 확인하세요.",
+      "source": "https://m.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500438&menuId=DOM_000001917000000000"
+    },
+    {
+      "id": "jto-741", "name": "일출랜드", "adult": 12000, "youth": 8000, "child": 7000,
+      "source": "https://ilchulland.com/%EC%9D%B4%EC%9A%A9%EC%A0%95%EB%B3%B4/"
+    },
+    {
+      "id": "jto-3221", "name": "제주목관아", "adult": 1500, "youth": 800, "child": 400,
+      "note": "일반 주간 관람 기준입니다.",
+      "source": "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=351&vcontsId=91122"
+    },
+    {
+      "id": "osm-way-375190745", "name": "제주추사관", "adult": 0,
+      "source": "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000000970"
+    },
+    {
+      "id": "osm-node-2499083607", "name": "천제연폭포", "adult": 2500, "youth": 1350, "child": 1350,
+      "note": "유료 관람객 10명 이상은 단체 요금이 적용됩니다. 제주도민 등 무료 대상은 증빙이 필요합니다.",
+      "source": "https://eticket.seogwipo.go.kr/contents?bmcode=cheonjeyeon"
+    },
+    {
+      "id": "jto-3117", "name": "헬로키티아일랜드", "adult": 16000, "youth": 15000, "child": 13000,
+      "note": "성인 20세 이상, 청소년 14~19세, 어린이 24개월~13세. 20명 이상은 단체 요금이 적용됩니다.",
+      "source": "https://www.hellokittyisland.co.kr/information"
+    }
+  ]
+}

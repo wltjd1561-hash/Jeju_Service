@@ -166,7 +166,8 @@ export function PlaceDetail() {
       const seasonal = place.visitInfo?.hours ?? (general ? evidence.seasonalHours : undefined)
       const hours = general && !evidence.scopedHours ? evidence.hours : undefined
       const closure = general ? evidence.closure : undefined
-      const fee = general ? evidence.fee : undefined
+      const admission = place.admissionInfo?.adult === place.price ? place.admissionInfo : undefined
+      const fee = general && !admission ? evidence.fee : undefined
       return <>
       <PageHead eyebrow={t(place.region)} title={placeName(place, locale)} actions={<><Favorite id={place.id}/><button className="button primary" onClick={() => setAdd(true)}><Plus size={18}/>{t('addToTrip')}</button></>}>{t(place.category)} · {t(place.setting)}{!place.names[locale] && ' · ' + t('originalPlaceName')}</PageHead>
       <div className="detail-layout">
@@ -176,13 +177,23 @@ export function PlaceDetail() {
             <div><dt>{t('catalogClosure')}</dt><dd>{closure ?? (place.visitInfo?.firstMonday ? t('monthlyClosure')
               : Object.entries(place.hoursWeek ?? {}).filter(([, windows]) => !windows.length).map(([day]) => t(day)).join(', ')
                 || place.catalogFacts?.find(fact => fact.closureNotice)?.closureNotice || t('unknown'))}</dd></div>
-            <div><dt>{t('admission')}</dt><dd>{fee ?? <>{place.price === null ? t('unknown') : place.price === 0 ? t('free') : <Money amount={place.price}/>} {(place.visitInfo?.adultAdmission || (place.price !== null && place.catalogFacts?.some(fact => fact.adultPrice === place.price))) && ' · ' + t('adultAdmission')}</>}</dd></div>
+            <div><dt>{t('admission')}</dt><dd>{fee ?? <>{place.price === null ? t('unknown') : place.price === 0 ? t('free') : <Money amount={place.price}/>} {(admission || place.visitInfo?.adultAdmission || (place.price !== null && place.catalogFacts?.some(fact => fact.adultPrice === place.price))) && ' · ' + t('adultAdmission')}</>}</dd></div>
             <div><dt>{t('address')}</dt><dd>{place.address ?? t('unknown')}</dd></div>
             <div><dt>{t('visitMinutes')}</dt><dd>{place.minutes} {t('minute')} · {t('estimated')}</dd></div>
             <div><dt>{t('parking')}</dt><dd>{maybe(place.parking)}</dd></div>
             <div><dt>{t('charging')}</dt><dd>{maybe(place.charging)}</dd></div>
             <div><dt>{t('accessible')}</dt><dd>{maybe(place.accessible)}</dd></div>
           </dl>
+          {admission && <section className="place-hours">
+            <h2>{t('admissionDetails')}</h2>
+            {(admission.youth !== undefined || admission.child !== undefined) && <dl className="facts small-facts">
+              {admission.youth !== undefined && <div><dt>{t('youthAdmission')}</dt><dd>{admission.youth === 0 ? t('free') : <Money amount={admission.youth}/>}</dd></div>}
+              {admission.child !== undefined && <div><dt>{t('childAdmission')}</dt><dd>{admission.child === 0 ? t('free') : <Money amount={admission.child}/>}</dd></div>}
+            </dl>}
+            {admission.note && <p lang="ko">{admission.note}</p>}
+            <p><a className="text-link" href={admission.source} target="_blank" rel="noreferrer">{t('admissionSource')}</a>
+              {' · '}{t('checkedOn')} <LocalDate value={admission.checked}/></p>
+          </section>}
           {evidence && <section className="place-hours">
             <h2>{t(evidence.visited ? 'operationReview' : 'operationResearch')}</h2>
             {evidence.period && <p>{t('operationPeriod')} <LocalDate value={evidence.period.from}/> – <LocalDate value={evidence.period.through}/></p>}

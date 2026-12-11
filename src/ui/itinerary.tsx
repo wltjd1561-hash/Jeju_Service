@@ -60,6 +60,7 @@ export function CostPanel({ trip, roads, travel, map }: { trip: Trip; roads: Roa
       <div><p>{t('partial')} · {t('missingCost')} {money.unknown}</p>
         <dl className="facts small-facts">{Object.entries(money.passing).map(([key, amount]) =>
           <div key={key}><dt>{t(key)}</dt><dd>{trip.prefs.include.includes(key as Preferences['include'][number]) ? <Money amount={amount}/> : '—'}</dd></div>)}</dl>
+        {trip.prefs.include.includes('admission') && <p>{t('admissionEstimate')}</p>}
         <p>{t('costAssumptions')}</p></div>
     </details>
     <details><summary>{t('travelAssumptions')}</summary><p>{t('legAssumptions')}</p></details>
