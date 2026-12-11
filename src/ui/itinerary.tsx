@@ -236,16 +236,18 @@ export function PublicItinerary({ snapshot }: { snapshot: Snapshot }) {
   </>
 }
 
-export function TripCard({ trip }: { trip: Trip }) {
+export function TripCard({ trip, actions }: { trip: Trip; actions: ReactNode }) {
   const { t, places } = useApp()
   const map = byPlace(places)
   const regions = new Set(trip.days.flatMap(day => day.items.flatMap(item => {
     const place = findPlace(map, item.place)
     return place ? [t(place.region)] : []
   })))
-  return <Link className="card trip-card" to={'/trips/' + trip.id}><div className="card-meta"><Badge tone="green">{t(trip.status)}</Badge>
+  return <article className="card trip-card"><Link className="trip-card-details" to={'/trips/' + trip.id}><div className="card-meta"><Badge tone="green">{t(trip.status)}</Badge>
     <span>{t(trip.origin === 'manual' ? 'manual' : trip.origin)}</span></div>
     <h3>{trip.title}</h3><p><CalendarDays size={15}/> <LocalDate value={trip.prefs.start}/> — <LocalDate value={trip.prefs.end}/></p>
     {!!regions.size && <p><MapPin size={15}/> {[...regions].join(' · ')}</p>}
     <div className="card-meta"><span>{t('updated')} <LocalDate value={trip.updated}/></span><ArrowRight size={19}/></div></Link>
+    <div className="actions">{actions}</div>
+  </article>
 }

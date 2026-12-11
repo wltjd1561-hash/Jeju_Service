@@ -80,10 +80,10 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
     {children}
   </dialog>
 }
-export function Confirm({ label, run, children }: { label: string; run: () => void; children?: ReactNode }) {
+export function Confirm({ label, run, children, disabled }: { label: string; run: () => void; children?: ReactNode; disabled?: boolean }) {
   const [open, setOpen] = useState(false)
   const { t } = useApp()
-  return <><button className="button small secondary danger" onClick={() => setOpen(true)}>{label}</button>
+  return <><button className="button small secondary danger" disabled={disabled} onClick={() => setOpen(true)}>{label}</button>
     {open && <Modal title={label} onClose={() => setOpen(false)}><p>{children ?? t('confirmDelete')}</p><div className="actions">
       <button className="button secondary" onClick={() => setOpen(false)}>{t('cancel')}</button>
       <button className="button danger-fill" onClick={() => { run(); setOpen(false) }}>{label}</button>

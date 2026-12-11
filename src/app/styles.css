@@ -316,6 +316,8 @@ legend { margin: 0 0 8px; padding: 0; font-weight: 700; }
 
 .trip-card { padding: 17px; display: grid; gap: 7px; }
 .trip-card:hover { border-color: #a7c5b5; }
+.trip-card-details { display: grid; gap: 7px; }
+.trip-card .actions .button { min-height: 44px; }
 .trip-card h3 { font-size: 20px; }
 .trip-card p { font-size: 13px; color: var(--muted); }
 .trip-card .card-meta:last-child { border-top: 1px solid var(--line); padding-top: 8px; justify-content: space-between; }

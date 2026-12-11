@@ -224,6 +224,7 @@ export function PlaceDetail() {
             <dl className="facts small-facts">
               <div><dt>{t('coordinates')}</dt><dd>{place.lat.toFixed(3)}, {place.lng.toFixed(3)}</dd></div>
             </dl>
+            {place.locationSource && <p><a className="text-link" href={place.locationSource} target="_blank" rel="noreferrer">{t('locationSource')}</a></p>}
             {place.hoursSource && <a className="text-link" href={place.hoursSource} target="_blank" rel="noreferrer">{t('hoursSource')}</a>}
             {place.visitInfo && <p><a className="text-link" href={place.visitInfo.source} target="_blank" rel="noreferrer">{t('officialPlace')} <ExternalLink size={14}/></a>
               {' · '}{t('checkedOn')} <LocalDate value={place.visitInfo.checked}/></p>}

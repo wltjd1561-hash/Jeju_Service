@@ -4,6 +4,11 @@ import { readLocal } from '../app/api'
 
 const legacyKey = 'jeju.tripDraft'
 const prefix = 'jeju.tripDraft.'
+// Keep only the ID of a removed draft so a stale browser history entry cannot restore it.
+const removedDraft = 'null'
+export function draftWasRemoved(id: string) {
+  try { return window.localStorage.getItem(prefix + id) === removedDraft } catch { return false }
+}
 function readDraft(key: string) {
   const raw = readLocal<Trip | null>(key, null)
   if (!raw || typeof raw.title !== 'string' || raw.title.length > 100) return null
@@ -12,7 +17,7 @@ function readDraft(key: string) {
 }
 export function listDrafts(): Trip[] {
   const legacy = readDraft(legacyKey)
-  const drafts = new Map(legacy ? [[legacy.id, legacy]] : [])
+  const drafts = new Map(legacy && !draftWasRemoved(legacy.id) ? [[legacy.id, legacy]] : [])
   try {
     for (const key of Object.keys(window.localStorage)) {
       if (!key.startsWith(prefix)) continue
@@ -24,11 +29,12 @@ export function listDrafts(): Trip[] {
 }
 export function savedDraft(id?: string) {
   if (!id) return listDrafts()[0] ?? null
+  if (draftWasRemoved(id)) return null
   const legacy = readDraft(legacyKey)
   return readDraft(prefix + id) ?? (legacy?.id === id ? legacy : null)
 }
 export function saveDraft(trip: Trip) {
-  if (trip.revision !== 0 || !tripSchema.safeParse({ ...trip, title: trip.title.trim() || 'Draft' }).success) return false
+  if (trip.revision !== 0 || draftWasRemoved(trip.id) || !tripSchema.safeParse({ ...trip, title: trip.title.trim() || 'Draft' }).success) return false
   try {
     window.localStorage.setItem(prefix + trip.id, JSON.stringify({ ...trip, updated: new Date().toISOString() }))
     return true
@@ -36,9 +42,10 @@ export function saveDraft(trip: Trip) {
 }
 export function clearDraft(id: string) {
   try {
-    window.localStorage.removeItem(prefix + id)
+    window.localStorage.setItem(prefix + id, removedDraft)
     if (readDraft(legacyKey)?.id === id) window.localStorage.removeItem(legacyKey)
-  } catch { /* Browser storage may be unavailable. */ }
+    return true
+  } catch { return false }
 }
 export const draftPath = (id: string) => '/trips/new?draft=1&id=' + encodeURIComponent(id)
 
