@@ -37,16 +37,36 @@ const detail = z.object({
 })
 const compact = (value: string) => searchTerm(value).replace(/[^\p{L}\p{N}]+/gu, '')
 const visibleText = (value: string) => value
+  .replace(/\\r\\n|\\n/g, '\n')
   .replace(/<br\s*\/?\s*>/gi, '\n').replace(/&nbsp;|&#160;/gi, ' ').replace(/<\/?[^>]+>/g, ' ')
-  .trim().slice(0, 1000)
+  .trim()
 const feeLabels = new Set(['입장료', '입장요금', '입장체험료', '관람료', '관람요금', '이용요금', '이용료'])
+const personalSection = /^(?:개인|일반(?:\s*개인)?)$/
+const specialSection = /^(?:단체(?:\s*\(\d+\s*(?:명|인)\s*이상\))?|제주도민)$/
+const otherAge = /^(?:청소년(?:\s*[/·,]\s*(?:군인|어린이))?|어린이(?:\s*[/·,]\s*(?:어르신(?:\s*이상)?|노인))?|유아|군인|어르신|노인|경로)\s*(?:[:：]\s*)?(?:\d{1,3}(?:,\d{3})+|\d{1,7})\s*원$/
+const footnote = /^※\s*(?:자세한\s*사항은\s*홈페이지\s*(?:참고|참조)(?:\s*및\s*전화\s*문의\s*요망)?|무료\s*[:：]?\s*\d+\s*(?:개월|세)\s*이하(?:\s*유아)?)$/
 
 function amount(text: string): number | undefined {
   if (/^(?:입장료\s*[:：]?\s*)?무료$/.test(text)) return 0
-  const match = /^(?:(?:일반\s*)?성인\s*(?:개인\s*)?[:：]?\s*)(\d{1,7}|\d{1,3}(?:,\d{3})+)\s*원$/.exec(text)
-  if (!match) return undefined
-  const fee = Number(match[1].replace(/,/g, ''))
-  return fee > 0 && fee <= 1000000 ? fee : undefined
+  let personal = true
+  const fees = new Set<number>()
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim().replace(/^[-•]\s*/, '')
+    if (!line || footnote.test(line)) continue
+    const section = /^\[([^\]]+)\]$/.exec(line)?.[1].trim()
+    if (section !== undefined) {
+      personal = personalSection.test(section)
+      if (!personal && !specialSection.test(section)) return undefined
+      continue
+    }
+    if (otherAge.test(line)) continue
+    const match = /^(?:일반(?:\s*성인)?|성인(?:\s*개인)?)\s*[:：]?\s*(\d{1,7}|\d{1,3}(?:,\d{3})+)\s*원$/.exec(line)
+    if (!match) return undefined
+    const fee = Number(match[1].replace(/,/g, ''))
+    if (fee <= 0 || fee > 1000000) return undefined
+    if (personal) fees.add(fee)
+  }
+  if (fees.size === 1) return [...fees][0]
 }
 
 export function tourApiFeeLookup(key: string, client = fetch) {
@@ -106,8 +126,8 @@ export function tourApiFeeLookup(key: string, client = fetch) {
         if (text) evidence.add(text)
       }
     }
-    const observed = [...evidence]
-    const parsed = observed.map(amount)
+    const observed = [...evidence].map(text => text.slice(0, 1000))
+    const parsed = [...evidence].map(text => text.length <= 1000 ? amount(text) : undefined)
     const unique = new Set(parsed)
     const candidate = unique.size === 1 ? parsed[0] : undefined
     const state = !observed.length ? 'noFee' : candidate === undefined ? 'needsReview' :
