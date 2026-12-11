@@ -57,3 +57,26 @@
 제주국제공항 국내외 터미널 인근은 공항 안내센터 좌표(공항로 2)를 사용한다. 제주항 연안(임항로 111)과 국제(임항로 191), 제주시외버스터미널(서광로 174)은 전국관광안내소표준데이터의 시설 내·입구 좌표로 구분한다. [공공데이터포털](https://www.data.go.kr/data/15013112/standard.do) · [공항 위치정보](https://www.data.go.kr/data/15002851/fileData.do) · [JDC 항만터미널](https://www.jdcdutyfree.com/mall/customer/harborguide.do)
 
 서귀포버스터미널 명칭은 제주버스정보의 표기, 주소 일주동로 9217은 기관 안내 자료를 참고했다. 좌표는 OpenStreetMap의 터미널 노드에서 가져왔으며 ODbL 1.0이 적용된다. 이 지점들은 일정의 이동 기준이며 체크인·승선·셔틀 시간은 별도로 확인해야 한다. [제주버스정보](https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule?viewtype=4) · [철도산업정보센터](https://www.kric.go.kr/jsp/board/portal/sub05/res/themeEssayDetail.jsp?board_seq=3288) · [OSM 좌표](https://www.openstreetmap.org/node/368736808) · [ODbL](https://www.openstreetmap.org/copyright)
+
+## TourAPI 입장료 샘플 검증
+
+[한국관광공사 국문 관광정보 서비스 GW](https://www.data.go.kr/data/15101578/openapi.do)에서 활용 신청 후 발급된 일반 인증키(Decoding)를 실행 환경의 `TOUR_API_KEY`에 설정한다. 명령은 배포 브랜치에 병합하기 전에도 작업 브랜치를 받아 Node.js 24에서 실행할 수 있다.
+
+```sh
+npm ci
+npm run --silent check:tourapi-fees
+npm run --silent check:tourapi-fees -- osm-way-290489123 osm-way-375190745
+```
+
+샘플에는 유료·무료·가격 충돌·누락 후보 6곳이 들어 있다. 최대 20개 ID를 지정할 수 있다. 한 장소에 최대 세 번 호출하며 위치 기반 목록이 불완전하면 중단한다. 스크립트는 저장소의 검증 데이터를 메모리 SQLite에서 대조한다. 운영 DB 파일과 서비스 설정은 사용하지 않는다. 출력된 JSON에는 장소 ID, 콘텐츠 ID(매칭 시), 비교 결과, 확인일, 요금 원문에서 추출한 안내가 포함된다.
+
+| 비교 상태 | 의미 |
+|---|---|
+| `candidate` | 기존 금액이 비었고 API에서 단일 성인 요금 또는 명시적 무료 확인 |
+| `unchanged` | 기본요금이 기존 값과 일치 |
+| `conflict` | 단일 기본요금과 기존 값이 다름 |
+| `needsReview` | 조건·복수 요금 또는 해석 불가 |
+| `noFee` | 찾은 장소에 요금 항목이 비어 있음 |
+| `unmatched` / `ambiguous` | 500m 안에서 이름이 일치하는 관광지 콘텐츠가 없거나 하나로 좁혀지지 않음 |
+
+일치 여부와 충돌 목록을 실제 호출로 확인한 뒤 정기 수집과 반영 정책을 결정한다. 이 단계에서는 사이트 데이터에 적용할 금액을 쓰지 않는다. 콘솔 출력에는 인증키나 호출 URL을 포함하지 않는다.

@@ -1,0 +1,101 @@
+import { z } from 'zod'
+import { nameTerms, searchTerm } from '../domain/catalog'
+import { type Place } from '../domain/model'
+import { haversine } from '../domain/planning'
+import { requestJson } from './providers'
+
+const endpoint = 'https://apis.data.go.kr/B551011/KorService2/'
+export const tourApiFeeSource = 'https://www.data.go.kr/data/15101578/openapi.do'
+const allowedType = z.enum(['12', '14', '28'])
+const location = z.object({
+  contentid: z.string().regex(/^\d{1,20}$/),
+  contenttypeid: allowedType,
+  title: z.string(),
+  mapx: z.coerce.number(),
+  mapy: z.coerce.number(),
+})
+const envelope = z.object({ response: z.object({
+  header: z.object({ resultCode: z.string() }),
+  body: z.object({
+    items: z.union([z.literal(''), z.object({ item: z.array(z.unknown()).optional() })]).nullish(),
+    totalCount: z.union([z.number().int().nonnegative(), z.string().regex(/^\d+$/).transform(Number)]).optional(),
+  }).optional(),
+}) })
+const detail = z.object({
+  contentid: z.string().regex(/^\d{1,20}$/).optional(),
+  contenttypeid: allowedType.optional(),
+  usefee: z.string().optional(), usefeeleports: z.string().optional(),
+  infoname: z.string().optional(), infotext: z.string().optional(),
+})
+const compact = (value: string) => searchTerm(value).replace(/[^\p{L}\p{N}]+/gu, '')
+const visibleText = (value: string) => value
+  .replace(/<br\s*\/?\s*>/gi, '\n').replace(/&nbsp;|&#160;/gi, ' ').replace(/<\/?[^>]+>/g, ' ')
+  .trim().slice(0, 1000)
+const feeLabels = new Set(['입장료', '입장요금', '입장체험료', '관람료', '관람요금', '이용요금', '이용료'])
+
+function amount(text: string): number | undefined {
+  if (/^(?:입장료\s*[:：]?\s*)?무료$/.test(text)) return 0
+  const match = /^(?:(?:일반\s*)?성인\s*(?:개인\s*)?[:：]?\s*)(\d{1,7}|\d{1,3}(?:,\d{3})+)\s*원$/.exec(text)
+  if (!match) return undefined
+  const fee = Number(match[1].replace(/,/g, ''))
+  return fee > 0 && fee <= 1000000 ? fee : undefined
+}
+
+export function tourApiFeeLookup(key: string, client = fetch) {
+  async function page(operation: 'locationBasedList2' | 'detailIntro2' | 'detailInfo2', query: Record<string, string>, size: number) {
+    const url = new URL(operation, endpoint)
+    url.search = new URLSearchParams({ serviceKey: key, MobileOS: 'ETC', MobileApp: 'JEJUON', _type: 'json',
+      numOfRows: String(size), pageNo: '1', ...query }).toString()
+    const response = await requestJson(url, { cache: 'no-store' }, client)
+    if (response.error) throw Error('TourAPI ' + operation + ': ' + response.error)
+    const parsed = envelope.safeParse(response.payload)
+    if (!parsed.success) throw Error('TourAPI ' + operation + ': unexpected response')
+    const { header, body } = parsed.data.response
+    if (header.resultCode === '03') return []
+    if (header.resultCode !== '00' || !body || body.totalCount === undefined)
+      throw Error('TourAPI ' + operation + ': request could not be verified')
+    const rows = typeof body.items === 'object' && body.items ? body.items.item ?? [] : []
+    if (rows.length !== body.totalCount) throw Error('TourAPI ' + operation + ': incomplete result')
+    return rows
+  }
+
+  return async (place: Place) => {
+    const identity = { id: place.id, name: place.names.ko, current: place.price }
+    const names = new Set(nameTerms(place).map(compact).filter(Boolean))
+    const entries = await page('locationBasedList2', {
+      mapX: String(place.lng), mapY: String(place.lat), radius: '500', arrange: 'Q',
+    }, 100)
+    const candidates = new Map<string, z.infer<typeof location>>()
+    for (const entry of entries) {
+      const hit = location.safeParse(entry)
+      if (!hit.success || !names.has(compact(hit.data.title))) continue
+      if (haversine(place, { lat: hit.data.mapy, lng: hit.data.mapx }) <= .5) {
+        candidates.set(hit.data.contentid + ':' + hit.data.contenttypeid, hit.data)
+      }
+    }
+    if (candidates.size !== 1) return { ...identity, state: candidates.size ? 'ambiguous' : 'unmatched' }
+    const hit = [...candidates.values()][0]
+    const query = { contentId: hit.contentid, contentTypeId: hit.contenttypeid }
+    const intro = await page('detailIntro2', query, 100)
+    const info = await page('detailInfo2', query, 100)
+    const evidence = new Set<string>()
+    for (const row of [...intro, ...info]) {
+      const parsed = detail.safeParse(row)
+      if (!parsed.success || (parsed.data.contentid && parsed.data.contentid !== hit.contentid) ||
+          (parsed.data.contenttypeid && parsed.data.contenttypeid !== hit.contenttypeid))
+        throw Error('TourAPI detail: unexpected place or field format')
+      const { usefee, usefeeleports, infoname, infotext } = parsed.data
+      for (const value of [usefee, usefeeleports, infoname && feeLabels.has(compact(infoname)) ? infotext : undefined]) {
+        const text = value && visibleText(value)
+        if (text) evidence.add(text)
+      }
+    }
+    const observed = [...evidence]
+    const parsed = observed.map(amount)
+    const unique = new Set(parsed)
+    const candidate = unique.size === 1 ? parsed[0] : undefined
+    const state = !observed.length ? 'noFee' : candidate === undefined ? 'needsReview' :
+      place.price === null ? 'candidate' : place.price === candidate ? 'unchanged' : 'conflict'
+    return { ...identity, ...query, state, ...(candidate !== undefined && { candidate }), observed }
+  }
+}
