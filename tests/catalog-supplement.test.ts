@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { defaultPrefs, type Place, placeSchema } from '../src/domain/model'
-import { blank, constraints, generate, itemAt, windowsFor } from '../src/domain/planning'
+import { blank, constraints, cost, generate, itemAt, windowsFor } from '../src/domain/planning'
 import { loadVerifiedData } from '../src/server/public-data'
 import { Store } from '../src/server/store'
 
@@ -40,6 +40,7 @@ test('catalog startup supplements an existing database and preserves a stored tr
     assert.equal(store.one('SELECT place FROM favorites WHERE user_id=?', owner)?.place, original.id)
     const updated = current.get(original.id)!
     assert.equal(updated.price, 500)
+    assert.equal(updated.admissionInfo, undefined)
     assert.deepEqual(updated.hoursWeek?.Mo, [['10:00', '14:00']])
     assert.equal(updated.catalogFacts?.find(fact => fact.provider === 'visitjeju')?.facilities?.accessibleElevator, false)
     assert.equal(updated.accessible, original.accessible)
@@ -48,6 +49,34 @@ test('catalog startup supplements an existing database and preserves a stored tr
     assert.equal(current.get(garden.id)?.address, '제주특별자치도 제주시 구좌읍 금백조로 930')
     assert.equal(store.one("SELECT count(*) AS n FROM sources WHERE id LIKE 'catalog-supplement-%'")?.n, 1)
     assert.equal(store.all('PRAGMA foreign_key_check').length, 0)
+  } finally { store.db.close() }
+})
+
+test('verified admission fees enter the estimate without turning missing fees into free admission', () => {
+  const store = new Store(':memory:')
+  try {
+    loadVerifiedData(store)
+    const places = new Map(store.places(false).filter(place => place.state === 'verified').map(place => [place.id, place]))
+    const paid = places.get('osm-way-290489123')!
+    const free = places.get('osm-way-375190745')!
+    const missing = places.get('osm-way-375882010')!
+    assert.equal(places.size, 354)
+    assert.equal([...places.values()].filter(place => place.admissionInfo).length, 11)
+    assert.equal(paid.price, 18000)
+    assert.equal(paid.admissionInfo?.child, 11000)
+    assert.equal(paid.admissionInfo?.source, 'https://kr.artemuseum.com/jeju')
+    assert.equal(places.get('jto-741')?.operationEvidence?.closure, '연중무휴')
+    assert.equal(places.get('osm-node-4826762936')?.admissionInfo?.child, undefined)
+    assert.equal(free.price, 0)
+    assert.equal(missing.price, null)
+    const trip = blank({ ...defaultPrefs(), include: ['admission'], size: 2 }, 'Admission fees')
+    trip.days[0].items = [itemAt(paid, 600), itemAt(free, 720), itemAt(missing, 840)]
+    const estimate = cost(trip, places)
+    assert.equal(estimate.passing.admission, 36000)
+    assert.equal(estimate.unknown, 1)
+    loadVerifiedData(store)
+    assert.equal(store.one("SELECT count(*) AS n FROM sources WHERE id LIKE 'catalog-admission-%'")?.n, 1)
+    assert.deepEqual(store.places(false).find(place => place.id === paid.id), paid)
   } finally { store.db.close() }
 })
 
