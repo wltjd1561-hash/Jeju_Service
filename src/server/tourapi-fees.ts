@@ -15,12 +15,20 @@ const location = z.object({
   mapy: z.coerce.number(),
 })
 const envelope = z.object({ response: z.object({
-  header: z.object({ resultCode: z.string() }),
+  header: z.object({ resultCode: z.union([z.string(), z.number().int()]).transform(code => String(code).trim()) }),
   body: z.object({
-    items: z.union([z.literal(''), z.object({ item: z.array(z.unknown()).optional() })]).nullish(),
+    items: z.union([z.literal(''), z.object({
+      item: z.union([z.array(z.unknown()), z.record(z.string(), z.unknown())]).nullish(),
+    })]).nullish(),
     totalCount: z.union([z.number().int().nonnegative(), z.string().regex(/^\d+$/).transform(Number)]).optional(),
   }).optional(),
 }) })
+const successCodes = new Set(['0', '00', '0000', 'NORMAL_CODE'])
+const noDataCodes = new Set(['3', '03', '0003', 'NODATA_ERROR'])
+const gatewayError = z.object({ OpenAPI_ServiceResponse: z.object({
+  cmmMsgHeader: z.object({ returnReasonCode: z.union([z.string(), z.number().int()]) }),
+}) })
+const publicErrorCode = (code: string | number) => /^\d{1,4}$/.test(String(code)) ? String(code) : 'unknown'
 const detail = z.object({
   contentid: z.string().regex(/^\d{1,20}$/).optional(),
   contenttypeid: allowedType.optional(),
@@ -49,12 +57,20 @@ export function tourApiFeeLookup(key: string, client = fetch) {
     const response = await requestJson(url, { cache: 'no-store' }, client)
     if (response.error) throw Error('TourAPI ' + operation + ': ' + response.error)
     const parsed = envelope.safeParse(response.payload)
-    if (!parsed.success) throw Error('TourAPI ' + operation + ': unexpected response')
+    if (!parsed.success) {
+      const gateway = gatewayError.safeParse(response.payload)
+      const problem = gateway.success
+        ? 'gateway error code ' + publicErrorCode(gateway.data.OpenAPI_ServiceResponse.cmmMsgHeader.returnReasonCode)
+        : 'unexpected response'
+      throw Error('TourAPI ' + operation + ': ' + problem)
+    }
     const { header, body } = parsed.data.response
-    if (header.resultCode === '03') return []
-    if (header.resultCode !== '00' || !body || body.totalCount === undefined)
-      throw Error('TourAPI ' + operation + ': request could not be verified')
-    const rows = typeof body.items === 'object' && body.items ? body.items.item ?? [] : []
+    if (noDataCodes.has(header.resultCode)) return []
+    if (!successCodes.has(header.resultCode))
+      throw Error('TourAPI ' + operation + ': result code ' + publicErrorCode(header.resultCode))
+    if (!body || body.totalCount === undefined) throw Error('TourAPI ' + operation + ': missing result count')
+    const item = typeof body.items === 'object' ? body.items?.item : undefined
+    const rows = Array.isArray(item) ? item : item ? [item] : []
     if (rows.length !== body.totalCount) throw Error('TourAPI ' + operation + ': incomplete result')
     return rows
   }

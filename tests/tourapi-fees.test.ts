@@ -62,3 +62,25 @@ test('TourAPI holds ambiguous identities and prices, and rejects incomplete or u
   await assert.rejects(tourApiFeeLookup('sensitive', async () => new Response('sensitive', { status: 403 }))(place),
     error => error instanceof Error && error.message === 'TourAPI locationBasedList2: providerAccess')
 })
+
+test('TourAPI accepts other success envelopes and reports only the gateway code on failure', async () => {
+  const lookup = tourApiFeeLookup('secret-token', async input => {
+    const url = new URL(String(input))
+    if (url.pathname.endsWith('/locationBasedList2')) return Response.json({
+      response: { header: { resultCode: '0000' }, body: { totalCount: '1', items: { item: hit } } },
+    })
+    if (url.pathname.endsWith('/detailIntro2')) return Response.json({
+      response: { header: { resultCode: 0 }, body: { totalCount: 1, items: { item: { usefee: '무료' } } } },
+    })
+    return Response.json({ response: { header: { resultCode: '0003' } } })
+  })
+  const result = await lookup(place)
+  assert('candidate' in result)
+  assert.equal(result.candidate, 0)
+  await assert.rejects(tourApiFeeLookup('secret-token', async () => Response.json({
+    OpenAPI_ServiceResponse: { cmmMsgHeader: { returnReasonCode: '30', errMsg: 'secret-token' } },
+  }))(place), { message: 'TourAPI locationBasedList2: gateway error code 30' })
+  await assert.rejects(tourApiFeeLookup('secret-token', async () => Response.json({
+    response: { header: { resultCode: '20', resultMsg: 'secret-token' } },
+  }))(place), { message: 'TourAPI locationBasedList2: result code 20' })
+})
