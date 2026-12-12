@@ -1,6 +1,7 @@
 import type { Locale } from '../domain/model'
 
 const dictionary = {
+  showAnchorResults: ['검색 결과 다시 보기','Show search results again','検索結果をもう一度見る'],
   departureAddress: ["첫날 출발지 주소 검색", "Search for a first-day departure address", "初日の出発地の住所を検索"],
   pickupAddress: ["렌터카 인수 지점 주소 검색", "Search for the rental pickup address", "レンタカー受取場所の住所を検索"],
   rentalPickup: ["렌터카 인수", "Rental car pickup", "レンタカー受取"],
@@ -88,7 +89,6 @@ const dictionary = {
   draftStorageFailed: ['브라우저에 초안 변경을 저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.','The draft could not be updated. Check your browser storage.','下書きを更新できませんでした。ブラウザーのストレージを確認してください。'],
   departureSingle: ['한 곳 선택 · 선택 사항','Choose one place · Optional','1か所を選択・任意'],
   requiredMultiple: ['여러 곳 선택 가능','You can add multiple places','複数のスポットを追加できます'],
-  changeDeparture: ['출발 장소 변경','Change departure place','出発地点を変更'],
   clearDeparture: ['출발 장소 해제','Remove departure place','出発地点を解除'],
   clearSearch: ['검색어 지우기','Clear search','検索語を消去'],
   removeFilters: ['필터 해제','Clear filters','フィルターを解除'],

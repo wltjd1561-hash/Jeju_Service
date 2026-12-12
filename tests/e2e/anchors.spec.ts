@@ -23,7 +23,10 @@ test('Ramada Plaza lodging shows the official address when the keyword returns o
       name: address ? '라마다프라자호텔' : '라마다 제주 시티호텔',
       address: address ? officialAddress : '제주특별자치도 제주시 중앙로 304',
       lat: 33.51, lng: 126.52, source: 'kakao', method: address ? 'address' : 'keyword',
-    }] } })
+    }, ...(!address ? [{
+      name: '다른 라마다 검색 후보', address: '제주특별자치도 제주시 다른도로 1',
+      lat: 33.51, lng: 126.53, source: 'kakao', method: 'keyword',
+    }] : [])] } })
   })
   await page.goto('/#/plan')
   const lodging = page.locator('.private-anchor-picker').filter({ has: page.getByRole('heading', { name: '숙소 위치 (선택)' }) })
@@ -34,11 +37,24 @@ test('Ramada Plaza lodging shows the official address when the keyword returns o
   await expect(source).toHaveAttribute('href', /visitkorea\.or\.kr/)
   await expect(lodging.getByText(officialAddress)).toBeVisible()
   await expect(lodging.getByRole('button', { name: '이 위치를 숙소로 설정' })).toHaveCount(0)
+  const results = lodging.locator('.anchor-search-results')
+  await expect(results.getByRole('button')).toHaveCount(2)
+  await results.getByRole('button', { name: /라마다 제주 시티호텔/ }).click()
+  await expect(results).toHaveCount(0)
+  await expect(lodging.getByText('라마다 제주 시티호텔', { exact: true }).first()).toBeFocused()
+  await expect(lodging.locator('.anchor-preview').getByRole('link', { name: /카카오맵/ })).toBeVisible()
+  await lodging.getByRole('button', { name: '검색 결과 다시 보기' }).click()
+  await expect(search).toBeFocused()
+  await expect(results.getByRole('button')).toHaveCount(2)
   await lodging.getByRole('button', { name: '이 주소로 검색' }).click()
   await expect(search).toHaveValue(officialAddress)
   await expect(source).toHaveCount(0)
   await lodging.getByRole('button', { name: /라마다프라자호텔.*탑동로 66/ }).click()
   await expect(lodging.getByRole('button', { name: '이 위치를 숙소로 설정' })).toBeEnabled()
+  await expect(results).toHaveCount(0)
+  await lodging.getByRole('button', { name: '이 위치를 숙소로 설정' }).click()
+  await expect(lodging.getByRole('status')).toHaveText(officialAddress)
+  await expect(results).toHaveCount(0)
 })
 
 async function capture(page: Page, name: string) {
@@ -66,7 +82,7 @@ for (const mobile of [false, true]) test.describe(mobile ? 'mobile' : 'desktop',
       await expect(lodging.locator('.map-card')).toBeVisible()
       if (screenshot) {
         if (mobile) await lodging.evaluate(element => element.scrollIntoView({ block: 'start' }))
-        else await choice.scrollIntoViewIfNeeded()
+        else await lodging.locator('.anchor-preview').scrollIntoViewIfNeeded()
         await capture(page, 'lodging-address-' + device)
       }
       await lodging.getByRole('button', { name: '이 위치를 숙소로 설정' }).click()
