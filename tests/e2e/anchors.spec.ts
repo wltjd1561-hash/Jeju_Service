@@ -17,10 +17,14 @@ test('Ramada Plaza lodging shows the official address when the keyword returns o
     const payload = await response.json()
     await route.fulfill({ response, json: { ...payload, data: { ...payload.data, anchorSearch: 'kakao' } } })
   })
-  await page.route('**/api/anchors/search', route => route.fulfill({ json: { data: [{
-    name: '라마다 제주 시티호텔', address: '제주특별자치도 제주시 중앙로 304',
-    lat: 33.49, lng: 126.54, source: 'kakao', method: 'keyword', placeId: '42',
-  }] } }))
+  await page.route('**/api/anchors/search', route => {
+    const address = route.request().postDataJSON().query === officialAddress
+    return route.fulfill({ json: { mode: 'demo', data: [{
+      name: address ? '라마다프라자호텔' : '라마다 제주 시티호텔',
+      address: address ? officialAddress : '제주특별자치도 제주시 중앙로 304',
+      lat: 33.51, lng: 126.52, source: 'kakao', method: address ? 'address' : 'keyword',
+    }] } })
+  })
   await page.goto('/#/plan')
   const lodging = page.locator('.private-anchor-picker').first()
   const search = lodging.getByRole('searchbox', { name: '숙소 이름 또는 주소 검색' })
@@ -30,8 +34,11 @@ test('Ramada Plaza lodging shows the official address when the keyword returns o
   await expect(source).toHaveAttribute('href', /visitkorea\.or\.kr/)
   await expect(lodging.getByText(officialAddress)).toBeVisible()
   await expect(lodging.getByRole('button', { name: '이 위치를 숙소로 설정' })).toHaveCount(0)
-  await search.fill(officialAddress)
+  await lodging.getByRole('button', { name: '이 주소로 검색' }).click()
+  await expect(search).toHaveValue(officialAddress)
   await expect(source).toHaveCount(0)
+  await lodging.getByRole('button', { name: /라마다프라자호텔.*탑동로 66/ }).click()
+  await expect(lodging.getByRole('button', { name: '이 위치를 숙소로 설정' })).toBeEnabled()
 })
 
 async function capture(page: Page, name: string) {

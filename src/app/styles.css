@@ -599,3 +599,7 @@ dialog .map-plane { height: 216px; }
 .anchor-search-results .trip-destination { background: white; color: var(--ink); text-align: start; justify-content: space-between; }
 .anchor-search-results .trip-destination[aria-pressed=true] { border-color: var(--green); background: var(--green-light); }
 .anchor-preview .map-plane { height: clamp(168px, 27vh, 230px); }
+
+.picker-results .place-picker-option { display: grid; gap: 2px; text-align: start; }
+.place-picker-option small { color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
+.planner-condition-summary { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .875rem; }
