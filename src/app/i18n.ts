@@ -1,6 +1,16 @@
 import type { Locale } from '../domain/model'
 
 const dictionary = {
+  departureAddress: ["첫날 출발지 주소 검색", "Search for a first-day departure address", "初日の出発地の住所を検索"],
+  pickupAddress: ["렌터카 인수 지점 주소 검색", "Search for the rental pickup address", "レンタカー受取場所の住所を検索"],
+  rentalPickup: ["렌터카 인수", "Rental car pickup", "レンタカー受取"],
+  lodgingCheckIn: ["숙소 체크인", "Lodging check-in", "宿泊先のチェックイン"],
+  firstCheckIn: ["첫날 숙소 체크인 시각 (선택)", "First-day check-in time (optional)", "初日のチェックイン時刻（任意）"],
+  exactAddressHelp: ["제주 도로명·지번 주소로 위치를 확인하세요. 객실 번호와 동·호수는 빼 주세요.", "Use a Jeju street or lot address. Leave out room and unit numbers.", "済州の道路名・地番住所を入力してください。部屋番号や棟・号室は省いてください。"],
+  confirmDeparture: ["이 주소를 출발지로 설정", "Use this address as departure point", "この住所を出発地に設定"],
+  confirmPickup: ["이 주소를 인수 지점으로 설정", "Use this address for rental pickup", "この住所を受取場所に設定"],
+  pickupWalkEstimate: ["렌터카 인수 전 도보 추정", "Walking estimate before rental pickup", "レンタカー受取前の徒歩推定"],
+  activityTimeEstimate: ["체류시간은 계획용", "Duration is for planning", "所要時間は計画用"],
   changeArrival: ["도착지 변경", "Change destination", "到着地を変更"],
   clearArrival: ["도착지 해제", "Remove destination", "到着地を解除"],
   arrivalBuffer: ["마감까지 여유", "Time before deadline", "期限までの余裕"],

@@ -1,4 +1,4 @@
-import { anchorPlace, dayAnchors, privateAnchor, privateArrivalId, privateStayId } from '../domain/anchors'
+import { anchorPlace, dayAnchors, privateAnchor, privateArrivalId, privateDepartureId, privatePickupId, privateStayId } from '../domain/anchors'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, Clock3, Coffee, ExternalLink, Map as MapIcon, MapPin, Pencil, Route, Trash2, Utensils } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -108,7 +108,7 @@ function JejuBusLinks() {
 
 export function anchorLabel(map: Map<string, Place>, id: string | null, prefs: Preferences, locale: keyof Place['names'], fallback = '—') {
   return placeName(anchorPlace(map, id), locale,
-    (id === privateStayId ? prefs.lodging?.query : id === privateArrivalId ? prefs.returnPoint?.query : undefined) ?? fallback)
+    (id === privateStayId ? prefs.lodging?.query : id === privateArrivalId ? prefs.returnPoint?.query : id === privateDepartureId ? prefs.departurePoint?.query : id === privatePickupId ? prefs.pickupPoint?.query : undefined) ?? fallback)
 }
 export function Timeline({ day, prefs, map, selected, select, editing, change, move, remove, dayCount, dayIndex, onMoveDay, roads, emptyAction }: {
   day: Day; prefs: Preferences; map: Map<string, Place>; selected: string; select?: (id: string) => void;
@@ -139,6 +139,7 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
       {transit ? <BusLeg key={segment.from + ':' + segment.to} from={privateAnchor(segment.from) ? undefined : anchorPlace(map, segment.from)} to={privateAnchor(segment.to) ? undefined : anchorPlace(map, segment.to)} minutes={segment.minutes} km={segment.km}/>
         : <span>{segment.km === null ? '—' : segment.km.toFixed(1) + ' km' + (segment.state === 'unknown' ? ' (' + t('estimated') + ')' : '')} · {segment.minutes === null ? '—' : segment.minutes + ' ' + t('minute')}
           {' · '}{t(segment.state === 'cached' ? 'roadCached' : segment.state === 'live' ? 'roadLive' : segment.state === 'unknown' ? 'unknown' : 'estimated')}
+          {segment.to === privatePickupId && ' · ' + t('pickupWalkEstimate')}
           {segment.source && <> · <a className="text-link" href={segment.source} target="_blank" rel="noreferrer" title={segment.at ?? undefined}>{t('sources')}</a></>}</span>}
       {transit && segment.from && <button type="button" className="text-button" onClick={async () => {
         try {
@@ -154,7 +155,9 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
     {!!(day.items.length || (prefs.dailyAnchors && (anchors.from || anchors.to))) && <ol className="timeline"><li className="timeline-edge"><MapPin size={17}/>{t('from')} · {label(anchors.from)}{anchors.from && privateAnchor(anchors.from) && <small>{anchorPlace(map, anchors.from)?.address}</small>}{showLeg(outbound.get(''))}</li>
     {day.items.map((item, index) => {
       const place = findPlace(map, item.place)
-      const name = item.kind === 'place' ? placeName(place, locale, t('unknown')) : t(item.kind)
+      const activity = item.place === privatePickupId ? 'rentalPickup' : item.place === privateStayId ? 'lodgingCheckIn' : null
+      const location = item.place ? label(item.place) : ''
+      const name = activity ? t(activity) : item.kind === 'place' ? placeName(place, locale, t('unknown')) : t(item.kind)
       if (item.kind === 'place') n++
       const number = item.kind === 'place' ? n : item.kind === 'meal' ? <Utensils size={15}/> : <Coffee size={15}/>
       return <li className={'timeline-item' + (selected === item.id ? ' selected' : '')} key={item.id} id={'stop-' + item.id}>
@@ -164,10 +167,11 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
           <div className="stop-content">
             <p className="stop-time"><Clock3 size={14}/><VisitTime start={item.time} duration={item.duration}/>{item.locked && <Badge>{t('locked')}</Badge>}</p>
             <div className="stop-place">
-              <h3>{place ? <Link to={'/places/' + place.id}>{name}</Link> : name}</h3>
-              {place && !windowsFor(place, day.date) && <Badge tone="amber">{t('hoursUnknown')}</Badge>}
+              <h3>{place && !activity ? <Link to={'/places/' + place.id}>{name}</Link> : name}</h3>
+              {place && !activity && !windowsFor(place, day.date) && <Badge tone="amber">{t('hoursUnknown')}</Badge>}
             </div>
-            {place && <p className="muted">{t(place.region)} · {t(place.state)}</p>}
+            {activity ? <p className="muted">{location}{place?.address && place.address !== location && ' · ' + place.address}
+              {' · '}{t('activityTimeEstimate')}</p> : place && <p className="muted">{t(place.region)} · {t(place.state)}</p>}
             {item.visit !== 'pending' && <Badge tone="green">{t(item.visit)}</Badge>}
             {item.reasons.length > 0 && <details className="stop-why"><summary>{t('reason')}</summary>
               <p>{item.reasons.map(t).join(' · ')}</p>
@@ -184,13 +188,13 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
           </div>}
         </div>
         {editing && open === item.id && <div className="form-grid stop-form">
-          <Field label={t('time')}><input type="time" value={item.time} onChange={e => { if (e.target.value) change?.(item.id, { time: e.target.value }) }}/></Field>
+          <Field label={t('time')}><input type="time" max={item.place === privateStayId ? "23:39" : undefined} value={item.time} onChange={e => { if (e.target.value) change?.(item.id, { time: e.target.value }) }}/></Field>
           <Field label={t('duration')}><input type="number" min={5} max={480} value={item.duration} onChange={e => change?.(item.id, { duration: Number(e.target.value) })}/></Field>
-          <Select label={t('visit')} value={item.visit} options={['pending', 'done', 'skipped']} onChange={key => change?.(item.id, { visit: key as Item['visit'] })}/>
+          <Select label={t('visit')} value={item.visit} options={item.place === privatePickupId ? ['pending', 'done'] : ['pending', 'done', 'skipped']} onChange={key => change?.(item.id, { visit: key as Item['visit'] })}/>
           <Field label={t('actual')}><input type="number" min={1} max={1440} value={item.actual ?? ''} onChange={e => change?.(item.id, { actual: e.target.value ? Number(e.target.value) : null })}/></Field>
-          {dayCount && dayCount > 1 && <Select label={t('moveDay')} value={String(dayIndex ?? 0)}
+          {!activity && dayCount && dayCount > 1 && <Select label={t('moveDay')} value={String(dayIndex ?? 0)}
             options={Array.from({ length: dayCount }, (_, i) => [String(i), t('day') + ' ' + (i + 1)] as [string, string])} onChange={value => onMoveDay?.(item.id, Number(value))}/>}
-          <button className="button secondary" onClick={() => change?.(item.id, { locked: !item.locked })}>{t(item.locked ? 'unlock' : 'locked')}</button>
+          {!activity && <button className="button secondary" onClick={() => change?.(item.id, { locked: !item.locked })}>{t(item.locked ? 'unlock' : 'locked')}</button>}
           <Field className="full" label={t('note')}><textarea maxLength={500} value={item.note} onChange={e => change?.(item.id, { note: e.target.value })}/></Field>
         </div>}
         {showLeg(outbound.get(item.id))}

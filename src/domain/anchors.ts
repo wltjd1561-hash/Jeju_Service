@@ -1,8 +1,15 @@
-import { asMinutes, type AnchorResult, type Place, type Preferences } from './model'
+import { asMinutes, type AnchorResult, type AnchorScope, type Place, type Preferences } from './model'
 
 export const privateStayId = 'private-stay'
 export const privateArrivalId = 'private-arrival'
-export const privateAnchor = (id: string) => id === privateStayId || id === privateArrivalId
+export const privateDepartureId = 'private-departure'
+export const privatePickupId = 'private-pickup'
+export const privateAnchorIds = { lodging: privateStayId, arrival: privateArrivalId, departure: privateDepartureId, pickup: privatePickupId }
+export const privateAnchor = (id: string) => Object.values(privateAnchorIds).some(value => id === value)
+export function privateReferences(prefs: Preferences) {
+  return { lodging: prefs.lodging, arrival: prefs.returnPoint, departure: prefs.departurePoint, pickup: prefs.pickupPoint }
+}
+export const privateScopes = Object.keys(privateAnchorIds) as AnchorScope[]
 const publicData = 'https://www.data.go.kr/data/15013112/standard.do'
 
 function point(id: string, names: Place['names'], address: string, lat: number, lng: number,
@@ -42,11 +49,18 @@ export function dayAnchors(date: string, prefs: Preferences) {
   const stay = prefs.lodging ? privateStayId : prefs.stay
   const destination = prefs.returnPoint ? privateArrivalId : prefs.to
   return {
-    from: date === prefs.start ? prefs.from ?? stay : stay,
+    from: date === prefs.start ? (prefs.departurePoint ? privateDepartureId : prefs.from ?? (prefs.pickupPoint || prefs.checkInAt ? null : stay)) : stay,
     to: date === prefs.end ? destination ?? stay : stay,
   }
 }
 
 export function dayDeadline(date: string, prefs: Preferences) {
-  return asMinutes(prefs.dailyAnchors && date === prefs.end && prefs.arrivalBy ? prefs.arrivalBy : prefs.deadline)
+  if (prefs.dailyAnchors && date === prefs.end && prefs.arrivalBy) return asMinutes(prefs.arrivalBy)
+  const deadline = asMinutes(prefs.deadline)
+  return prefs.dailyAnchors && date === prefs.start && prefs.checkInAt
+    ? Math.min(1439, Math.max(deadline, asMinutes(prefs.checkInAt) + checkInMinutes)) : deadline
 }
+
+export const pickupMinutes = 30
+export const checkInMinutes = 20
+export const firstDepartureMinutes = 9 * 60

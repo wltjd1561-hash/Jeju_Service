@@ -26,7 +26,7 @@ test('Ramada Plaza lodging shows the official address when the keyword returns o
     }] } })
   })
   await page.goto('/#/plan')
-  const lodging = page.locator('.private-anchor-picker').first()
+  const lodging = page.locator('.private-anchor-picker').filter({ has: page.getByRole('heading', { name: '숙소 위치 (선택)' }) })
   const search = lodging.getByRole('searchbox', { name: '숙소 이름 또는 주소 검색' })
   await search.fill('라마다 프라자 제주호텔')
   await lodging.getByRole('button', { name: '검색', exact: true }).click()
@@ -55,7 +55,7 @@ for (const mobile of [false, true]) test.describe(mobile ? 'mobile' : 'desktop',
     const departure = page.getByRole('group', { name: '첫날 출발지 (선택)', exact: true })
     await departure.getByRole('button', { name: /제주국제공항/ }).click()
     await expect(departure.getByRole('status')).toHaveText(airport)
-    const lodging = page.locator('.private-anchor-picker').first()
+    const lodging = page.locator('.private-anchor-picker').filter({ has: page.getByRole('heading', { name: '숙소 위치 (선택)' }) })
     const search = lodging.getByRole('searchbox', { name: '숙소 이름 또는 주소 검색' })
     async function choose(query: string, screenshot?: boolean) {
       await search.fill(query)
@@ -189,7 +189,7 @@ test('legacy named lodging opens for address replacement without a saved provide
   expect(requests).toBe(0)
   await page.getByRole('button', { name: '여행 기본 정보' }).click()
   await page.getByText('숙소·반납 지점 설정', { exact: true }).click()
-  const lodging = page.locator('.private-anchor-picker').first()
+  const lodging = page.locator('.private-anchor-picker').filter({ has: page.getByRole('heading', { name: '숙소 위치 (선택)' }) })
   await expect(lodging.getByRole('alert')).toContainText('예약 내역의 주소')
   await lodging.getByRole('searchbox').fill(demoAddress)
   await lodging.getByRole('button', { name: '검색', exact: true }).click()
@@ -200,4 +200,35 @@ test('legacy named lodging opens for address replacement without a saved provide
   const savedAddress = await patch
   expect(savedAddress.ok()).toBe(true)
   expect((await savedAddress.json()).data.prefs.lodging).toEqual({ query: demoAddress, method: 'address' })
+})
+
+test('first-day departure and rental pickup accept addresses and the hotel check-in is placed in the timeline', async ({ page }) => {
+  await page.goto('/#/plan')
+  const departure = page.locator('details.picker').filter({ has: page.locator('summary').filter({ hasText: /^첫날 출발지 주소 검색$/ }) })
+  const pickup = page.locator('details.picker').filter({ has: page.locator('summary').filter({ hasText: /^렌터카 인수$/ }) })
+  const lodging = page.locator('.private-anchor-picker').filter({ has: page.getByRole('heading', { name: '숙소 위치 (선택)' }) })
+  await departure.locator('summary').click()
+  await pickup.locator('summary').click()
+  for (const [picker, address, confirm] of [
+    [departure, '제주시 예시출발길 8', '이 주소를 출발지로 설정'],
+    [pickup, '제주시 예시공항길 12', '이 주소를 인수 지점으로 설정'],
+    [lodging, demoAddress, '이 위치를 숙소로 설정'],
+  ] as const) {
+    await picker.getByRole('searchbox').fill(address)
+    await picker.getByRole('button', { name: '검색', exact: true }).click()
+    await picker.getByRole('button', { name: new RegExp(address) }).click()
+    await picker.getByRole('button', { name: confirm, exact: true }).click()
+  }
+  await page.getByLabel('첫날 숙소 체크인 시각 (선택)', { exact: true }).fill('15:00')
+  await page.getByRole('button', { name: '일정 생성', exact: true }).click()
+  const timeline = page.locator('.timeline')
+  await expect(timeline.locator('.timeline-edge').first()).toContainText('제주시 예시출발길 8')
+  await expect(timeline).toContainText('렌터카 인수 전 도보 추정')
+  await expect(timeline.locator('.timeline-item').first()).toContainText('렌터카 인수')
+  const hotel = timeline.locator('.timeline-item').filter({ hasText: '숙소 체크인' })
+  await expect(hotel).toContainText('15:00–15:20')
+  await expect(hotel).toContainText(demoAddress)
+  await page.getByRole('button', { name: '2일차' }).click()
+  await expect(timeline.locator('.timeline-edge').first()).toContainText(demoAddress)
+  await expect(hotel).toHaveCount(0)
 })

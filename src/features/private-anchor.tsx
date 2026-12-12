@@ -1,34 +1,32 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../app/api'
 import { useApp } from '../app/state'
-import { privateArrivalId, privateStayId, resolvedAnchor } from '../domain/anchors'
+import { privateAnchorIds, privateReferences, privateScopes, resolvedAnchor } from '../domain/anchors'
 import { searchTerm } from '../domain/catalog'
-import type { AnchorReference, AnchorResult, Place, Preferences } from '../domain/model'
+import type { AnchorReference, AnchorResult, AnchorScope, Place, Preferences } from '../domain/model'
 import { Alert, Badge, SearchBox } from '../ui/common'
 import { TravelMap } from '../ui/TravelMap'
 
-type Scope = 'lodging' | 'arrival'
 type Lookup = { rows: AnchorResult[]; query: string; error?: string }
-const keys = { lodging: privateStayId, arrival: privateArrivalId }
 const ramadaNames = new Set(['라마다프라자제주호텔', '라마다프라자호텔', '제주라마다프라자호텔', 'ramadaplazajejuhotel'])
 const ramadaAddress = '제주특별자치도 제주시 탑동로 66'
-const resolve = (reference: AnchorReference, scope: Scope, signal?: AbortSignal) =>
+const resolve = (reference: AnchorReference, scope: AnchorScope, signal?: AbortSignal) =>
   reference.method === 'address'
     ? api<AnchorResult | null>('/anchors/resolve', 'POST', { reference, scope }, signal)
     : Promise.resolve(null)
 
 export function usePrivateAnchors(prefs: Preferences) {
-  const key = JSON.stringify([prefs.lodging ?? null, prefs.returnPoint ?? null])
+  const refs = privateReferences(prefs)
+  const key = JSON.stringify(refs)
   const [result, setResult] = useState<{ key: string; places: Place[]; failed: boolean }>()
   useEffect(() => {
-    const [lodging, arrival] = JSON.parse(key) as [AnchorReference | null, AnchorReference | null]
-    if (!lodging && !arrival) return
+    const refs = JSON.parse(key) as ReturnType<typeof privateReferences>
+    const scopes = privateScopes.filter(scope => refs[scope])
+    if (!scopes.length) return
     const controller = new AbortController()
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(11000)])
-    const requests = [
-      ...(lodging ? [resolve(lodging, 'lodging', signal).then(row => row && resolvedAnchor(privateStayId, row))] : []),
-      ...(arrival ? [resolve(arrival, 'arrival', signal).then(row => row && resolvedAnchor(privateArrivalId, row))] : []),
-    ]
+    const requests = scopes.map(scope => resolve(refs[scope]!, scope, signal)
+      .then(row => row && resolvedAnchor(privateAnchorIds[scope], row)))
     void Promise.allSettled(requests).then(values => {
       if (controller.signal.aborted) return
       const places = values.flatMap(item => item.status === 'fulfilled' && item.value ? [item.value] : [])
@@ -37,12 +35,12 @@ export function usePrivateAnchors(prefs: Preferences) {
     return () => controller.abort()
   }, [key])
   return result?.key === key ? { ...result, loading: false } : {
-    places: [], failed: false, loading: Boolean(prefs.lodging || prefs.returnPoint),
+    places: [], failed: false, loading: Object.values(refs).some(Boolean),
   }
 }
 
 export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: {
-  scope: Scope; carReturn?: boolean; value?: AnchorReference; change: (value?: AnchorReference) => void
+  scope: AnchorScope; carReturn?: boolean; value?: AnchorReference; change: (value?: AnchorReference) => void
 }) {
   const { t, runtime } = useApp()
   const [query, setQuery] = useState('')
@@ -52,7 +50,10 @@ export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: 
   const [busy, setBusy] = useState(false)
   const request = useRef<AbortController>(null)
   const searchInput = useRef<HTMLInputElement>(null)
-  const searchLabel = t(scope === 'lodging' ? 'lodgingSearch' : carReturn ? 'returnSearch' : 'destinationAddressSearch')
+  const searchLabel = t({ lodging: 'lodgingSearch', arrival: carReturn ? 'returnSearch' : 'destinationAddressSearch',
+    departure: 'departureAddress', pickup: 'pickupAddress' }[scope])
+  const searchHelp = t({ lodging: 'lodgingSearchHelp', arrival: carReturn ? 'returnSearchHelp' : 'destinationAddressHelp',
+    departure: 'exactAddressHelp', pickup: 'exactAddressHelp' }[scope])
   const enabled = runtime?.anchorSearch === 'kakao' || runtime?.anchorSearch === 'demo'
   useEffect(() => () => request.current?.abort(), [])
   function edit(value: string) {
@@ -97,7 +98,7 @@ export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: 
       <SearchBox label={searchLabel} value={query} change={edit} placeholder={searchLabel} inputRef={searchInput}/>
       <button type="button" className="button secondary" disabled={!enabled || busy || query.trim().length < 2} onClick={() => void search()}>{t('search')}</button>
     </div>
-    <small className="muted">{t(scope === 'lodging' ? 'lodgingSearchHelp' : carReturn ? 'returnSearchHelp' : 'destinationAddressHelp')}</small>
+    <small className="muted">{searchHelp}</small>
     {!enabled && <small className="muted">{t('anchorSearchUnavailable')}</small>}
     {busy && <p role="status">{t('loading')}</p>}
     <Alert>{lookup?.error ? t(lookup.error) : ''}</Alert>
@@ -115,7 +116,7 @@ export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: 
       </button>)}
     </div>}
     {preview && candidate && <div className="form-stack anchor-preview">
-      <TravelMap points={[{ id: keys[scope], place: resolvedAnchor(keys[scope], candidate) }]} kakaoOnly={candidate.source === 'kakao'}/>
+      <TravelMap points={[{ id: privateAnchorIds[scope], place: resolvedAnchor(privateAnchorIds[scope], candidate) }]} kakaoOnly={candidate.source === 'kakao'}/>
       {candidate.source === 'kakao' && <a className="text-link" rel="noreferrer" target="_blank"
         href={candidate.placeId ? 'https://place.map.kakao.com/' + candidate.placeId
           : 'https://map.kakao.com/link/map/' + encodeURIComponent(candidate.name) + ',' + candidate.lat + ',' + candidate.lng}>{t('openKakaoMap')}</a>}
@@ -128,7 +129,7 @@ export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: 
           if (!lookup) return
           change({ query: lookup.query, method: 'address' })
           edit('')
-        }}>{t(scope === 'lodging' ? 'confirmLodging' : 'confirmArrival')}</button>
+        }}>{t({ lodging: 'confirmLodging', arrival: 'confirmArrival', departure: 'confirmDeparture', pickup: 'confirmPickup' }[scope])}</button>
       </>}
     </div>}
   </div>

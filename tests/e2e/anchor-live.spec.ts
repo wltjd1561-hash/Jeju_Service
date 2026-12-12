@@ -35,7 +35,7 @@ test('live Kakao Local lookup of a public hotel, private trip restore and sharin
 
   await page.goto('/#/plan')
   await page.getByRole('group', { name: '첫날 출발지 (선택)', exact: true }).getByRole('button', { name: /제주국제공항/ }).click()
-  const lodging = page.locator('.private-anchor-picker').first()
+  const lodging = page.locator('.private-anchor-picker').filter({ has: page.getByRole('heading', { name: '숙소 위치 (선택)' }) })
   await lodging.getByRole('searchbox').fill(road)
   await lodging.getByRole('button', { name: '검색', exact: true }).click()
   await lodging.locator('.anchor-search-results button').first().click()
