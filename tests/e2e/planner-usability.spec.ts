@@ -46,6 +46,7 @@ test('mobile planner preserves trip length and shows the applied party and cutof
   await expect(page.getByLabel('종료일', { exact: true })).toHaveValue('2028-03-01')
   await page.getByLabel('인원', { exact: true }).fill('4')
   await page.getByText('상세 여행 조건', { exact: true }).click()
+  await page.getByText('마지막 날 도착·반납 설정', { exact: true }).click()
   await page.getByLabel('도착 마감 시각 (선택)', { exact: true }).fill('12:00')
   await page.getByText('상세 여행 조건', { exact: true }).click()
   const summary = page.locator('.planner-condition-summary')

@@ -278,6 +278,10 @@ legend { margin: 0 0 8px; padding: 0; font-weight: 700; }
 .planner-disclosure { margin-inline-start: auto; }
 .planner-extra[open] .planner-disclosure { rotate: 180deg; }
 .planner-extra .planner-detail-fields { margin: 0 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+.planner-detail-section > summary { min-height: 36px; }
+.planner-detail-section[open] > summary { margin-bottom: 10px; }
+.planner-check-in { gap: 8px; }
+.planner-check-in .pill, .planner-check-in .text-button { min-height: 36px; }
 .planner-submit { align-items: center; }
 .planner-submit .alert { flex: 1 1 220px; margin: 0; }
 .trip-summary { display: grid; gap: 12px; margin-top: 16px; }

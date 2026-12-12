@@ -10,7 +10,7 @@ import { addDays, asMinutes, minutes, modes, preferencesSchema, replanSchema, tr
 import { byPlace, constraints, cost, fitDayTimes, itemAt, route, summarizeLegs, totals } from '../domain/planning'
 import { Alert, Arrow, Badge, Check, Confirm, Empty, Field, Load, LocalDate, Modal, Money, PageHead, PlaceCard, RemoteBlock, SearchBox, Select, Warnings, placeName } from '../ui/common'
 import { anchorLabel, CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TravelNote, TripCard, useRoadRoute } from '../ui/itinerary'
-import { PlacePicker, PreferencesFields } from './planner'
+import { CheckInField, PlacePicker, PreferencesFields } from './planner'
 import { addToDraft, clearDraft, draftPath, draftWasRemoved, listDrafts, newManualDraft, saveDraft, savedDraft } from './trip-draft'
 
 function ForecastSource({ evidence }: { evidence: WeatherEvidence }) {
@@ -543,6 +543,7 @@ function RedesignModal({ trip, map, close, apply }: {
 }) {
   const { t, locale } = useApp()
   const dayLabel = (day: number) => locale === 'en' ? 'Day ' + day : day + t('day')
+  const addressSettings = useRef<HTMLDetailsElement>(null)
   const [lodging, setLodging] = useState(trip.prefs.lodging)
   const [checkIn, setCheckIn] = useState(trip.prefs.checkInAt ?? '')
   const [excluded, setExcluded] = useState<string[]>([])
@@ -566,7 +567,7 @@ function RedesignModal({ trip, map, close, apply }: {
     dailyAnchors: lodging ? true : trip.prefs.dailyAnchors,
     lodging,
     stay: lodging ? null : trip.prefs.stay,
-    checkInAt: lodging ? checkIn || undefined : undefined,
+    checkInAt: checkIn || undefined,
     required: trip.prefs.required.filter(id => !excluded.includes(id)),
     exclude,
   }
@@ -583,6 +584,15 @@ function RedesignModal({ trip, map, close, apply }: {
 
   async function preview() {
     setError('')
+    if (checkIn && !lodging) {
+      const settings = addressSettings.current
+      if (settings) {
+        settings.open = true
+        settings.querySelector<HTMLInputElement>('input[type="search"]')?.focus()
+      }
+      setError('checkInNeedsLodging')
+      return
+    }
     if (!preferencesSchema.safeParse(nextPrefs).success) { setError(checkIn > '23:39' ? 'lateCheckIn' : 'invalid'); return }
     setBusy(true)
     try {
@@ -615,14 +625,11 @@ function RedesignModal({ trip, map, close, apply }: {
       </div>
     </> : <div className="form-stack">
       {fixedCheckIn ? <p>{t('lodgingCheckIn')} {checkIn}</p> : <>
-        <details className="picker">
+        <details ref={addressSettings} className="picker">
           <summary>{t('redesignLodging')}</summary>
           <PrivateAnchorPicker scope="lodging" value={lodging} change={value => { setLodging(value); if (!value) setCheckIn('') }}/>
         </details>
-        <Field label={t('firstCheckIn')}>
-          <input type="time" max="23:39" value={checkIn} disabled={!lodging || busy} onChange={event => setCheckIn(event.target.value)}/>
-        </Field>
-        {!lodging && <p className="muted">{t('chooseLodgingForCheckIn')}</p>}
+        <CheckInField value={checkIn} change={setCheckIn} hasLodging={Boolean(lodging)} disabled={busy}/>
       </>}
       <fieldset className="picker">
         <legend>{t('redesignExclude')}</legend>
