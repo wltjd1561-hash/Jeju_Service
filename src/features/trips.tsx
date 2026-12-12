@@ -6,8 +6,8 @@ import { Link, Navigate, useBlocker, useLocation, useNavigate, useParams, useSea
 import { api, useRemote } from '../app/api'
 import { useApp } from '../app/state'
 import { addDays, asMinutes, minutes, modes, replanSchema, triggers, tripSchema,
-  type Day, type Item, type Place, type Preferences, type Replan, type ReplanInput, type Snapshot, type Trip, type Warning, type WeatherEvidence } from '../domain/model'
-import { byPlace, constraints, cost, itemAt, route, summarizeLegs, totals } from '../domain/planning'
+  type Day, type Item, type Place, type Preferences, type Replan, type ReplanInput, type RoadLeg, type Snapshot, type Trip, type Warning, type WeatherEvidence } from '../domain/model'
+import { byPlace, constraints, cost, fitDayTimes, itemAt, route, summarizeLegs, totals } from '../domain/planning'
 import { Alert, Arrow, Badge, Check, Confirm, Empty, Field, Load, LocalDate, Modal, Money, PageHead, PlaceCard, RemoteBlock, SearchBox, Select, Warnings, placeName } from '../ui/common'
 import { anchorLabel, CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TravelNote, TripCard, useRoadRoute } from '../ui/itinerary'
 import { PlacePicker, PreferencesFields } from './planner'
@@ -156,7 +156,11 @@ export function TripRoute() {
     if (params.has('draft')) {
       const fallback = draftId && !draftWasRemoved(draftId) && fromState?.draft?.id === draftId ? fromState.draft : undefined
       const restored = savedDraft(draftId ?? undefined) ?? fallback
-      if (restored) return <TripEditor key={restored.id} initial={restored} initialDay={initialDay} initialWarnings={fromState?.warnings}/>
+      if (restored) {
+        const generated = fallback && tripSchema.safeParse({ ...fallback, updated: restored.updated })
+        return <TripEditor key={restored.id} initial={restored} initialDay={initialDay} initialWarnings={fromState?.warnings}
+          fresh={restored.origin === 'ai' && !!generated?.success && JSON.stringify(restored) === JSON.stringify(generated.data)}/>
+      }
       return <div className="shell page"><Empty action={<Link className="button primary" to="/trips">{t('trips')}</Link>}>{t('notFound')}</Empty></div>
     }
     return <NewTrip key={location.key} place={places.find(place => place.id === params.get('place'))}/>
@@ -176,8 +180,8 @@ function NewTrip({ place }: { place?: Place }) {
   return <Navigate replace to={draftPath(draft.id)} state={{ draft }}/>
 }
 
-function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemote, refresh }: {
-  initial: Trip; initialDay?: number; initialWarnings?: Warning[]; updateRemote?: (trip: Trip) => void; refresh?: () => void
+function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = false, updateRemote, refresh }: {
+  initial: Trip; initialDay?: number; fresh?: boolean; initialWarnings?: Warning[]; updateRemote?: (trip: Trip) => void; refresh?: () => void
 }) {
   const { t, locale, places, user, notify, catalogError, reloadCatalog, runtime } = useApp()
   const [trip, setTrip] = useState(initial)
@@ -191,13 +195,18 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
   const [modal, setModal] = useState<'replan' | 'share' | 'history' | null>(null)
   const [removeItem, setRemoveItem] = useState<string | null>(null)
   const [mobileView, setMobileView] = useState('list')
-  const [generatedWarnings, setGeneratedWarnings] = useState(initialWarnings)
+  const [generatedWarnings, setGeneratedWarnings] = useState(() => initialWarnings.filter(({ key }) =>
+    !['overlap', 'deadlineConflict', 'hoursConflict', 'hoursUnknown', 'longLeg', 'budgetConflict'].includes(key)))
+  const [adjustments, setAdjustments] = useState<string[]>([])
+  const [gapNotice, setGapNotice] = useState('')
+  const canAutoFit = useRef(fresh)
   const nav = useNavigate()
   const anchorState = usePrivateAnchors(trip.prefs)
   const map = byPlace([...places, ...anchorState.places])
   const index = Math.min(day, trip.days.length - 1)
   const current = trip.days[index]
-  const roads = useRoadRoute(current, trip.prefs, Boolean(runtime?.directions && user))
+  const roads = useRoadRoute(current, trip.prefs, Boolean(runtime?.directions && user && places.length && !anchorState.loading), autoFitRoads)
+  const timeAdjustment = fitDayTimes(current, trip.prefs, map, roads.legs)
   const segments = route(current, map, trip.prefs, roads.legs)
   const travel = summarizeLegs(segments)
   const finalLeg = segments.find(leg => !leg.item)
@@ -207,6 +216,7 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
   const arrival = finalLeg && finalLeg.minutes !== null ? lastEnd + finalLeg.minutes : null
   const lateArrival = trip.prefs.dailyAnchors && finalLeg && arrival !== null && arrival > cutoff
   const destination = dayAnchors(current.date, trip.prefs).to
+  const finalDeadline = trip.prefs.dailyAnchors && current.date === trip.prefs.end && trip.prefs.arrivalBy && destination
   const saved = trip.revision > 0
   const dirty = JSON.stringify(trip) !== JSON.stringify(lastSaved)
   const leavingAfterCommit = useRef(false)
@@ -220,7 +230,20 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
+  function autoFitRoads(legs: RoadLeg[]) {
+    if (!canAutoFit.current || anchorState.failed) return
+    const adjusted = fitDayTimes(current, trip.prefs, map, legs, true)
+    if (adjusted === current) return
+    const next = { ...trip, days: trip.days.map((value, i) => i === index ? adjusted : value) }
+    if (!saveDraft(next)) return
+    setTrip(next)
+    setLastSaved(next)
+    setAdjustments(dates => [...new Set([...dates, current.date])])
+  }
   function update(next: Trip) {
+    canAutoFit.current = false
+    setAdjustments([])
+    setGapNotice('')
     if (!next.revision && next !== trip) saveDraft(next)
     setTrip(next)
     setGeneratedWarnings([])
@@ -255,6 +278,7 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
     update({ ...trip, prefs: { ...prefs, end: days.at(-1)!.date }, days })
   }
   async function commit(method: 'save' | 'delete' | 'duplicate') {
+    canAutoFit.current = false
     setError('')
     if (!user) {
       saveDraft(trip)
@@ -290,8 +314,10 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
   }
   async function regenerate() {
     if (!tripSchema.safeParse(trip).success) { setError('invalid'); return }
+    canAutoFit.current = false
     setWorking(true)
     setError('')
+    setGapNotice('')
     try {
       const output = await api<{ trip: Trip; warnings: Warning[] }>('/plans/generate', 'POST', {
         prefs: trip.prefs, title: trip.title, key: crypto.randomUUID(),
@@ -306,16 +332,23 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
         }
         const last = value.items.at(-1)!
         const extra = extras[0]
-        const start = asMinutes(last.time) + last.duration + 25
-        if (!extra || start + extra.duration > dayDeadline(value.date, trip.prefs)) return value
-        const next = { ...value, items: [...value.items, { ...extra, time: minutes(start) }] }
-        const finalMove = route(next, map, trip.prefs).find(leg => !leg.item)?.minutes ?? 0
-        if (trip.prefs.dailyAnchors && start + extra.duration + finalMove > dayDeadline(value.date, trip.prefs)) return value
+        if (!extra) return value
+        const next = { ...value, items: [...value.items, extra] }
+        const incoming = route(next, map, trip.prefs).find(leg => leg.item === extra.id)
+        if (incoming?.minutes === null) return value
+        const start = Math.max(asMinutes(extra.time), asMinutes(last.time) + last.duration + Math.max(25, incoming?.minutes ?? 0))
+        const finishBy = dayDeadline(value.date, trip.prefs)
+        if (start + extra.duration > finishBy) return value
+        const candidate = { ...value, items: [...value.items, { ...extra, time: minutes(start) }] }
+        const issues = constraints({ ...trip, days: [candidate], prefs: { ...trip.prefs, required: [], budget: null } }, map)
+        if (issues.some(({ key }) => ['overlap', 'hoursConflict', 'deadlineConflict', 'seasonUnavailable'].includes(key))) return value
         used.add(extra.place)
-        return next
+        return candidate
       })
-      update({ ...trip, days, run: saved ? trip.run : output.trip.run })
-      if (JSON.stringify(days) === JSON.stringify(trip.days)) setGeneratedWarnings([{ key: 'replacementMissing' }])
+      const next = { ...trip, days }
+      const count = cost(next, map).over ? 0 : days.reduce((sum, value, i) => sum + value.items.length - trip.days[i].items.length, 0)
+      if (count > 0) update(next)
+      setGapNotice(count > 0 ? t('gapAdded') + ' · ' + count : t('gapNoCandidate'))
     } catch (error) { setError((error as { code: string }).code) }
     finally { setWorking(false) }
   }
@@ -341,17 +374,20 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
       </div>
       {dirty && saved && <p className="muted">{t('saveFirst')}</p>}
       {!saved && trip.origin === 'ai' && <p className="muted">{t('generatePreserved')}</p>}
+      {gapNotice && <p className="notice" role="status">{gapNotice}</p>}
       {showOptions && <div className="form-grid settings-grid">
         <Field label={t('title')}><input maxLength={100} value={trip.title} onChange={e => update({ ...trip, title: e.target.value })}/></Field>
         <Field label={t('start')}><input type="date" min="2000-01-01" max="2100-12-17" value={trip.prefs.start}
           onChange={e => { if (e.target.value && e.target.value.length === 10) prefs({ ...trip.prefs, start: e.target.value }) }}/></Field>
-        <PlacePicker label={t('from')} choices={trip.prefs.dailyAnchors ? [...transportAnchors, ...places] : places} value={trip.prefs.from} change={from => prefs({ ...trip.prefs, from })}/>
-        <PlacePicker label={t('to')} choices={trip.prefs.dailyAnchors ? [...transportAnchors, ...places] : places} value={trip.prefs.to} change={to => prefs({ ...trip.prefs, to, returnPoint: undefined })}/>
+        <PlacePicker label={t('from')} searchLabel={t('plannerDepartureSearch')} choices={places} quickPlaces={trip.prefs.dailyAnchors ? transportAnchors : undefined}
+          value={trip.prefs.from} change={from => prefs({ ...trip.prefs, from })}/>
+        <PlacePicker arrival label={t('to')} searchLabel={t('lastArrivalSearch')} choices={places} quickPlaces={trip.prefs.dailyAnchors ? transportAnchors : undefined}
+          value={trip.prefs.to} change={to => prefs({ ...trip.prefs, to, returnPoint: undefined })}/>
         {trip.prefs.dailyAnchors && <details className="picker full">
           <summary>{t('privateLocations')}</summary>
           <PrivateAnchorPicker scope="lodging" value={trip.prefs.lodging}
             change={lodging => prefs({ ...trip.prefs, lodging, stay: lodging ? null : trip.prefs.stay })}/>
-          <PrivateAnchorPicker scope="arrival" value={trip.prefs.returnPoint}
+          <PrivateAnchorPicker scope="arrival" carReturn={trip.prefs.mode === 'car'} value={trip.prefs.returnPoint}
             change={returnPoint => prefs({ ...trip.prefs, returnPoint, to: returnPoint ? null : trip.prefs.to })}/>
         </details>}
         <Select label={t('mode')} value={trip.prefs.mode} options={modes} onChange={mode => prefs({ ...trip.prefs, mode: mode as Preferences['mode'] })}/>
@@ -388,8 +424,13 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
     {lateArrival && <Alert>{t('arrivalSegmentLate')} · {anchorLabel(map, finalLeg.from, trip.prefs, locale)}
       {' → '}{anchorLabel(map, destination, trip.prefs, locale)} · {t('arrivalBy')} {minutes(cutoff)}
       {' · '}{t('arrivalExpected')} {minutes(arrival % 1440)}{arrival >= 1440 && ' (' + t('nextDay') + ')'}</Alert>}
-    {trip.prefs.dailyAnchors && current.date === trip.prefs.end && trip.prefs.arrivalBy && destination &&
-      (!finalLeg || finalLeg.minutes === null) && !anchorState.loading && <Alert>{t('arrivalUnconfirmed')} · {anchorLabel(map, destination, trip.prefs, locale)}</Alert>}
+    {finalDeadline && arrival === null && !anchorState.loading && <Alert>{t('arrivalUnconfirmed')} · {anchorLabel(map, destination, trip.prefs, locale)}</Alert>}
+    {finalDeadline && arrival !== null && arrival <= cutoff && <p className="notice">
+      {t('arrivalExpected')} {minutes(arrival)} · {t('arrivalBuffer')} {cutoff - arrival} {t('minute')} · {t(finalLeg?.state === 'live' || finalLeg?.state === 'cached' ? 'roadChecked' : 'estimated')}
+    </p>}
+    {adjustments.includes(current.date) && <p className="notice" role="status">{t('roadTimesAdjusted')}</p>}
+    {timeAdjustment !== current && <button type="button" className="button secondary" disabled={working}
+      onClick={() => updateDay(() => timeAdjustment)}>{t('adjustDayTimes')}</button>}
     {(roads.loading || roads.failed) && <p className="road-lookup-status muted" role="status">{t(roads.failed ? 'roadUnavailable' : 'roadLoading')}</p>}
     <div className="segmented mobile-map-switch">
       <button aria-pressed={mobileView === 'list'} onClick={() => setMobileView('list')}>{t('list')}</button>
@@ -424,7 +465,7 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, updateRemot
       {!newManual && toolbar}
       <Warnings warnings={otherWarnings}/>
       {warnings.some(warning => warning.key === 'budgetConflict') && <Link className="text-link" to="/explore?needs=free">{t('addFree')}<Arrow/></Link>}
-      <CostPanel trip={trip} roads={roads.legs} travel={travel} map={map}/>
+      <CostPanel trip={trip} travel={travel} map={map}/>
       <DraftForecast trip={trip} day={current} map={map}/>
     </div>
     {adding && <AddStop initialCatalog={trip.prefs.catalog} onClose={() => setAdding(false)} select={(place, kind) => {

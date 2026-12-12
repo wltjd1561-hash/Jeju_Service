@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fixturePlaces } from '../data/fixtures/places'
 import { dictionaryComplete } from '../src/app/i18n'
-import { addDays, defaultPrefs, localDate, preferencesSchema, tripSchema, type ReplanInput } from '../src/domain/model'
-import { adjustedRating, blank, byPlace, constraints, cost, generate, itemAt, leg, replan, score, snapshot } from '../src/domain/planning'
+import { addDays, defaultPrefs, localDate, preferencesSchema, tripSchema, type ReplanInput, type RoadLeg } from '../src/domain/model'
+import { adjustedRating, blank, byPlace, constraints, cost, fitDayTimes, generate, itemAt, leg, replan, score, snapshot } from '../src/domain/planning'
 import { kakaoDirections, requestJson } from '../src/server/providers'
 
 const map = byPlace(fixturePlaces)
@@ -129,4 +129,23 @@ test('past visits retain their recommendation signal and this-trip exclusions re
   assert(generate(past, fixturePlaces).trip.days.some(day => day.items.some(item => item.place === first.id)))
   const excluded = generate({ ...past, required: [], exclude: [first.id] }, fixturePlaces)
   assert(excluded.trip.days.every(day => day.items.every(item => item.place !== first.id)))
+})
+
+
+test('fitting a road leg shifts new AI visit times without changing fixed stops, hours or the arrival deadline', () => {
+  const prefs = { ...defaultPrefs(), from: null, to: null, stay: null, required: [second.id] }
+  const trip = blank(prefs, 'Road legs', 'ai')
+  const start = { ...itemAt(first, 600), duration: 60 }
+  const stop = { ...itemAt(second, 679), duration: 30, locked: true }
+  const day = { ...trip.days[0], items: [start, stop] }
+  const catalog = byPlace([{ ...first, hours: null, hoursWeek: undefined }, { ...second, hours: ['09:00', '16:00'], hoursWeek: undefined }])
+  const roads: RoadLeg[] = [{ from: first.id, to: second.id, minutes: 24, km: 16, state: 'live', at: null, source: '' }]
+  assert.equal(fitDayTimes(day, prefs, catalog, roads), day)
+  const updated = fitDayTimes(day, prefs, catalog, roads, true)
+  assert.deepEqual(updated.items, [start, { ...stop, time: '11:24' }])
+  assert(!constraints({ ...trip, days: [updated] }, catalog, roads).some(warning => warning.key === 'overlap'))
+  const returnRoad: RoadLeg = { ...roads[0], from: second.id, to: first.id, minutes: 25 }
+  assert.equal(fitDayTimes(day, { ...prefs, to: first.id, deadline: '12:10' }, catalog, [...roads, returnRoad], true), day)
+  catalog.set(second.id, { ...catalog.get(second.id)!, hours: ['09:00', '11:50'] })
+  assert.equal(fitDayTimes(day, prefs, catalog, roads, true), day)
 })

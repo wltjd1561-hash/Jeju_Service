@@ -280,6 +280,37 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
   if (prefs.budget !== null && cost(trip, map).unknown > 0) warnings.push({ key: 'budgetUnknown' })
   return { trip, warnings, algorithm }
 }
+export function fitDayTimes(day: Day, prefs: Preferences, places: Map<string, Place>, roads: RoadLeg[], fresh = false) {
+  const legs = route(day, places, prefs, roads)
+  const incoming = new Map(legs.map(segment => [segment.item, segment]))
+  const finalLeg = incoming.get('')
+  if (legs.some(segment => segment.minutes === null)) return day
+  const finishBy = dayDeadline(day.date, prefs) - (finalLeg?.minutes ?? 0)
+  let end = fresh ? 9 * 60 : 0
+  let changed = false
+  const items: Item[] = []
+  for (const item of day.items) {
+    if (item.visit === 'skipped') {
+      items.push(item)
+      continue
+    }
+    const before = asMinutes(item.time)
+    const earliest = Math.max(before, end + (incoming.get(item.id)?.minutes ?? 0))
+    const place = findPlace(places, item.place)
+    const start = place ? openStart(place, day.date, earliest, item.duration, finishBy) : earliest
+    if (start === null || (item.place && !place) || start + item.duration > finishBy
+      || (item.kind === 'meal' && start !== before && start + item.duration > 14 * 60)
+      || (start !== before && (item.visit !== 'pending' || (item.locked && !fresh)))) return day
+    end = start + item.duration
+    if (start === before) items.push(item)
+    else {
+      changed = true
+      items.push({ ...item, time: minutes(start) })
+    }
+  }
+  return changed ? { ...day, items } : day
+}
+
 export function constraints(trip: Trip, places: Map<string, Place>, roads: RoadLeg[] = []): Warning[] {
   const warnings: Warning[] = []
   const keys = new Set<string>()
@@ -315,7 +346,7 @@ export function constraints(trip: Trip, places: Map<string, Place>, roads: RoadL
     const endOfPlan = end || (arrival && trip.prefs.dailyAnchors ? 9 * 60 : 0)
     if (endOfPlan + (arrival?.minutes ?? 0) > dayDeadline(day.date, trip.prefs)) add('deadlineConflict', arrival?.from)
   }
-  if (cost(trip, places, roads).over) add('budgetConflict')
+  if (cost(trip, places).over) add('budgetConflict')
   return warnings
 }
 

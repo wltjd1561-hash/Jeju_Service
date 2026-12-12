@@ -1,5 +1,5 @@
 import { anchorPlace, dayAnchors, privateAnchor, privateArrivalId, privateStayId } from '../domain/anchors'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, Clock3, Coffee, ExternalLink, Map as MapIcon, MapPin, Pencil, Route, Trash2, Utensils } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { ReactNode } from 'react'
@@ -18,7 +18,8 @@ export function DayTabs({ count, day, setDay }: { count: number; day: number; se
       {locale === 'en' ? 'Day ' + (index + 1) : (index + 1) + t('day')}
     </button>)}</div>
 }
-export function useRoadRoute(day: Day, prefs: Preferences, enabled: boolean) {
+export function useRoadRoute(day: Day, prefs: Preferences, enabled: boolean, onReady?: (legs: RoadLeg[]) => void) {
+  const ready = useEffectEvent((date: string, legs: RoadLeg[]) => { if (day.date === date) onReady?.(legs) })
   const { places } = useApp()
   const anchors = dayAnchors(day.date, prefs)
   const selected = [anchors.from, ...day.items.filter(item => item.visit !== 'skipped').map(item => item.place), anchors.to]
@@ -27,29 +28,36 @@ export function useRoadRoute(day: Day, prefs: Preferences, enabled: boolean) {
   const map = byPlace(places)
   const sameCatalog = selected.every(id => anchorPlace(map, id)?.state === 'verified')
   const key = enabled && prefs.mode === 'car' && sameCatalog && selected.length > 1 && selected.length <= 12 ? selected.join(':') : ''
-  const [result, setResult] = useState<{ key: string; legs: RoadLeg[]; failed: boolean }>()
+  const date = day.date
+  const [result, setResult] = useState<{ key: string; date: string; legs: RoadLeg[]; failed: boolean }>()
   useEffect(() => {
     if (!key) return
     const controller = new AbortController()
     const timeout = setTimeout(() => {
       api<RoadLeg[]>('/routes/day', 'POST', { stops: key.split(':') }, AbortSignal.any([controller.signal, AbortSignal.timeout(13000)]))
-        .then(legs => { if (!controller.signal.aborted) setResult({ key, legs, failed: !legs.some(leg => leg.state === 'live' || leg.state === 'cached') }) })
-        .catch(() => { if (!controller.signal.aborted) setResult({ key, legs: [], failed: true }) })
+        .then(legs => {
+          if (controller.signal.aborted) return
+          const usable = legs.some(leg => (leg.state === 'live' || leg.state === 'cached') && leg.minutes !== null && leg.km !== null)
+          setResult({ key, date, legs, failed: !usable })
+          if (usable) ready(date, legs)
+        })
+        .catch(() => { if (!controller.signal.aborted) setResult({ key, date, legs: [], failed: true }) })
     }, 360)
     return () => { clearTimeout(timeout); controller.abort() }
-  }, [key])
-  return { legs: result?.key === key ? result.legs : [], loading: Boolean(key && result?.key !== key), failed: result?.key === key && result.failed }
+  }, [key, date])
+  const current = result?.key === key && result.date === date ? result : undefined
+  return { legs: current?.legs ?? [], loading: Boolean(key && !current), failed: current?.failed ?? false }
 }
 type Travel = ReturnType<typeof summarizeLegs>
 export function TravelNote({ travel }: { travel: Travel }) {
   const { t } = useApp()
   return <span>{t(travel.kind)}{travel.partial && ' · ' + t('travelPartialTotal')}</span>
 }
-export function CostPanel({ trip, roads, travel, map }: { trip: Trip; roads: RoadLeg[]; travel: Travel; map: Map<string, Place> }) {
+export function CostPanel({ trip, travel, map }: { trip: Trip; travel: Travel; map: Map<string, Place> }) {
   const { t } = useApp()
-  const money = cost(trip, map, roads)
+  const money = cost(trip, map)
   return <div className="card cost-panel">
-    <div><p>{t(money.unknown ? 'partial' : 'cost')} · {t('estimated')}</p><strong><Money amount={money.total}/></strong><small>{t('person')} <Money amount={money.perPerson}/>{money.unknown > 0 && ' · ' + t('missingCost') + ' ' + money.unknown}</small></div>
+    <div><p>{t('tripCost')} · {t(money.unknown ? 'partial' : 'estimated')}</p><strong><Money amount={money.total}/></strong><small>{t('person')} <Money amount={money.perPerson}/>{money.unknown > 0 && ' · ' + t('missingCost') + ' ' + money.unknown}</small></div>
     <div className="day-travel-total"><p>{t('selectedDayTravel')}</p>
       <strong>{travel.km === null ? '—' : travel.km.toFixed(1) + ' km'}</strong>
       <small>{travel.minutes === null ? '—' : travel.minutes + ' ' + t('minute')}</small>
@@ -95,6 +103,7 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
 }) {
   const { t, locale } = useApp()
   const [open, setOpen] = useState<string | null>(null)
+  const [copyStatus, setCopyStatus] = useState('')
   const segments = route(day, map, prefs, roads)
   const anchors = dayAnchors(day.date, prefs)
   const label = (id: string | null) => anchorLabel(map, id, prefs, locale)
@@ -117,6 +126,12 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
         : <span>{segment.km === null ? '—' : segment.km.toFixed(1) + ' km' + (segment.state === 'unknown' ? ' (' + t('estimated') + ')' : '')} · {segment.minutes === null ? '—' : segment.minutes + ' ' + t('minute')}
           {' · '}{t(segment.state === 'cached' ? 'roadCached' : segment.state === 'live' ? 'roadLive' : segment.state === 'unknown' ? 'unknown' : 'estimated')}
           {segment.source && <> · <a className="text-link" href={segment.source} target="_blank" rel="noreferrer" title={segment.at ?? undefined}>{t('sources')}</a></>}</span>}
+      {transit && segment.from && <button type="button" className="text-button" onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(label(segment.from) + ' → ' + label(segment.to))
+          setCopyStatus(t('busStopsCopied') + ' · ' + label(segment.to))
+        } catch { setCopyStatus(t('busStopsCopyFailed')) }
+      }}>{t('copyBusStops')}</button>}
     </div>
   }
   let n = 0
@@ -168,7 +183,7 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
       </li>
     })}
     <li className="timeline-edge"><MapPin size={17}/>{t('to')} · {label(anchors.to)}{anchors.to && privateAnchor(anchors.to) && <small>{anchorPlace(map, anchors.to)?.address}</small>}{prefs.dailyAnchors && day.date === prefs.end && prefs.arrivalBy && <small>{t('arrivalBy')} · {prefs.arrivalBy}</small>}</li>
-  </ol>}{transit && <JejuBusLinks/>}</>
+  </ol>}{transit && <><JejuBusLinks/><p className="muted" role="status">{copyStatus}</p></>}</>
 }
 
 export function DayMap({ day, prefs, selected, select, roads, map }: {

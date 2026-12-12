@@ -4,15 +4,15 @@ import { nameTerms, searchTerm } from '../domain/catalog'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { costTypes, dateSpan, defaultPrefs, localDate, modes, parties, planPlaceConflicts, preferencesSchema, regions, themes,
+import { addDays, costTypes, dateSpan, defaultPrefs, localDate, modes, parties, planPlaceConflicts, preferencesSchema, regions, themes,
   type Place, type Preferences, type Trip, type Warning } from '../domain/model'
 import { api, readLocal, writeLocal } from '../app/api'
 import { useApp } from '../app/state'
-import { Alert, Arrow, Check, Field, Load, PageHead, Pills, SearchBox, Select, placeName } from '../ui/common'
+import { Alert, Arrow, Check, Field, Load, Money, PageHead, Pills, SearchBox, Select, placeName } from '../ui/common'
 import { draftPath, saveDraft } from './trip-draft'
 
-export function PlacePicker({ label, value, change, optional = true, choices, searchLabel, quickPlaces }: {
-  label: string; value: string | null; change: (id: string | null) => void; optional?: boolean; choices?: Place[]; searchLabel?: string; quickPlaces?: Place[]
+export function PlacePicker({ label, value, change, optional = true, choices, searchLabel, quickPlaces, arrival = false }: {
+  label: string; value: string | null; change: (id: string | null) => void; optional?: boolean; choices?: Place[]; searchLabel?: string; quickPlaces?: Place[]; arrival?: boolean
 }) {
   const { places, locale, t } = useApp()
   const [query, setQuery] = useState('')
@@ -22,7 +22,7 @@ export function PlacePicker({ label, value, change, optional = true, choices, se
   const input = useRef<HTMLInputElement>(null)
   const searchable = list.length > 50
   const term = searchTerm(query)
-  const matches = term ? list.filter(place => nameTerms(place).some(name => searchTerm(name).includes(term))) : []
+  const matches = term ? list.filter(place => [...nameTerms(place), place.address ?? ''].some(name => searchTerm(name).includes(term))) : []
   const focusSearch = () => input.current?.focus()
   function choose(id: string | null) {
     change(id)
@@ -47,8 +47,8 @@ export function PlacePicker({ label, value, change, optional = true, choices, se
     <small className="muted">{t('departureSingle')}</small>
     {value && <div className="selected-departure actions">
       <span role="status"><strong>{placeName(list.find(place => place.id === value), locale, value)}</strong></span>
-      <button className="text-button" type="button" onClick={() => { setQuery(''); focusSearch() }}>{t('changeDeparture')}</button>
-      <button className="text-button" type="button" onClick={() => choose(null)}>{t('clearDeparture')}</button>
+      <button className="text-button" type="button" onClick={() => { setQuery(''); focusSearch() }}>{t(arrival ? 'changeArrival' : 'changeDeparture')}</button>
+      <button className="text-button" type="button" onClick={() => choose(null)}>{t(arrival ? 'clearArrival' : 'clearDeparture')}</button>
     </div>}
     {term && (matches.length ? <div className="picker-results departure-options">{matches.slice(0, 10).map(place =>
       <button key={place.id} className="text-button" type="button" onClick={() => choose(place.id)}>{placeName(place, locale)}<Arrow/></button>)}</div>
@@ -82,8 +82,14 @@ export function MultiPlaces({ label, values, change, limit = 20, choices, search
   const searchBox = <SearchBox label={searchLabel ?? label} placeholder={searchLabel ?? t('defaultPlaceSearch')} value={search} change={setSearch} inputRef={input} descriptionId={help ? heading + '-help' : undefined}/>
   const selected = values.length > 0 && <div className="pills">{values.map(id => <button className="pill" type="button" aria-pressed="true" key={id}
     onClick={() => change(values.filter(value => value !== id))}>{name(id)} ×</button>)}</div>
-  const matches = <div className="picker-results">{results.slice(0, 10).map(place => <button key={place.id} className="text-button" type="button" disabled={values.length >= limit}
-    onClick={() => { change([...values, place.id]); if (searchLabel) setSearch('') }}>{placeName(place, locale)} +</button>)}</div>
+  const matches = <div className="picker-results">{results.slice(0, 10).map(place => {
+    const name = placeName(place, locale) + ' +'
+    const detail = heading + '-' + place.id
+    return <button key={place.id} className="text-button place-picker-option" type="button" disabled={values.length >= limit}
+      aria-label={name} aria-describedby={detail} onClick={() => { change([...values, place.id]); if (searchLabel) setSearch('') }}>
+      <span>{name}</span><small id={detail}>{t(place.region)}{place.address && ' · ' + place.address}</small>
+    </button>
+  })}</div>
   const noMatches = <NoPlaceMatches clear={() => { setSearch(''); input.current?.focus() }}/>
   if (searchLabel) return <div className="planner-place-search" role="group" aria-labelledby={heading}>
     <h3 id={heading}>{label}</h3>
@@ -120,14 +126,23 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
     })
   }
   const past = !fixedStart && p.start !== '' && p.start < localDate()
+  const partyFields = <>
+    <Select label={t('party')} value={p.party} options={parties} onChange={value => set('party', value as Preferences['party'])}/>
+    <Field label={t('size')}><input type="number" required min={1} max={12} value={p.size || ''} onChange={e => set('size', Number(e.target.value))}/></Field>
+  </>
+  function changeStart(start: string) {
+    const length = dateSpan(p.start, p.end)
+    const duration = Number.isFinite(length) ? Math.max(1, Math.min(length, 14)) : 1
+    const end = start && Number.isFinite(Date.parse(start)) ? addDays(start, duration - 1) : p.end
+    change({ ...p, start, end })
+  }
   const dateFields = <div className="form-grid">
-    <Field label={t('start')}><input ref={startControl} type="date" aria-describedby={past ? 'planner-past-date' : undefined} required disabled={fixedStart} value={p.start} onChange={e => set('start', e.target.value)}/></Field>
+    <Field label={t('start')}><input ref={startControl} type="date" aria-describedby={past ? 'planner-past-date' : undefined} required disabled={fixedStart} value={p.start} onChange={e => changeStart(e.target.value)}/></Field>
     <Field label={t('end')}><input type="date" required min={p.start} value={p.end} onChange={e => set('end', e.target.value)}/></Field>
   </div>
   const detailFields = <div className="form-stack planner-detail-fields">
     <div className="form-grid">
-      <Select label={t('party')} value={p.party} options={parties} onChange={value => set('party', value as Preferences['party'])}/>
-      <Field label={t('size')}><input type="number" required min={1} max={12} value={p.size || ''} onChange={e => set('size', Number(e.target.value))}/></Field>
+      {fixedStart && partyFields}
       {!fixedStart && !runtime?.production && <Select label={t('catalogMode')} value={catalog} options={['demo', 'verified']}
         onChange={value => set('catalog', value as Preferences['catalog'])}/>}
       <Select label={t('region')} value={p.region} options={regions} empty={t('all')} onChange={value => set('region', value as Preferences['region'])}/>
@@ -144,10 +159,10 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
     <div className="form-grid">
       {daily ? <>
         <div className="full form-stack">
-          <PlacePicker label={t('lastArrival')} searchLabel={t('lastArrivalSearch')} quickPlaces={transportAnchors}
+          <PlacePicker arrival label={t('lastArrival')} searchLabel={t('lastArrivalSearch')} quickPlaces={transportAnchors}
             choices={choices} value={p.to} change={value => change({ ...p, to: value, returnPoint: undefined })}/>
-          <details className="picker"><summary>{t('returnSearch')}</summary>
-            <PrivateAnchorPicker scope="arrival" value={p.returnPoint}
+          <details className="picker"><summary>{t(p.mode === 'car' ? 'returnSearch' : 'destinationAddressSearch')}</summary>
+            <PrivateAnchorPicker scope="arrival" carReturn={p.mode === 'car'} value={p.returnPoint}
               change={value => change({ ...p, to: value ? null : p.to, returnPoint: value })}/>
           </details>
         </div>
@@ -158,7 +173,7 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
         <Field label={t('deadline')}><input type="time" required value={p.deadline} onChange={e => set('deadline', e.target.value)}/></Field>
       </>}
       <Field label={t('budget')}><input type="number" min="0" max="100000000" placeholder={t('optional')} value={p.budget ?? ''} onChange={e => set('budget', e.target.value === '' ? null : Number(e.target.value))}/></Field>
-      <Select label={t('person')} options={['group', 'person']} value={p.budgetScope} onChange={value => set('budgetScope', value as Preferences['budgetScope'])}/>
+      <Select label={t('budgetScope')} options={['group', 'person']} value={p.budgetScope} onChange={value => set('budgetScope', value as Preferences['budgetScope'])}/>
     </div>
     <fieldset><legend>{t('costScope')}</legend><Pills label={t('costScope')} choices={costTypes} active={p.include}
       toggle={key => set('include', toggle(p.include, key as Preferences['include'][number], 4))}/></fieldset>
@@ -193,6 +208,7 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
       <div className="full form-stack">
         <PlacePicker label={t(daily ? 'firstDeparture' : 'from')} choices={choices} value={p.from} change={value => set('from', value)}
           searchLabel={daily ? t('plannerDepartureSearch') : undefined} quickPlaces={daily ? transportAnchors : undefined}/>
+        {!fixedStart && <div className="form-grid">{partyFields}</div>}
         {daily && <>
           <PrivateAnchorPicker scope="lodging" value={p.lodging}
             change={value => change({ ...p, stay: value ? null : p.stay, lodging: value })}/>
@@ -300,6 +316,13 @@ function PlannerForm({ forceVerified }: { forceVerified: boolean }) {
       <h2>{t('plannerEssentials')}</h2>
       {removed.length > 0 && <Alert>{t('catalogRefsRemoved')} {removed.map(({ field, id }) => t(field === 'exclude' ? 'plannerExclude' : field) + ' · ' + name(id)).join(' / ')}</Alert>}
       <PreferencesFields value={p} change={setPrefs}/>
+      <div className="planner-condition-summary muted" role="group" aria-label={t('appliedConditions')}>
+        {p.start && p.end && dateSpan(p.start, p.end) > 0 && <span>{dateSpan(p.start, p.end)} {t('days')}</span>}
+        {p.size > 0 && <span>{t('size')} {p.size}</span>}
+        {p.region && <span>{t(p.region)}</span>}
+        {p.budget !== null && <span>{t('budgetShort')} {t(p.budgetScope)} <Money amount={p.budget}/></span>}
+        {p.arrivalBy && <span>{t('arrivalDeadlineShort')} {p.arrivalBy}</span>}
+      </div>
       <div className="form-actions planner-submit">
         <Alert>{error ? t(error) : ''}</Alert>
         <button className="button primary" disabled={loading}>{loading ? <Load small/> : <Sparkles size={17}/>}

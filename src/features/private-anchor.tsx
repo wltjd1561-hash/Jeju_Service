@@ -41,8 +41,8 @@ export function usePrivateAnchors(prefs: Preferences) {
   }
 }
 
-export function PrivateAnchorPicker({ scope, value, change }: {
-  scope: Scope; value?: AnchorReference; change: (value?: AnchorReference) => void
+export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: {
+  scope: Scope; carReturn?: boolean; value?: AnchorReference; change: (value?: AnchorReference) => void
 }) {
   const { t, runtime } = useApp()
   const [query, setQuery] = useState('')
@@ -52,7 +52,7 @@ export function PrivateAnchorPicker({ scope, value, change }: {
   const [busy, setBusy] = useState(false)
   const request = useRef<AbortController>(null)
   const searchInput = useRef<HTMLInputElement>(null)
-  const searchLabel = t(scope === 'lodging' ? 'lodgingSearch' : 'returnSearch')
+  const searchLabel = t(scope === 'lodging' ? 'lodgingSearch' : carReturn ? 'returnSearch' : 'destinationAddressSearch')
   const enabled = runtime?.anchorSearch === 'kakao' || runtime?.anchorSearch === 'demo'
   useEffect(() => () => request.current?.abort(), [])
   function edit(value: string) {
@@ -63,13 +63,13 @@ export function PrivateAnchorPicker({ scope, value, change }: {
     setPreview(false)
     setBusy(false)
   }
-  async function search() {
-    const term = query.trim()
+  async function search(value = query) {
+    const term = value.trim()
     if (term.length < 2 || !enabled) return
     request.current?.abort()
     const controller = new AbortController()
     request.current = controller
-    setLookup(undefined); setCandidate(undefined); setPreview(false); setBusy(true)
+    setQuery(value); setLookup(undefined); setCandidate(undefined); setPreview(false); setBusy(true)
     try {
       const rows = await api<AnchorResult[]>('/anchors/search', 'POST', { query: term, scope },
         AbortSignal.any([controller.signal, AbortSignal.timeout(11000)]))
@@ -97,14 +97,15 @@ export function PrivateAnchorPicker({ scope, value, change }: {
       <SearchBox label={searchLabel} value={query} change={edit} placeholder={searchLabel} inputRef={searchInput}/>
       <button type="button" className="button secondary" disabled={!enabled || busy || query.trim().length < 2} onClick={() => void search()}>{t('search')}</button>
     </div>
-    <small className="muted">{t(scope === 'lodging' ? 'lodgingSearchHelp' : 'returnSearchHelp')}</small>
+    <small className="muted">{t(scope === 'lodging' ? 'lodgingSearchHelp' : carReturn ? 'returnSearchHelp' : 'destinationAddressHelp')}</small>
     {!enabled && <small className="muted">{t('anchorSearchUnavailable')}</small>}
     {busy && <p role="status">{t('loading')}</p>}
     <Alert>{lookup?.error ? t(lookup.error) : ''}</Alert>
     {lookup && !lookup.error && !lookup.rows.length && <p role="status">{t('anchorSearchEmpty')}</p>}
     {showRamadaAddress && <p>
       <a className="text-link" href="https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=98752"
-        target="_blank" rel="noreferrer">{t('ramadaOfficialAddress')}</a>{' · '}{ramadaAddress}
+        target="_blank" rel="noreferrer">{t('ramadaOfficialAddress')}</a>{' · '}{ramadaAddress}{' '}
+      <button type="button" className="text-button" onClick={() => { void search(ramadaAddress); searchInput.current?.focus() }}>{t('searchThisAddress')}</button>
     </p>}
     {!!lookup?.rows.length && <div className="anchor-search-results">
       {lookup.rows.map((row, index) => <button key={index} className="trip-destination" type="button"
