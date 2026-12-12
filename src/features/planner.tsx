@@ -187,7 +187,7 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
       {past && <div className="notice planner-past"><span id="planner-past-date">{t('plannerPastDates')}</span>
         <button className="text-button" type="button" onClick={() => startControl.current?.focus()}>{t('pickNewDates')}</button>
       </div>}
-      <Select label={t('mode')} options={modes} value={p.mode} onChange={value => set('mode', value as Preferences['mode'])}/>
+      <Select label={t('mode')} options={modes} value={p.mode} onChange={value => change({ ...p, mode: value as Preferences['mode'], pickupPoint: value === 'car' ? p.pickupPoint : undefined })}/>
       <MultiPlaces label={t(fixedStart ? 'required' : 'plannerMustVisit')} choices={choices} values={p.required}
         change={values => changePlaces('required', values)} searchLabel={fixedStart ? undefined : t('plannerRequiredSearch')}/>
       {conflicts.length > 0 && <div ref={conflictPanel} className="planner-place-conflicts form-stack" data-plan-place-conflict>
@@ -206,12 +206,22 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
         })}
       </div>}
       <div className="full form-stack">
-        <PlacePicker label={t(daily ? 'firstDeparture' : 'from')} choices={choices} value={p.from} change={value => set('from', value)}
-          searchLabel={daily ? t('plannerDepartureSearch') : undefined} quickPlaces={daily ? transportAnchors : undefined}/>
+        {!p.pickupPoint && <PlacePicker label={t(daily ? 'firstDeparture' : 'from')} choices={choices} value={p.from} change={value => change({ ...p, from: value, departurePoint: value ? undefined : p.departurePoint })}
+          searchLabel={daily ? t('plannerDepartureSearch') : undefined} quickPlaces={daily ? transportAnchors : undefined}/>}
         {!fixedStart && <div className="form-grid">{partyFields}</div>}
         {daily && <>
+          {!p.pickupPoint && <details className="picker" open={p.departurePoint ? true : undefined}><summary>{t('departureAddress')}</summary>
+            <PrivateAnchorPicker scope="departure" value={p.departurePoint}
+              change={value => change({ ...p, departurePoint: value, from: value ? null : p.from })}/>
+          </details>}
+          {p.mode === 'car' && <details className="picker" open={p.pickupPoint ? true : undefined}><summary>{t('rentalPickup')}</summary>
+            <p className="muted">{t('pickupStartsTrip')}</p>
+            <PrivateAnchorPicker scope="pickup" value={p.pickupPoint} change={value => set('pickupPoint', value)}/>
+          </details>}
           <PrivateAnchorPicker scope="lodging" value={p.lodging}
-            change={value => change({ ...p, stay: value ? null : p.stay, lodging: value })}/>
+            change={value => change({ ...p, stay: value ? null : p.stay, lodging: value, checkInAt: value ? p.checkInAt : undefined })}/>
+          {p.lodging && <Field label={t('firstCheckIn')}><input type="time" max="23:39" value={p.checkInAt ?? ''}
+            onChange={e => set('checkInAt', e.target.value || undefined)}/></Field>}
           {p.stay && <div className="selected-departure actions">
             <strong>{placeName(choices.find(place => place.id === p.stay), locale, p.stay)}</strong>
             <button className="text-button" type="button" onClick={() => set('stay', null)}>{t('clearAnchor')}</button>
@@ -322,6 +332,7 @@ function PlannerForm({ forceVerified }: { forceVerified: boolean }) {
         {p.region && <span>{t(p.region)}</span>}
         {p.budget !== null && <span>{t('budgetShort')} {t(p.budgetScope)} <Money amount={p.budget}/></span>}
         {p.arrivalBy && <span>{t('arrivalDeadlineShort')} {p.arrivalBy}</span>}
+        {p.checkInAt && <span>{t('lodgingCheckIn')} {p.checkInAt}</span>}
       </div>
       <div className="form-actions planner-submit">
         <Alert>{error ? t(error) : ''}</Alert>

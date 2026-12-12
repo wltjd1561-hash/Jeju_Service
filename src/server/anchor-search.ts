@@ -1,16 +1,17 @@
 import { z } from 'zod'
 import { searchTerm } from '../domain/catalog'
-import { type AnchorReference, type AnchorResult } from '../domain/model'
+import { anchorScopes, type AnchorReference, type AnchorResult } from '../domain/model'
 import { requestJson } from './providers'
 
 export const anchorSearchInput = z.object({
   query: z.string().trim().min(2).max(180),
-  scope: z.enum(['lodging', 'arrival']),
+  scope: z.enum(anchorScopes),
   method: z.enum(['address', 'keyword']).optional(),
 })
 type Input = z.infer<typeof anchorSearchInput>
 const demoLodging = { name: '서귀포 돌담 스테이 (시연)', address: '서귀포시 예시마을길 17', lat: 33.25471, lng: 126.56126, source: 'demo' as const }
 const demoReturn = { name: '제주 렌터카 반납 지점 (시연)', address: '제주시 예시공항길 12', lat: 33.502, lng: 126.482, source: 'demo' as const }
+const demoDeparture = { name: '제주 출발지 (시연)', address: '제주시 예시출발길 8', lat: 33.507, lng: 126.493, source: 'demo' as const }
 const jejuBounds = { west: 126.1, south: 33.1, east: 127.05, north: 33.62 }
 const document = z.object({
   address_name: z.string(), x: z.string(), y: z.string(), id: z.string().optional(),
@@ -25,7 +26,7 @@ export function anchorProvider(key: string | undefined, demo: boolean, client = 
     if (source === 'off') return null
     if (source === 'demo') {
       const term = searchTerm(input.query)
-      const base = input.scope === 'lodging' ? demoLodging : demoReturn
+      const base = input.scope === 'lodging' ? demoLodging : input.scope === 'departure' ? demoDeparture : demoReturn
       const addresses = input.scope === 'lodging' ? [base.address, '서귀포시 시연동 17-2'] : [base.address]
       if (input.method !== 'keyword' && addresses.some(value => searchTerm(value) === term)) {
         return [{ ...base, method: 'address' }]

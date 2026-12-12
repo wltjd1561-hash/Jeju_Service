@@ -1,4 +1,4 @@
-import { anchorPlace, privateArrivalId, privateStayId, resolvedAnchor, transportAnchor, isTravelAnchor } from '../domain/anchors'
+import { anchorPlace, privateAnchorIds, privateReferences, privateScopes, resolvedAnchor, transportAnchor, isTravelAnchor } from '../domain/anchors'
 import { anchorProvider, anchorSearchInput } from './anchor-search'
 import { readArrivals } from './arrivals'
 import { nameTerms, searchTerm } from '../domain/catalog'
@@ -8,7 +8,7 @@ import { weatherPlan } from './weather-plan'
 import { verifiedSignals } from './public-data'
 import express, { type Request, type Response, type NextFunction } from 'express'
 import { z } from 'zod'
-import { anchorReferenceSchema, defaultPrefs, idSchema, locales, modes, parties, placeSchema, preferencesSchema, ratingSchema, regions, replanSchema, themes, tripSchema,
+import { anchorReferenceSchema, anchorScopes, defaultPrefs, idSchema, locales, modes, parties, placeSchema, preferencesSchema, ratingSchema, regions, replanSchema, themes, tripSchema,
   type Place, type Replan, type RoadLeg, type SessionUser, type Snapshot, type Trip } from '../domain/model'
 import { adjustedRating, byPlace, constraints, copySnapshot, generate, haversine, replan, score, algorithm, snapshot, totals } from '../domain/planning'
 import { analytics, filters } from './analytics'
@@ -72,13 +72,17 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
     limits.set(key, entry)
     if (entry.n > max) fail(429, 'rateLimit')
   }
-  async function resolveAnchorPlaces(prefs: ReturnType<typeof defaultPrefs>) {
-    const [lodging, arrival] = await Promise.all([
-      prefs.lodging && localSearch.resolve(prefs.lodging, 'lodging'),
-      prefs.returnPoint && localSearch.resolve(prefs.returnPoint, 'arrival'),
-    ])
-    return [...(lodging ? [resolvedAnchor(privateStayId, lodging)] : []),
-      ...(arrival ? [resolvedAnchor(privateArrivalId, arrival)] : [])]
+  async function resolveAnchorPlaces(prefs: ReturnType<typeof defaultPrefs>, ip: string) {
+    const refs = privateReferences(prefs)
+    const scopes = privateScopes.filter(scope => refs[scope])
+    if (!scopes.length) return []
+    limit('anchor:' + ip, 40, 60000, scopes.length)
+    const places = await Promise.all(scopes.map(async scope => {
+      const reference = refs[scope]
+      const hit = reference && await localSearch.resolve(reference, scope)
+      return hit ? resolvedAnchor(privateAnchorIds[scope], hit) : null
+    }))
+    return places.flatMap(place => place ?? [])
   }
   const post = (id: string) => store.one('SELECT p.*,u.nickname FROM posts p JOIN users u ON u.id=p.author WHERE p.id=? AND p.hidden=0 AND (?=0 OR (p.fixture=0 AND u.fixture=0))', id, Number(config.production)) ?? notFound()
   const owned = (id: string, user: SessionUser) => store.trip(id, user.id) ?? notFound()
@@ -94,14 +98,21 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
     party: trip.prefs.party, mode: trip.prefs.mode, days: trip.days.length, interests: trip.prefs.interests,
     regions: trip.days.flatMap(day => day.items.flatMap(item => {
       const place = places.find(place => place.id === item.place)
-      return place ? [place.region] : []
-    })), ...totals({ ...trip, prefs: { ...trip.prefs, lodging: undefined, returnPoint: undefined } },
-      byPlace(places.filter(place => !isTravelAnchor(place.id)))),
+      return place && !isTravelAnchor(place.id) ? [place.region] : []
+    })), ...totals({
+      ...trip,
+      days: trip.days.map(day => ({ ...day, items: day.items.filter(item => !item.place || !isTravelAnchor(item.place)) })),
+      prefs: { ...trip.prefs, lodging: undefined, returnPoint: undefined, departurePoint: undefined, pickupPoint: undefined, checkInAt: undefined },
+    }, byPlace(places.filter(place => !isTravelAnchor(place.id)))),
   })
   function verifyLocations(trip: Trip) {
     const ids = new Set(availablePlaces(false).map(place => place.id))
-    const items = trip.days.flatMap(day => day.items.flatMap(item => item.place ? [item.place] : []))
     const p = trip.prefs
+    const items = trip.days.flatMap(day => day.items.flatMap(item => {
+      if (item.place === privateAnchorIds.pickup && p.pickupPoint) return []
+      if (item.place === privateAnchorIds.lodging && p.lodging) return []
+      return item.place ? [item.place] : []
+    }))
     if ([...items, p.stay, ...p.required, ...p.visited, ...p.exclude].some(id => id && !ids.has(id))
       || [p.from, p.to].some(id => id && !ids.has(id) && !transportAnchor(id))) fail(400, 'invalid')
   }
@@ -164,7 +175,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
   api.post('/anchors/resolve', routeHandler(async (req, res) => {
     res.set('Cache-Control', 'private, no-store')
     limit('anchor:' + (req.ip ?? 'local'), 40)
-    const input = z.object({ reference: anchorReferenceSchema, scope: z.enum(['lodging', 'arrival']) }).parse(req.body)
+    const input = z.object({ reference: anchorReferenceSchema, scope: z.enum(anchorScopes) }).parse(req.body)
     return await localSearch.resolve(input.reference, input.scope) ?? null
   }))
   api.get('/session', routeHandler((_req, res) => res.locals.user ?? null))
@@ -278,9 +289,8 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
     const ids = new Set(places.map(place => place.id))
     if ([prefs.stay, ...prefs.required].some(id => id && !ids.has(id))
       || [prefs.from, prefs.to].some(id => id && !ids.has(id) && !transportAnchor(id))) fail(400, 'catalogMismatch')
-    if (prefs.lodging || prefs.returnPoint) limit('anchor:' + (req.ip ?? 'local'), 40, 60000, 2)
-    const anchors = await resolveAnchorPlaces(prefs)
-    if (Number(Boolean(prefs.lodging)) + Number(Boolean(prefs.returnPoint)) !== anchors.length) fail(422, 'anchorResolveFailed')
+    const anchors = await resolveAnchorPlaces(prefs, req.ip ?? 'local')
+    if (Object.values(privateReferences(prefs)).filter(Boolean).length !== anchors.length) fail(422, 'anchorResolveFailed')
     places.push(...anchors)
     const output = generate(prefs, places, store.quality(prefs), input.title, verifiedSignals(store, places))
     if (forecasts) output.trip = await weatherPlan(output.trip, places, forecasts)
@@ -372,8 +382,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
       }
       weatherPlace = place.id
     }
-    if (prefs.lodging || prefs.returnPoint) limit('anchor:' + (req.ip ?? 'local'), 40, 60000, 2)
-    places.push(...await resolveAnchorPlaces(prefs))
+    places.push(...await resolveAnchorPlaces(prefs, req.ip ?? 'local'))
     const proposed: Replan = { id: crypto.randomUUID(),
       ...replan(trip, input, places, store.quality(prefs), verifiedSignals(store, places), weatherPlace),
       base: trip.revision, trigger: input.trigger, weather: weather ?? undefined }
@@ -480,10 +489,10 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
       if (prior) return { id: prior.id }
       const trip = owned(data.trip, user)
       const publicText = searchTerm(data.title + ' ' + data.description)
-      if ([trip.prefs.lodging, trip.prefs.returnPoint].some(point => point?.method === 'address'
+      if (Object.values(privateReferences(trip.prefs, true)).some(point => point?.method === 'address'
         && publicText.includes(searchTerm(point.query)))) return fail(400, 'privateText')
       const selected = [...new Set(data.selected)]
-      if (selected.some(index => !trip.days[index]) || !selected.some(index => trip.days[index].items.some(item => item.place && item.visit !== 'skipped'))) {
+      if (selected.some(index => !trip.days[index]) || !selected.some(index => trip.days[index].items.some(item => item.place && !isTravelAnchor(item.place) && item.visit !== 'skipped'))) {
         return fail(400, 'noPlan')
       }
       const safe = { ...snapshot(trip, byPlace(store.places()), selected), title: data.title }

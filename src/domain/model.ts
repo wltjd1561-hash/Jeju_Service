@@ -85,6 +85,8 @@ export const anchorReferenceSchema = z.object({
   // Retain old search text so that a previously saved trip still opens.
   method: z.enum(['address', 'keyword']),
 })
+export const anchorScopes = ['lodging', 'arrival', 'departure', 'pickup'] as const
+export type AnchorScope = typeof anchorScopes[number]
 export type AnchorReference = z.infer<typeof anchorReferenceSchema>
 export type AnchorResult = {
   name: string; address: string; lat: number; lng: number; method: AnchorReference['method'];
@@ -98,12 +100,14 @@ export const preferencesSchema = z.object({
   mode: z.enum(modes), driving: z.enum(['beginner', 'regular', 'experienced']),
   from: nullableId, to: nullableId, stay: nullableId, deadline: time,
   dailyAnchors: z.literal(true).optional(), lodging: anchorReferenceSchema.optional(), returnPoint: anchorReferenceSchema.optional(),
-  arrivalBy: time.optional(),
+  departurePoint: anchorReferenceSchema.optional(), pickupPoint: anchorReferenceSchema.optional(),
+  checkInAt: time.optional(), arrivalBy: time.optional(),
   budget: z.number().int().min(0).max(100000000).nullable(), budgetScope: z.enum(['group', 'person']),
   include: z.array(z.enum(costTypes)).max(4), extra: z.number().int().min(0).max(100000000),
   required: z.array(idSchema).max(20), exclude: z.array(idSchema).max(40), visited: z.array(idSchema).max(40),
   breaks: z.boolean(), consent: z.boolean(),
-}).refine(p => dateSpan(p.start, p.end) >= 1 && dateSpan(p.start, p.end) <= 14, { message: 'dates' })
+}).refine(p => (!p.checkInAt || (Boolean(p.lodging) && p.checkInAt <= '23:39')) && (!p.pickupPoint || p.mode === 'car'), { message: 'invalid' })
+  .refine(p => dateSpan(p.start, p.end) >= 1 && dateSpan(p.start, p.end) <= 14, { message: 'dates' })
 export type Preferences = z.infer<typeof preferencesSchema>
 export const planPlaceConflicts = (prefs: Preferences) => prefs.required.filter(id => prefs.exclude.includes(id))
 export function defaultPrefs(): Preferences {

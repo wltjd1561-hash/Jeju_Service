@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fixturePlaces } from '../data/fixtures/places'
-import { dayAnchors, dayDeadline, privateStayId, resolvedAnchor } from '../src/domain/anchors'
+import { dayAnchors, dayDeadline, privateDepartureId, privatePickupId, privateStayId, resolvedAnchor } from '../src/domain/anchors'
 import { anchorReferenceSchema, defaultPrefs, type Preferences } from '../src/domain/model'
-import { blank, byPlace, constraints, generate, itemAt, route, totals } from '../src/domain/planning'
+import { blank, byPlace, constraints, generate, itemAt, route, snapshot, totals } from '../src/domain/planning'
 import { anchorProvider } from '../src/server/anchor-search'
 
 test('daily anchors handle one-day and optional locations while retaining legacy routing', () => {
@@ -84,4 +84,35 @@ test('lodging falls back to the regional keyword only after an empty local searc
   assert.equal((await provider.search({ query: '모의 호텔', scope: 'lodging' }))?.[0].placeId, '42')
   assert.equal(await provider.search({ query: '오류 호텔', scope: 'lodging' }), null)
   assert.deepEqual(calls, ['모의 호텔', '제주 모의 호텔', '오류 호텔'])
+})
+
+
+test('first-day addresses reserve rental pickup and the fixed hotel check-in without exposing them in a snapshot', async () => {
+  const provider = anchorProvider(undefined, true)
+  const address = (query: string) => ({ query, method: 'address' as const })
+  const prefs: Preferences = { ...defaultPrefs(), dailyAnchors: true, budget: null, region: 'south', checkInAt: '15:00',
+    departurePoint: address('제주시 예시출발길 8'), pickupPoint: address('제주시 예시공항길 12'), lodging: address('서귀포시 예시마을길 17') }
+  const departure = resolvedAnchor(privateDepartureId, (await provider.resolve(prefs.departurePoint!, 'departure'))!)
+  const pickup = resolvedAnchor(privatePickupId, (await provider.resolve(prefs.pickupPoint!, 'pickup'))!)
+  const stay = resolvedAnchor(privateStayId, (await provider.resolve(prefs.lodging!, 'lodging'))!)
+  const places = [...fixturePlaces, departure, pickup, stay]
+  const map = byPlace(places)
+  const { trip } = generate(prefs, places)
+  const [day, next] = trip.days
+  assert.equal(day.items[0].place, privatePickupId)
+  assert.equal(day.items[0].duration, 30)
+  assert.equal(day.items.at(-1)?.place, privateStayId)
+  assert.equal(day.items.at(-1)?.time, '15:00')
+  assert.equal(day.items.at(-1)?.locked, true)
+  assert.equal(dayAnchors(next.date, prefs).from, privateStayId)
+  const firstLeg = route(day, map, prefs)[0]
+  assert.equal(dayAnchors(day.date, prefs).from, privatePickupId)
+  assert.equal(dayAnchors(day.date, { ...prefs, pickupPoint: undefined }).from, privateDepartureId)
+  assert.equal(firstLeg.from, privatePickupId)
+  assert.equal(firstLeg.to, privatePickupId)
+  assert.equal(firstLeg.minutes, 0)
+  assert.equal(day.items[0].time, '09:00')
+  assert(!constraints(trip, map).some(({ key }) => key === 'overlap' || key === 'deadlineConflict'))
+  const publicTrip = JSON.stringify(snapshot(trip, map))
+  assert(!/private-|예시출발길|예시공항길|예시마을길/.test(publicTrip))
 })

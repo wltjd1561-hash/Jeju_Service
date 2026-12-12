@@ -1,4 +1,4 @@
-import { anchorPlace, dayAnchors, dayDeadline, isTravelAnchor } from './anchors'
+import { anchorPlace, checkInMinutes, dayAnchors, dayDeadline, firstDepartureMinutes, isTravelAnchor, pickupMinutes, privateAnchor, privatePickupId, privateStayId } from './anchors'
 import type { OfficialEvidence } from './evidence'
 import { byPlace } from './catalog'
 export { byPlace } from './catalog'
@@ -70,7 +70,7 @@ export function totals(trip: Trip, places: Map<string, Place>, roads: RoadLeg[] 
 export function cost(trip: Trip, places: Map<string, Place>, roads: RoadLeg[] = []) {
   const p = trip.prefs
   const items = trip.days.flatMap(day => day.items)
-  const locations = items.filter(item => item.kind === 'place' && item.visit !== 'skipped')
+  const locations = items.filter(item => item.kind === 'place' && item.visit !== 'skipped' && (!item.place || !isTravelAnchor(item.place)))
   const passing = { admission: 0, food: 0, transport: 0, other: 0 }
   let unknown = 0
   if (p.include.includes('admission')) {
@@ -202,10 +202,20 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
   }
   for (const day of trip.days) {
     const anchors = dayAnchors(day.date, prefs)
-    const deadline = dayDeadline(day.date, prefs)
-    const destination = anchorPlace(map, anchors.to)
-    let end = 9 * 60
+    const firstDay = day.date === prefs.start
+    const cutoff = dayDeadline(day.date, prefs)
+    const checkIn = firstDay && prefs.checkInAt ? map.get(privateStayId) : undefined
+    const checkInTime = checkIn && prefs.checkInAt ? asMinutes(prefs.checkInAt) : null
+    const deadline = checkInTime ?? cutoff
+    const destination = checkIn ?? anchorPlace(map, anchors.to)
+    let end = firstDepartureMinutes
     let current = anchorPlace(map, anchors.from)
+    const pickup = firstDay && prefs.mode === 'car' ? map.get(privatePickupId) : undefined
+    if (pickup) {
+      day.items.push({ ...itemAt(pickup, end), duration: pickupMinutes, locked: true })
+      end += pickupMinutes
+      current = pickup
+    }
     let anchor = current
     let hadLunch = false
     for (let count = 0; count < target; count++) {
@@ -268,6 +278,9 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
       } else warnings.push({ key: meal ? 'mealBudgetUnavailable' : 'mealWindowUnavailable' })
     }
     if (prefs.breaks && day.items.length >= 3 && end + 25 <= finishBy) day.items.push(itemAt(null, end, 'rest'))
+    if (checkIn && checkInTime !== null) {
+      day.items.push({ ...itemAt(checkIn, checkInTime), duration: checkInMinutes, locked: true })
+    }
   }
   for (const id of required) if (!used.has(id)) {
     const place = map.get(id)
@@ -286,7 +299,7 @@ export function fitDayTimes(day: Day, prefs: Preferences, places: Map<string, Pl
   const finalLeg = incoming.get('')
   if (legs.some(segment => segment.minutes === null)) return day
   const finishBy = dayDeadline(day.date, prefs) - (finalLeg?.minutes ?? 0)
-  let end = fresh ? 9 * 60 : 0
+  let end = fresh ? firstDepartureMinutes : 0
   let changed = false
   const items: Item[] = []
   for (const item of day.items) {
@@ -300,7 +313,7 @@ export function fitDayTimes(day: Day, prefs: Preferences, places: Map<string, Pl
     const start = place ? openStart(place, day.date, earliest, item.duration, finishBy) : earliest
     if (start === null || (item.place && !place) || start + item.duration > finishBy
       || (item.kind === 'meal' && start !== before && start + item.duration > 14 * 60)
-      || (start !== before && (item.visit !== 'pending' || (item.locked && !fresh)))) return day
+      || (start !== before && (item.visit !== 'pending' || (item.locked && !fresh) || (item.place && privateAnchor(item.place))))) return day
     end = start + item.duration
     if (start === before) items.push(item)
     else {
@@ -334,7 +347,7 @@ export function constraints(trip: Trip, places: Map<string, Place>, roads: RoadL
       end = Math.max(end, start + item.duration)
       if (item.place && !place) add('unknown', item.place)
       if (place?.island || place?.hidden) add('islandConflict', place.id)
-      if (place) {
+      if (place && !privateAnchor(place.id)) {
         const windows = windowsFor(place, day.date)
         if (!windows) add('hoursUnknown', place.id)
         if (!inActivitySeason(place, day.date)) add('seasonUnavailable', place.id)
@@ -362,7 +375,10 @@ export function replan(original: Trip, input: ReplanInput, places: Place[], qual
     trip.prefs = prefs
     trip.days = desired.days.map((day, i) => {
       const previous = original.days[i]
-      const preserved = previous?.items.filter(fixed) ?? []
+      const preserved = previous?.items.filter(item => fixed(item) && (
+        item.place === privatePickupId ? item.visit === 'done' && Boolean(prefs.pickupPoint)
+          : item.place === privateStayId ? item.visit === 'done' && Boolean(prefs.lodging) : true
+      )) ?? []
       const newItems = day.items.filter(item => !preserved.some(old => old.place && old.place === item.place))
       return { ...day, items: [...preserved, ...newItems].sort((a, b) => a.time.localeCompare(b.time)) }
     })
@@ -459,7 +475,7 @@ export function snapshot(trip: Trip, places: Map<string, Place>, selected = trip
     catalog: ids.length && ids.every(id => places.get(id)?.state === 'verified') ? 'verified' : undefined,
     title: trip.title, days: clean, party: trip.prefs.party, size: trip.prefs.size, mode: trip.prefs.mode,
     regions: [...new Set(ids.flatMap(id => { const place = places.get(id); return place ? [place.region] : [] }))],
-    cost: cost({ ...trip, days, prefs: { ...trip.prefs, from: null, to: null, stay: null, lodging: undefined, returnPoint: undefined, extra: 0 } }, places).total,
+    cost: cost({ ...trip, days, prefs: { ...trip.prefs, from: null, to: null, stay: null, lodging: undefined, returnPoint: undefined, departurePoint: undefined, pickupPoint: undefined, checkInAt: undefined, extra: 0 } }, places).total,
   }
 }
 export function copySnapshot(data: Snapshot, prefs: Preferences, source: string | null) {

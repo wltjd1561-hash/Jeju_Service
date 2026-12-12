@@ -1,4 +1,4 @@
-import { dayAnchors, dayDeadline, transportAnchors } from '../domain/anchors'
+import { dayAnchors, dayDeadline, privatePickupId, privateStayId, transportAnchors } from '../domain/anchors'
 import { PrivateAnchorPicker, usePrivateAnchors } from './private-anchor'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Bookmark, CalendarPlus, Check as CheckIcon, Copy, Link2, Map as MapIcon, Plus, Route, Save, Send, Sparkles } from 'lucide-react'
@@ -252,7 +252,13 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
     update({ ...trip, days: trip.days.map((value, i) => i === index ? change(value) : value) })
   }
   function updateItem(id: string, patch: Partial<Item>) {
-    updateDay(value => ({ ...value, items: value.items.map(item => item.id === id ? { ...item, ...patch } : item) }))
+    const checkIn = current.items.some(item => item.id === id && item.place === privateStayId) ? patch.time : undefined
+    if (checkIn && checkIn > '23:39') return
+    update({
+      ...trip, prefs: checkIn ? { ...trip.prefs, checkInAt: checkIn } : trip.prefs,
+      days: trip.days.map((value, i) => i === index
+        ? { ...value, items: value.items.map(item => item.id === id ? { ...item, ...patch } : item) } : value),
+    })
   }
   function move(id: string, direction: number) {
     updateDay(value => {
@@ -269,12 +275,16 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
   function resize(increment: number) {
     const days = [...trip.days]
     if (increment > 0 && days.length < 14) days.push({ date: addDays(days.at(-1)!.date, 1), items: [] })
-    if (increment < 0 && days.length > 1) days.splice(index, 1)
+    const removed = increment < 0 && days.length > 1 ? days.splice(index, 1)[0] : undefined
+    const nextPrefs = removed && !index ? { ...trip.prefs, pickupPoint: undefined, checkInAt: undefined } : trip.prefs
     const normalized = days.map((entry, i) => ({ ...entry, date: addDays(trip.prefs.start, i) }))
-    update({ ...trip, days: normalized, prefs: { ...trip.prefs, end: normalized.at(-1)!.date } })
+    update({ ...trip, days: normalized, prefs: { ...nextPrefs, end: normalized.at(-1)!.date } })
   }
   function prefs(prefs: Preferences) {
-    const days = trip.days.map((value, i) => ({ ...value, date: addDays(prefs.start, i) }))
+    const days = trip.days.map((value, i) => ({
+      ...value, date: addDays(prefs.start, i),
+      items: value.items.filter(item => (item.place !== privatePickupId || prefs.pickupPoint) && (item.place !== privateStayId || prefs.lodging)),
+    }))
     update({ ...trip, prefs: { ...prefs, end: days.at(-1)!.date }, days })
   }
   async function commit(method: 'save' | 'delete' | 'duplicate') {
@@ -379,18 +389,23 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
         <Field label={t('title')}><input maxLength={100} value={trip.title} onChange={e => update({ ...trip, title: e.target.value })}/></Field>
         <Field label={t('start')}><input type="date" min="2000-01-01" max="2100-12-17" value={trip.prefs.start}
           onChange={e => { if (e.target.value && e.target.value.length === 10) prefs({ ...trip.prefs, start: e.target.value }) }}/></Field>
-        <PlacePicker label={t('from')} searchLabel={t('plannerDepartureSearch')} choices={places} quickPlaces={trip.prefs.dailyAnchors ? transportAnchors : undefined}
-          value={trip.prefs.from} change={from => prefs({ ...trip.prefs, from })}/>
+        {!trip.prefs.pickupPoint && <PlacePicker label={t('from')} searchLabel={t('plannerDepartureSearch')} choices={places} quickPlaces={trip.prefs.dailyAnchors ? transportAnchors : undefined}
+          value={trip.prefs.from} change={from => prefs({ ...trip.prefs, from, departurePoint: from ? undefined : trip.prefs.departurePoint })}/>}
         <PlacePicker arrival label={t('to')} searchLabel={t('lastArrivalSearch')} choices={places} quickPlaces={trip.prefs.dailyAnchors ? transportAnchors : undefined}
           value={trip.prefs.to} change={to => prefs({ ...trip.prefs, to, returnPoint: undefined })}/>
         {trip.prefs.dailyAnchors && <details className="picker full">
           <summary>{t('privateLocations')}</summary>
+          {trip.prefs.pickupPoint ? <>
+            <p className="muted">{t('pickupStartsTrip')}</p>
+            <PrivateAnchorPicker scope="pickup" value={trip.prefs.pickupPoint} change={pickupPoint => prefs({ ...trip.prefs, pickupPoint })}/>
+          </> : <PrivateAnchorPicker scope="departure" value={trip.prefs.departurePoint}
+            change={departurePoint => prefs({ ...trip.prefs, departurePoint, from: departurePoint ? null : trip.prefs.from })}/>}
           <PrivateAnchorPicker scope="lodging" value={trip.prefs.lodging}
-            change={lodging => prefs({ ...trip.prefs, lodging, stay: lodging ? null : trip.prefs.stay })}/>
+            change={lodging => prefs({ ...trip.prefs, lodging, stay: lodging ? null : trip.prefs.stay, checkInAt: lodging ? trip.prefs.checkInAt : undefined })}/>
           <PrivateAnchorPicker scope="arrival" carReturn={trip.prefs.mode === 'car'} value={trip.prefs.returnPoint}
             change={returnPoint => prefs({ ...trip.prefs, returnPoint, to: returnPoint ? null : trip.prefs.to })}/>
         </details>}
-        <Select label={t('mode')} value={trip.prefs.mode} options={modes} onChange={mode => prefs({ ...trip.prefs, mode: mode as Preferences['mode'] })}/>
+        <Select label={t('mode')} value={trip.prefs.mode} options={modes} onChange={mode => prefs({ ...trip.prefs, mode: mode as Preferences['mode'], pickupPoint: mode === 'car' ? trip.prefs.pickupPoint : undefined })}/>
         <Select label={t('visit')} value={trip.status} options={['planned', 'ongoing', 'finished']} onChange={status => update({ ...trip, status: status as Trip['status'] })}/>
       </div>}
     </section>
