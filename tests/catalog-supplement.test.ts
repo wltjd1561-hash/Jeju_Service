@@ -61,7 +61,7 @@ test('verified admission fees enter the estimate without turning missing fees in
     const free = places.get('osm-way-375190745')!
     const missing = places.get('osm-way-375882010')!
     assert.equal(places.size, 354)
-    assert.equal([...places.values()].filter(place => place.admissionInfo).length, 11)
+    assert.equal([...places.values()].filter(place => place.admissionInfo).length, 12)
     assert.equal(paid.price, 18000)
     assert.equal(paid.admissionInfo?.child, 11000)
     assert.equal(paid.admissionInfo?.source, 'https://kr.artemuseum.com/jeju')
@@ -116,13 +116,22 @@ test('operation research corrects dated values and preserves local changes and s
     assert.equal(exhibition.price, null)
     assert.deepEqual(exhibition.operationEvidence?.period, { from: '2026-09-02', through: '2027-01-31' })
     assert.equal(get('osm-node-3201140842').operationEvidence, undefined)
-    assert.equal(get('museum-395c5e879b01c7a').price, 7500)
+    const art = get('museum-395c5e879b01c7a')
+    assert.equal(art.price, 15000)
+    assert.equal(art.admissionInfo?.source, 'https://kimtekhwa.com/boardPost/109424/38')
+    assert.equal(art.catalogFacts?.find(fact => fact.provider === 'museum')?.adultPrice, 7500)
+    const trip = blank({ ...defaultPrefs(), include: ['admission'], size: 2 }, 'Museum admission')
+    trip.days[0].items = [itemAt(art, 660)]
+    assert.equal(cost(trip, new Map([[art.id, art]])).passing.admission, 30000)
 
     store.run("DELETE FROM sources WHERE id LIKE 'catalog-operations-%'")
+    store.run("DELETE FROM sources WHERE id LIKE 'catalog-admission-%'")
+    store.upsertPlace({ ...art, price: 11000, admissionInfo: undefined })
     store.upsertPlace({ ...museum, updated: '2026-12-11', operationEvidence: undefined, hoursWeek: { Mo: [['10:00', '14:00']] } })
     store.upsertPlace({ ...farm, address: '관리자 수정 주소', lat: 33.454, lng: 126.586 })
     loadVerifiedData(store)
     assert.deepEqual([get(farm.id).address, get(farm.id).lat, get(farm.id).lng], ['관리자 수정 주소', 33.454, 126.586])
+    assert.equal(get(art.id).price, 11000)
     const snapshot = store.all('SELECT * FROM places ORDER BY id')
     assert.equal(get(museum.id).operationEvidence, undefined)
     assert.deepEqual(get(museum.id).hoursWeek?.Mo, [['10:00', '14:00']])
