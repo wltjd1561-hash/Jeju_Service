@@ -1,0 +1,41 @@
+name: TourAPI admission review
+
+on:
+  schedule:
+    - cron: '17 0 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tourapi-admission-review
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: jeju-on-phase-2
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Check the verification command is available
+        run: test -f scripts/check-tourapi-fees.ts
+      - run: npm ci --no-audit --no-fund
+      - name: Generate comparison report
+        env:
+          TOUR_API_KEY: ${{ secrets.TOUR_API_KEY }}
+        run: npm run --silent check:tourapi-fees -- --out tourapi-fees-utf8.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tourapi-admission-review
+          path: tourapi-fees-utf8.json
+          if-no-files-found: error
+          retention-days: 30
