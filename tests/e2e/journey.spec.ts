@@ -256,7 +256,7 @@ test('P2 — Korean, English and Japanese layouts and keyboard across five width
   await expect(candidate).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(departure.getByRole('status')).toHaveText('城山日出峰')
-  await page.keyboard.press('Tab')
+  await expect(departure.getByRole('button', { name: '出発地点を変更' })).toHaveCount(0)
   await page.keyboard.press('Tab')
   await expect(departure.getByRole('button', { name: '出発地点を解除' })).toBeFocused()
   await page.keyboard.press('Space')

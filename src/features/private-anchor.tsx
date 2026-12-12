@@ -46,22 +46,22 @@ export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: 
   const [query, setQuery] = useState('')
   const [lookup, setLookup] = useState<Lookup>()
   const [candidate, setCandidate] = useState<AnchorResult>()
-  const [preview, setPreview] = useState(false)
   const [busy, setBusy] = useState(false)
   const request = useRef<AbortController>(null)
   const searchInput = useRef<HTMLInputElement>(null)
+  const previewTitle = useRef<HTMLElement>(null)
   const searchLabel = t({ lodging: 'lodgingSearch', arrival: carReturn ? 'returnSearch' : 'destinationAddressSearch',
     departure: 'departureAddress', pickup: 'pickupAddress' }[scope])
   const searchHelp = t({ lodging: 'lodgingSearchHelp', arrival: carReturn ? 'returnSearchHelp' : 'destinationAddressHelp',
     departure: 'exactAddressHelp', pickup: 'exactAddressHelp' }[scope])
   const enabled = runtime?.anchorSearch === 'kakao' || runtime?.anchorSearch === 'demo'
   useEffect(() => () => request.current?.abort(), [])
+  useEffect(() => { if (candidate) previewTitle.current?.focus() }, [candidate])
   function edit(value: string) {
     request.current?.abort()
     setQuery(value)
     setLookup(undefined)
     setCandidate(undefined)
-    setPreview(false)
     setBusy(false)
   }
   async function search(value = query) {
@@ -70,7 +70,7 @@ export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: 
     request.current?.abort()
     const controller = new AbortController()
     request.current = controller
-    setQuery(value); setLookup(undefined); setCandidate(undefined); setPreview(false); setBusy(true)
+    setQuery(value); setLookup(undefined); setCandidate(undefined); setBusy(true)
     try {
       const rows = await api<AnchorResult[]>('/anchors/search', 'POST', { query: term, scope },
         AbortSignal.any([controller.signal, AbortSignal.timeout(11000)]))
@@ -80,7 +80,7 @@ export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: 
     } finally { if (!controller.signal.aborted) setBusy(false) }
   }
   const canConfirm = candidate?.method === 'address' && lookup?.rows.filter(row => row.method === 'address').length === 1
-  const showRamadaAddress = scope === 'lodging' && runtime?.anchorSearch === 'kakao' && lookup &&
+  const showRamadaAddress = !candidate && scope === 'lodging' && runtime?.anchorSearch === 'kakao' && lookup &&
     ramadaNames.has(searchTerm(lookup.query).replace(/\s+/g, '')) &&
     !lookup.rows.some(row => /탑동로\s+66(?![\d-])/.test(row.address))
   return <div className="form-stack private-anchor-picker">
@@ -108,14 +108,24 @@ export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: 
         target="_blank" rel="noreferrer">{t('ramadaOfficialAddress')}</a>{' · '}{ramadaAddress}{' '}
       <button type="button" className="text-button" onClick={() => { void search(ramadaAddress); searchInput.current?.focus() }}>{t('searchThisAddress')}</button>
     </p>}
-    {!!lookup?.rows.length && <div className="anchor-search-results">
+    {!candidate && !!lookup?.rows.length && <div className="anchor-search-results">
       {lookup.rows.map((row, index) => <button key={index} className="trip-destination" type="button"
-        aria-pressed={candidate === row} onClick={() => { setCandidate(row); setPreview(true) }}>
+        onClick={() => setCandidate(row)}>
         <span><strong>{row.name === row.address ? t('addressMatch') : row.name}</strong><small>{row.address}</small></span>
         <Badge>{row.source === 'demo' ? t('demo') : 'Kakao Maps'}</Badge>
       </button>)}
     </div>}
-    {preview && candidate && <div className="form-stack anchor-preview">
+    {candidate && <div className="form-stack anchor-preview">
+      <div className="selected-departure form-stack">
+        <strong ref={previewTitle} tabIndex={-1}>{candidate.name}</strong>
+        {candidate.address !== candidate.name && <small>{candidate.address}</small>}
+      </div>
+      {(lookup?.rows.length ?? 0) > 1 && <div className="actions">
+        <button type="button" className="text-button" onClick={() => {
+          setCandidate(undefined)
+          searchInput.current?.focus()
+        }}>{t('showAnchorResults')}</button>
+      </div>}
       <TravelMap points={[{ id: privateAnchorIds[scope], place: resolvedAnchor(privateAnchorIds[scope], candidate) }]} kakaoOnly={candidate.source === 'kakao'}/>
       {candidate.source === 'kakao' && <a className="text-link" rel="noreferrer" target="_blank"
         href={candidate.placeId ? 'https://place.map.kakao.com/' + candidate.placeId

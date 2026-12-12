@@ -47,7 +47,7 @@ export function PlacePicker({ label, value, change, optional = true, choices, se
     <small className="muted">{t('departureSingle')}</small>
     {value && <div className="selected-departure actions">
       <span role="status"><strong>{placeName(list.find(place => place.id === value), locale, value)}</strong></span>
-      <button className="text-button" type="button" onClick={() => { setQuery(''); focusSearch() }}>{t(arrival ? 'changeArrival' : 'changeDeparture')}</button>
+      {arrival && <button className="text-button" type="button" onClick={() => { setQuery(''); focusSearch() }}>{t('changeArrival')}</button>}
       <button className="text-button" type="button" onClick={() => choose(null)}>{t(arrival ? 'clearArrival' : 'clearDeparture')}</button>
     </div>}
     {term && (matches.length ? <div className="picker-results departure-options">{matches.slice(0, 10).map(place =>
