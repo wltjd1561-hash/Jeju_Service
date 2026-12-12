@@ -58,3 +58,54 @@ test('mobile planner preserves trip length and shows the applied party and cutof
   await expect(summary).toContainText('到着期限 12:00')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
+
+test('day switches keep road warnings scoped to the dated route, and changed routes are checked again', async ({ page, request }) => {
+  const places = (await (await request.get('/api/places/catalog')).json()).data as Place[]
+  const [first, second, departure] = ['osm-node-330006952', 'osm-node-2501640367', 'osm-way-1075451809']
+    .map(id => places.find(place => place.id === id)!)
+  Object.assign(first, { lat: 33.45, lng: 126.42, hours: null, hoursWeek: undefined, visitInfo: undefined, operationEvidence: undefined })
+  Object.assign(second, { lat: 33.45, lng: 126.72, hours: null, hoursWeek: undefined, visitInfo: undefined, operationEvidence: undefined })
+  const prefs = { ...defaultPrefs(), catalog: 'verified' as const }
+  const trip = blank(prefs, '날짜별 도로 조회 검증', 'ai')
+  trip.days[0].items = [{ ...itemAt(first, 600), duration: 60 }, itemAt(second, 684)]
+  trip.days[1].items = [{ ...itemAt(first, 600), duration: 60 }, itemAt(second, 750)]
+  await page.addInitScript(value => localStorage.setItem('jeju.tripDraft.' + value.id, JSON.stringify(value)), trip)
+  await page.route('**/api/places/catalog', route => route.fulfill({ json: { mode: 'demo', data: places } }))
+  await page.route('**/api/runtime', async route => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, data: { ...payload.data, directions: true } } })
+  })
+  let visits = 0
+  await page.route('**/api/routes/day', route => {
+    const stops = route.request().postDataJSON().stops as string[]
+    const data = stops.length === 2 ? [{
+      from: first.id, to: second.id, km: 28, minutes: ++visits === 2 ? 55 : 24, state: 'live', source: '', at: null,
+    }] : []
+    return route.fulfill({ json: { mode: 'demo', data } })
+  })
+
+  await page.goto('/#/login')
+  await page.getByRole('button', { name: '여행자 A', exact: true }).click()
+  await expect(page).toHaveURL(/#\/trips$/)
+  await page.goto('/#/trips/new?draft=1&id=' + trip.id)
+  const warnings = page.getByRole('region', { name: '이동·일정 시간 충돌' })
+  const travel = page.locator('.day-travel-total')
+  await expect(travel).toContainText('24 분')
+  await expect(warnings).toHaveCount(0)
+
+  await page.getByRole('button', { name: '2일차', exact: true }).click()
+  await expect(travel).toContainText('55 분')
+  await expect(warnings).toHaveCount(0)
+  await page.getByRole('button', { name: '3일차', exact: true }).click()
+  await expect(warnings).toHaveCount(0)
+
+  await page.getByRole('button', { name: '1일차', exact: true }).click()
+  await expect(travel).toContainText('24 분')
+  await page.getByRole('button', { name: '여행 기본 정보', exact: true }).click()
+  const from = page.getByRole('group', { name: '출발 장소', exact: true })
+  await from.getByRole('searchbox').fill(departure.names.ko)
+  await from.getByRole('button', { name: departure.names.ko, exact: true }).click()
+  await expect(page.getByText('도로 조회 결과를 확보하지 못해 추정값을 표시합니다.')).toBeVisible()
+  await expect(warnings).toContainText(second.names.ko)
+})
