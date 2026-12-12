@@ -206,15 +206,16 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
         })}
       </div>}
       <div className="full form-stack">
-        <PlacePicker label={t(daily ? 'firstDeparture' : 'from')} choices={choices} value={p.from} change={value => change({ ...p, from: value, departurePoint: value ? undefined : p.departurePoint })}
-          searchLabel={daily ? t('plannerDepartureSearch') : undefined} quickPlaces={daily ? transportAnchors : undefined}/>
+        {!p.pickupPoint && <PlacePicker label={t(daily ? 'firstDeparture' : 'from')} choices={choices} value={p.from} change={value => change({ ...p, from: value, departurePoint: value ? undefined : p.departurePoint })}
+          searchLabel={daily ? t('plannerDepartureSearch') : undefined} quickPlaces={daily ? transportAnchors : undefined}/>}
         {!fixedStart && <div className="form-grid">{partyFields}</div>}
         {daily && <>
-          <details className="picker" open={p.departurePoint ? true : undefined}><summary>{t('departureAddress')}</summary>
+          {!p.pickupPoint && <details className="picker" open={p.departurePoint ? true : undefined}><summary>{t('departureAddress')}</summary>
             <PrivateAnchorPicker scope="departure" value={p.departurePoint}
               change={value => change({ ...p, departurePoint: value, from: value ? null : p.from })}/>
-          </details>
+          </details>}
           {p.mode === 'car' && <details className="picker" open={p.pickupPoint ? true : undefined}><summary>{t('rentalPickup')}</summary>
+            <p className="muted">{t('pickupStartsTrip')}</p>
             <PrivateAnchorPicker scope="pickup" value={p.pickupPoint} change={value => set('pickupPoint', value)}/>
           </details>}
           <PrivateAnchorPicker scope="lodging" value={p.lodging}

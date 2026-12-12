@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { fixturePlaces } from '../data/fixtures/places'
 import { dayAnchors, dayDeadline, privateDepartureId, privatePickupId, privateStayId, resolvedAnchor } from '../src/domain/anchors'
 import { anchorReferenceSchema, defaultPrefs, type Preferences } from '../src/domain/model'
-import { blank, byPlace, constraints, generate, itemAt, leg, route, snapshot, totals } from '../src/domain/planning'
+import { blank, byPlace, constraints, generate, itemAt, route, snapshot, totals } from '../src/domain/planning'
 import { anchorProvider } from '../src/server/anchor-search'
 
 test('daily anchors handle one-day and optional locations while retaining legacy routing', () => {
@@ -106,9 +106,12 @@ test('first-day addresses reserve rental pickup and the fixed hotel check-in wit
   assert.equal(day.items.at(-1)?.locked, true)
   assert.equal(dayAnchors(next.date, prefs).from, privateStayId)
   const firstLeg = route(day, map, prefs)[0]
-  assert.equal(firstLeg.from, privateDepartureId)
+  assert.equal(dayAnchors(day.date, prefs).from, privatePickupId)
+  assert.equal(dayAnchors(day.date, { ...prefs, pickupPoint: undefined }).from, privateDepartureId)
+  assert.equal(firstLeg.from, privatePickupId)
   assert.equal(firstLeg.to, privatePickupId)
-  assert.equal(firstLeg.minutes, leg(departure, pickup, 'walk').minutes)
+  assert.equal(firstLeg.minutes, 0)
+  assert.equal(day.items[0].time, '09:00')
   assert(!constraints(trip, map).some(({ key }) => key === 'overlap' || key === 'deadlineConflict'))
   const publicTrip = JSON.stringify(snapshot(trip, map))
   assert(!/private-|예시출발길|예시공항길|예시마을길/.test(publicTrip))

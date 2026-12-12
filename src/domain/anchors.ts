@@ -6,8 +6,8 @@ export const privateDepartureId = 'private-departure'
 export const privatePickupId = 'private-pickup'
 export const privateAnchorIds = { lodging: privateStayId, arrival: privateArrivalId, departure: privateDepartureId, pickup: privatePickupId }
 export const privateAnchor = (id: string) => Object.values(privateAnchorIds).some(value => id === value)
-export function privateReferences(prefs: Preferences) {
-  return { lodging: prefs.lodging, arrival: prefs.returnPoint, departure: prefs.departurePoint, pickup: prefs.pickupPoint }
+export function privateReferences(prefs: Preferences, includeUnusedDeparture = false) {
+  return { lodging: prefs.lodging, arrival: prefs.returnPoint, departure: prefs.pickupPoint && !includeUnusedDeparture ? undefined : prefs.departurePoint, pickup: prefs.pickupPoint }
 }
 export const privateScopes = Object.keys(privateAnchorIds) as AnchorScope[]
 const publicData = 'https://www.data.go.kr/data/15013112/standard.do'
@@ -48,8 +48,10 @@ export function dayAnchors(date: string, prefs: Preferences) {
   if (!prefs.dailyAnchors) return { from: prefs.from ?? prefs.stay, to: prefs.to ?? prefs.stay }
   const stay = prefs.lodging ? privateStayId : prefs.stay
   const destination = prefs.returnPoint ? privateArrivalId : prefs.to
+  const firstDeparture = prefs.pickupPoint && prefs.mode === 'car' ? privatePickupId
+    : prefs.departurePoint ? privateDepartureId : prefs.from ?? (prefs.checkInAt ? null : stay)
   return {
-    from: date === prefs.start ? (prefs.departurePoint ? privateDepartureId : prefs.from ?? (prefs.pickupPoint || prefs.checkInAt ? null : stay)) : stay,
+    from: date === prefs.start ? firstDeparture : stay,
     to: date === prefs.end ? destination ?? stay : stay,
   }
 }

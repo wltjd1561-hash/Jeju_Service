@@ -139,7 +139,6 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
       {transit ? <BusLeg key={segment.from + ':' + segment.to} from={privateAnchor(segment.from) ? undefined : anchorPlace(map, segment.from)} to={privateAnchor(segment.to) ? undefined : anchorPlace(map, segment.to)} minutes={segment.minutes} km={segment.km}/>
         : <span>{segment.km === null ? '—' : segment.km.toFixed(1) + ' km' + (segment.state === 'unknown' ? ' (' + t('estimated') + ')' : '')} · {segment.minutes === null ? '—' : segment.minutes + ' ' + t('minute')}
           {' · '}{t(segment.state === 'cached' ? 'roadCached' : segment.state === 'live' ? 'roadLive' : segment.state === 'unknown' ? 'unknown' : 'estimated')}
-          {segment.to === privatePickupId && ' · ' + t('pickupWalkEstimate')}
           {segment.source && <> · <a className="text-link" href={segment.source} target="_blank" rel="noreferrer" title={segment.at ?? undefined}>{t('sources')}</a></>}</span>}
       {transit && segment.from && <button type="button" className="text-button" onClick={async () => {
         try {
@@ -217,7 +216,7 @@ export function DayMap({ day, prefs, selected, select, roads, map }: {
     return place && item.visit !== 'skipped' ? [{ id: item.id, place, number: position }] : []
   })
   const showAnchors = prefs.dailyAnchors || stops.length > 0
-  const points = [...(start && showAnchors ? [{ id: 'start', place: start }] : []), ...stops,
+  const points = [...(start && showAnchors && start.id !== stops[0]?.place.id ? [{ id: 'start', place: start }] : []), ...stops,
     ...(end && showAnchors ? [{ id: 'end', place: end }] : [])]
   const segments = route(day, map, prefs, roads)
   const needsKakao = [start, end].some(place => place && privateAnchor(place.id) && place.state === 'verified')

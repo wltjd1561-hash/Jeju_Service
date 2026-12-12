@@ -9,7 +9,7 @@ const dictionary = {
   exactAddressHelp: ["제주 도로명·지번 주소로 위치를 확인하세요. 객실 번호와 동·호수는 빼 주세요.", "Use a Jeju street or lot address. Leave out room and unit numbers.", "済州の道路名・地番住所を入力してください。部屋番号や棟・号室は省いてください。"],
   confirmDeparture: ["이 주소를 출발지로 설정", "Use this address as departure point", "この住所を出発地に設定"],
   confirmPickup: ["이 주소를 인수 지점으로 설정", "Use this address for rental pickup", "この住所を受取場所に設定"],
-  pickupWalkEstimate: ["렌터카 인수 전 도보 추정", "Walking estimate before rental pickup", "レンタカー受取前の徒歩推定"],
+  pickupStartsTrip: ['인수 지점을 설정하면 첫날 일정이 여기서 시작합니다.','The first day starts at the rental pickup point when you set one.','受取場所を設定すると、初日の旅程はそこから始まります。'],
   activityTimeEstimate: ["체류시간은 계획용", "Duration is for planning", "所要時間は計画用"],
   changeArrival: ["도착지 변경", "Change destination", "到着地を変更"],
   clearArrival: ["도착지 해제", "Remove destination", "到着地を解除"],

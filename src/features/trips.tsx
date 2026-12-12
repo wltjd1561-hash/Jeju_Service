@@ -389,16 +389,17 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
         <Field label={t('title')}><input maxLength={100} value={trip.title} onChange={e => update({ ...trip, title: e.target.value })}/></Field>
         <Field label={t('start')}><input type="date" min="2000-01-01" max="2100-12-17" value={trip.prefs.start}
           onChange={e => { if (e.target.value && e.target.value.length === 10) prefs({ ...trip.prefs, start: e.target.value }) }}/></Field>
-        <PlacePicker label={t('from')} searchLabel={t('plannerDepartureSearch')} choices={places} quickPlaces={trip.prefs.dailyAnchors ? transportAnchors : undefined}
-          value={trip.prefs.from} change={from => prefs({ ...trip.prefs, from, departurePoint: from ? undefined : trip.prefs.departurePoint })}/>
+        {!trip.prefs.pickupPoint && <PlacePicker label={t('from')} searchLabel={t('plannerDepartureSearch')} choices={places} quickPlaces={trip.prefs.dailyAnchors ? transportAnchors : undefined}
+          value={trip.prefs.from} change={from => prefs({ ...trip.prefs, from, departurePoint: from ? undefined : trip.prefs.departurePoint })}/>}
         <PlacePicker arrival label={t('to')} searchLabel={t('lastArrivalSearch')} choices={places} quickPlaces={trip.prefs.dailyAnchors ? transportAnchors : undefined}
           value={trip.prefs.to} change={to => prefs({ ...trip.prefs, to, returnPoint: undefined })}/>
         {trip.prefs.dailyAnchors && <details className="picker full">
           <summary>{t('privateLocations')}</summary>
-          <PrivateAnchorPicker scope="departure" value={trip.prefs.departurePoint}
-            change={departurePoint => prefs({ ...trip.prefs, departurePoint, from: departurePoint ? null : trip.prefs.from })}/>
-          {trip.prefs.pickupPoint && <PrivateAnchorPicker scope="pickup" value={trip.prefs.pickupPoint}
-            change={pickupPoint => prefs({ ...trip.prefs, pickupPoint })}/>}
+          {trip.prefs.pickupPoint ? <>
+            <p className="muted">{t('pickupStartsTrip')}</p>
+            <PrivateAnchorPicker scope="pickup" value={trip.prefs.pickupPoint} change={pickupPoint => prefs({ ...trip.prefs, pickupPoint })}/>
+          </> : <PrivateAnchorPicker scope="departure" value={trip.prefs.departurePoint}
+            change={departurePoint => prefs({ ...trip.prefs, departurePoint, from: departurePoint ? null : trip.prefs.from })}/>}
           <PrivateAnchorPicker scope="lodging" value={trip.prefs.lodging}
             change={lodging => prefs({ ...trip.prefs, lodging, stay: lodging ? null : trip.prefs.stay, checkInAt: lodging ? trip.prefs.checkInAt : undefined })}/>
           <PrivateAnchorPicker scope="arrival" carReturn={trip.prefs.mode === 'car'} value={trip.prefs.returnPoint}

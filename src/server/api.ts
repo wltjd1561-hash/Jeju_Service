@@ -489,7 +489,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
       if (prior) return { id: prior.id }
       const trip = owned(data.trip, user)
       const publicText = searchTerm(data.title + ' ' + data.description)
-      if (Object.values(privateReferences(trip.prefs)).some(point => point?.method === 'address'
+      if (Object.values(privateReferences(trip.prefs, true)).some(point => point?.method === 'address'
         && publicText.includes(searchTerm(point.query)))) return fail(400, 'privateText')
       const selected = [...new Set(data.selected)]
       if (selected.some(index => !trip.days[index]) || !selected.some(index => trip.days[index].items.some(item => item.place && !isTravelAnchor(item.place) && item.visit !== 'skipped'))) {

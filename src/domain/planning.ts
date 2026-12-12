@@ -30,8 +30,7 @@ export function route(day: Day, places: Map<string, Place>, prefs: Preferences, 
   const between = (from: string, to: string, item: string) => {
     const road = segments.get(from + ':' + to)
     if (from !== to && prefs.mode === 'car' && road && road.km !== null && road.minutes !== null) return { ...road, item }
-    const beforePickup = to === privatePickupId
-    const estimate = from === to ? { km: 0, minutes: 0 } : leg(anchorPlace(places, from), anchorPlace(places, to), beforePickup ? 'walk' : prefs.mode)
+    const estimate = from === to ? { km: 0, minutes: 0 } : leg(anchorPlace(places, from), anchorPlace(places, to), prefs.mode)
     return { from, to, item, ...estimate, state: estimate.minutes === null ? 'unknown' as const : 'estimated' as const, at: null, source: '' }
   }
   const anchors = dayAnchors(day.date, prefs)
@@ -96,9 +95,8 @@ export function cost(trip: Trip, places: Map<string, Place>, roads: RoadLeg[] = 
   if (p.include.includes('food')) passing.food += items.filter(item => item.kind === 'meal' && item.visit !== 'skipped').length * 15000 * p.size
   if (p.include.includes('transport')) {
     const distance = totals(trip, places, roads)
-    const pickupDistance = p.pickupPoint ? route(trip.days[0], places, p, roads).find(segment => segment.to === privatePickupId)?.km ?? 0 : 0
     unknown += distance.unknown
-    passing.transport = p.mode === 'car' ? Math.ceil(Math.max(0, distance.km - pickupDistance) * 180 / 100) * 100 : p.mode === 'transit'
+    passing.transport = p.mode === 'car' ? Math.ceil(distance.km * 180 / 100) * 100 : p.mode === 'transit'
       ? trip.days.filter(day => day.items.length).length * 3200 * p.size : 0
   }
   if (p.include.includes('other')) passing.other = p.extra
@@ -214,9 +212,8 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
     let current = anchorPlace(map, anchors.from)
     const pickup = firstDay && prefs.mode === 'car' ? map.get(privatePickupId) : undefined
     if (pickup) {
-      const start = end + (leg(current, pickup, 'walk').minutes ?? 0)
-      day.items.push({ ...itemAt(pickup, start), duration: pickupMinutes, locked: true })
-      end = start + pickupMinutes
+      day.items.push({ ...itemAt(pickup, end), duration: pickupMinutes, locked: true })
+      end += pickupMinutes
       current = pickup
     }
     let anchor = current
