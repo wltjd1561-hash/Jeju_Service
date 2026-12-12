@@ -311,7 +311,7 @@ export function fitDayTimes(day: Day, prefs: Preferences, places: Map<string, Pl
   return changed ? { ...day, items } : day
 }
 
-export function constraints(trip: Trip, places: Map<string, Place>, roads: RoadLeg[] = []): Warning[] {
+export function constraints(trip: Trip, places: Map<string, Place>, roads: RoadLeg[] | ((day: Day) => RoadLeg[]) = []): Warning[] {
   const warnings: Warning[] = []
   const keys = new Set<string>()
   const add = (key: string, place?: string) => {
@@ -323,7 +323,7 @@ export function constraints(trip: Trip, places: Map<string, Place>, roads: RoadL
     if (!trip.days.some(day => day.items.some(item => item.place === id && item.visit !== 'skipped'))) add('requiredConflict', id)
   }
   for (const day of trip.days) {
-    const legs = route(day, places, trip.prefs, roads)
+    const legs = route(day, places, trip.prefs, typeof roads === 'function' ? roads(day) : roads)
     let end = 0
     for (const item of day.items) {
       if (item.visit === 'skipped') continue

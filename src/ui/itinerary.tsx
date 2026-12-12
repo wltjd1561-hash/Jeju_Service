@@ -21,15 +21,19 @@ export function DayTabs({ count, day, setDay }: { count: number; day: number; se
 export function useRoadRoute(day: Day, prefs: Preferences, enabled: boolean, onReady?: (legs: RoadLeg[]) => void) {
   const ready = useEffectEvent((date: string, legs: RoadLeg[]) => { if (day.date === date) onReady?.(legs) })
   const { places } = useApp()
-  const anchors = dayAnchors(day.date, prefs)
-  const selected = [anchors.from, ...day.items.filter(item => item.visit !== 'skipped').map(item => item.place), anchors.to]
-    .filter((id): id is string => Boolean(id) && !privateAnchor(id!))
-    .filter((id, index, stops) => id !== stops[index - 1])
   const map = byPlace(places)
-  const sameCatalog = selected.every(id => anchorPlace(map, id)?.state === 'verified')
-  const key = enabled && prefs.mode === 'car' && sameCatalog && selected.length > 1 && selected.length <= 12 ? selected.join(':') : ''
+  const keyForDay = (value: Day) => {
+    if (!enabled || prefs.mode !== 'car') return ''
+    const anchors = dayAnchors(value.date, prefs)
+    const stops = [anchors.from, ...value.items.filter(item => item.visit !== 'skipped').map(item => item.place), anchors.to]
+      .filter((id): id is string => Boolean(id) && !privateAnchor(id!))
+      .filter((id, index, selected) => id !== selected[index - 1])
+    return stops.length >= 2 && stops.length <= 12 && stops.every(id => anchorPlace(map, id)?.state === 'verified') ? stops.join(':') : ''
+  }
+  const key = keyForDay(day)
   const date = day.date
   const [result, setResult] = useState<{ key: string; date: string; legs: RoadLeg[]; failed: boolean }>()
+  const [checkedByDate, setCheckedByDate] = useState<Record<string, { key: string; legs: RoadLeg[] }>>({})
   useEffect(() => {
     if (!key) return
     const controller = new AbortController()
@@ -37,16 +41,26 @@ export function useRoadRoute(day: Day, prefs: Preferences, enabled: boolean, onR
       api<RoadLeg[]>('/routes/day', 'POST', { stops: key.split(':') }, AbortSignal.any([controller.signal, AbortSignal.timeout(13000)]))
         .then(legs => {
           if (controller.signal.aborted) return
-          const usable = legs.some(leg => (leg.state === 'live' || leg.state === 'cached') && leg.minutes !== null && leg.km !== null)
-          setResult({ key, date, legs, failed: !usable })
-          if (usable) ready(date, legs)
+          const checked = legs.filter(leg => (leg.state === 'live' || leg.state === 'cached') && leg.minutes !== null && leg.km !== null)
+          setResult({ key, date, legs, failed: checked.length === 0 })
+          if (!checked.length) return
+          const timings = checked.map(({ from, to, km, minutes, source, at }): RoadLeg => ({ from, to, km, minutes, source, at, state: 'cached' }))
+          setCheckedByDate(previous => ({ ...previous, [date]: { key, legs: timings } }))
+          ready(date, legs)
         })
         .catch(() => { if (!controller.signal.aborted) setResult({ key, date, legs: [], failed: true }) })
     }, 360)
     return () => { clearTimeout(timeout); controller.abort() }
   }, [key, date])
   const current = result?.key === key && result.date === date ? result : undefined
-  return { legs: current?.legs ?? [], loading: Boolean(key && !current), failed: current?.failed ?? false }
+  const checked = checkedByDate[date]?.key === key ? checkedByDate[date] : undefined
+  const legs = current && !current.failed ? current.legs : checked?.legs ?? []
+  const legsForDay = (value: Day) => {
+    if (value.date === date) return legs
+    const saved = checkedByDate[value.date]
+    return saved && saved.key === keyForDay(value) ? saved.legs : []
+  }
+  return { legs, legsForDay, loading: Boolean(key && !current && !checked), failed: Boolean(current?.failed && !checked) }
 }
 type Travel = ReturnType<typeof summarizeLegs>
 export function TravelNote({ travel }: { travel: Travel }) {

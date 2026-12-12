@@ -222,7 +222,7 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
   const leavingAfterCommit = useRef(false)
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     saved && dirty && !leavingAfterCommit.current && currentLocation.pathname !== nextLocation.pathname)
-  const warnings = [...generatedWarnings, ...constraints(trip, map, roads.legs)]
+  const warnings = [...generatedWarnings, ...constraints(trip, map, roads.legsForDay)]
   const remaining = current.items.filter(item => item.visit === 'pending' && item.place)
   useEffect(() => {
     if (!dirty) return
