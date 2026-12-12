@@ -106,6 +106,25 @@ export function MultiPlaces({ label, values, change, limit = 20, choices, search
 function toggle<T>(values: T[], value: T, limit: number): T[] {
   return values.includes(value) ? values.filter(item => item !== value) : values.length < limit ? [...values, value] : values
 }
+export function CheckInField({ value, change, hasLodging, disabled }: {
+  value: string; change: (time: string) => void; hasLodging: boolean; disabled?: boolean
+}) {
+  const { t } = useApp()
+  const hint = useId()
+  return <div className="form-stack planner-check-in">
+    <Field label={t('firstCheckIn')}>
+      <input type="time" max="23:39" value={value} disabled={disabled} aria-describedby={!hasLodging ? hint : undefined}
+        onChange={event => change(event.target.value)}/>
+    </Field>
+    <div className="pills" role="group" aria-label={t('checkInQuickTimes')}>
+      {['14:00', '15:00', '16:00', '17:00'].map(time => <button type="button" className="pill" key={time}
+        aria-pressed={value === time} disabled={disabled} onClick={() => change(time)}>{time}</button>)}
+      {value && <button className="text-button" type="button" disabled={disabled} onClick={() => change('')}>{t('clearCheckIn')}</button>}
+    </div>
+    {!hasLodging && <small id={hint} className="muted">{t('chooseLodgingForCheckIn')}</small>}
+  </div>
+}
+
 export function PreferencesFields({ value: p, change, fixedStart = false }: {
   value: Preferences; change: (p: Preferences) => void; fixedStart?: boolean
 }) {
@@ -140,6 +159,35 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
     <Field label={t('start')}><input ref={startControl} type="date" aria-describedby={past ? 'planner-past-date' : undefined} required disabled={fixedStart} value={p.start} onChange={e => changeStart(e.target.value)}/></Field>
     <Field label={t('end')}><input type="date" required min={p.start} value={p.end} onChange={e => set('end', e.target.value)}/></Field>
   </div>
+  const arrivalFields = <div className="form-grid">
+    {daily ? <>
+      <div className="full form-stack">
+        <PlacePicker arrival label={t('lastArrival')} searchLabel={t('lastArrivalSearch')} quickPlaces={transportAnchors}
+          choices={choices} value={p.to} change={value => change({ ...p, to: value, returnPoint: undefined })}/>
+        <details className="picker"><summary>{t(p.mode === 'car' ? 'returnSearch' : 'destinationAddressSearch')}</summary>
+          <PrivateAnchorPicker scope="arrival" carReturn={p.mode === 'car'} value={p.returnPoint}
+            change={value => change({ ...p, to: value ? null : p.to, returnPoint: value })}/>
+        </details>
+      </div>
+      <Field label={t('arrivalBy')}><input type="time" value={p.arrivalBy ?? ''} onChange={e => set('arrivalBy', e.target.value || undefined)}/></Field>
+    </> : <>
+      <PlacePicker label={t('to')} choices={choices} value={p.to} change={value => set('to', value)}/>
+      <PlacePicker label={t('stay')} choices={choices} value={p.stay} change={value => set('stay', value)}/>
+      <Field label={t('deadline')}><input type="time" required value={p.deadline} onChange={e => set('deadline', e.target.value)}/></Field>
+    </>}
+  </div>
+  const additionalFields = <div className="form-stack">
+    <div className="form-grid">
+      <Field label={t('budget')}><input type="number" min="0" max="100000000" placeholder={t('optional')} value={p.budget ?? ''} onChange={e => set('budget', e.target.value === '' ? null : Number(e.target.value))}/></Field>
+      <Select label={t('budgetScope')} options={['group', 'person']} value={p.budgetScope} onChange={value => set('budgetScope', value as Preferences['budgetScope'])}/>
+      {p.mode === 'car' && <Select label={t('driving')} options={['beginner', 'regular', 'experienced']} value={p.driving} onChange={value => set('driving', value as Preferences['driving'])}/>}
+    </div>
+    <fieldset><legend>{t('costScope')}</legend><Pills label={t('costScope')} choices={costTypes} active={p.include}
+      toggle={key => set('include', toggle(p.include, key as Preferences['include'][number], 4))}/></fieldset>
+    {p.include.includes('other') && <Field label={t('extra')}><input type="number" min={0} max={100000000} value={p.extra} onChange={e => set('extra', Number(e.target.value))}/></Field>}
+    <Check label={t('breaks')} checked={p.breaks} onChange={value => set('breaks', value)}/>
+    <Check label={t('consent')} checked={p.consent} onChange={value => set('consent', value)}/>
+  </div>
   const detailFields = <div className="form-stack planner-detail-fields">
     <div className="form-grid">
       {fixedStart && partyFields}
@@ -147,7 +195,6 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
         onChange={value => set('catalog', value as Preferences['catalog'])}/>}
       <Select label={t('region')} value={p.region} options={regions} empty={t('all')} onChange={value => set('region', value as Preferences['region'])}/>
       <Select label={t('pace')} options={['relaxed', 'balanced', 'active']} value={p.pace} onChange={value => set('pace', value as Preferences['pace'])}/>
-      {p.mode === 'car' && <Select label={t('driving')} options={['beginner', 'regular', 'experienced']} value={p.driving} onChange={value => set('driving', value as Preferences['driving'])}/>}
     </div>
     <fieldset><legend>{t('interests')}</legend><Pills label={t('interests')} choices={themes} active={p.interests}
       toggle={tag => set('interests', toggle(p.interests, tag as Preferences['interests'][number], 5))}/></fieldset>
@@ -156,30 +203,10 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
       <MultiPlaces label={t('exclude')} choices={choices} values={p.exclude} change={values => set('exclude', values)}/>
     </> : <MultiPlaces label={t('plannerExclude')} searchLabel={t('plannerExcludeSearch')} help={t('plannerExcludeHelp')}
       limit={40} choices={choices} values={p.exclude} change={values => changePlaces('exclude', values)}/>}
-    <div className="form-grid">
-      {daily ? <>
-        <div className="full form-stack">
-          <PlacePicker arrival label={t('lastArrival')} searchLabel={t('lastArrivalSearch')} quickPlaces={transportAnchors}
-            choices={choices} value={p.to} change={value => change({ ...p, to: value, returnPoint: undefined })}/>
-          <details className="picker"><summary>{t(p.mode === 'car' ? 'returnSearch' : 'destinationAddressSearch')}</summary>
-            <PrivateAnchorPicker scope="arrival" carReturn={p.mode === 'car'} value={p.returnPoint}
-              change={value => change({ ...p, to: value ? null : p.to, returnPoint: value })}/>
-          </details>
-        </div>
-        <Field label={t('arrivalBy')}><input type="time" value={p.arrivalBy ?? ''} onChange={e => set('arrivalBy', e.target.value || undefined)}/></Field>
-      </> : <>
-        <PlacePicker label={t('to')} choices={choices} value={p.to} change={value => set('to', value)}/>
-        <PlacePicker label={t('stay')} choices={choices} value={p.stay} change={value => set('stay', value)}/>
-        <Field label={t('deadline')}><input type="time" required value={p.deadline} onChange={e => set('deadline', e.target.value)}/></Field>
-      </>}
-      <Field label={t('budget')}><input type="number" min="0" max="100000000" placeholder={t('optional')} value={p.budget ?? ''} onChange={e => set('budget', e.target.value === '' ? null : Number(e.target.value))}/></Field>
-      <Select label={t('budgetScope')} options={['group', 'person']} value={p.budgetScope} onChange={value => set('budgetScope', value as Preferences['budgetScope'])}/>
-    </div>
-    <fieldset><legend>{t('costScope')}</legend><Pills label={t('costScope')} choices={costTypes} active={p.include}
-      toggle={key => set('include', toggle(p.include, key as Preferences['include'][number], 4))}/></fieldset>
-    {p.include.includes('other') && <Field label={t('extra')}><input type="number" min={0} max={100000000} value={p.extra} onChange={e => set('extra', Number(e.target.value))}/></Field>}
-    <Check label={t('breaks')} checked={p.breaks} onChange={value => set('breaks', value)}/>
-    <Check label={t('consent')} checked={p.consent} onChange={value => set('consent', value)}/>
+    {fixedStart ? <>{arrivalFields}{additionalFields}</> : <>
+      <details className="picker planner-detail-section"><summary>{t('plannerArrivalSettings')}</summary>{arrivalFields}</details>
+      <details className="picker planner-detail-section"><summary>{t('plannerAdditionalSettings')}</summary>{additionalFields}</details>
+    </>}
   </div>
   return <div className="form-stack planner-fields">
     <div className="planner-primary">
@@ -218,10 +245,13 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
             <p className="muted">{t('pickupStartsTrip')}</p>
             <PrivateAnchorPicker scope="pickup" value={p.pickupPoint} change={value => set('pickupPoint', value)}/>
           </details>}
-          <PrivateAnchorPicker scope="lodging" value={p.lodging}
-            change={value => change({ ...p, stay: value ? null : p.stay, lodging: value, checkInAt: value ? p.checkInAt : undefined })}/>
-          {p.lodging && <Field label={t('firstCheckIn')}><input type="time" max="23:39" value={p.checkInAt ?? ''}
-            onChange={e => set('checkInAt', e.target.value || undefined)}/></Field>}
+          <div className="form-stack" data-planner-lodging>
+            <PrivateAnchorPicker scope="lodging" value={p.lodging}
+              change={value => change({ ...p, stay: value ? null : p.stay, lodging: value,
+                checkInAt: fixedStart && !value ? undefined : p.checkInAt })}/>
+            {(!fixedStart || p.lodging) && <CheckInField value={p.checkInAt ?? ''} hasLodging={Boolean(p.lodging)}
+              change={time => set('checkInAt', time || undefined)}/>}
+          </div>
           {p.stay && <div className="selected-departure actions">
             <strong>{placeName(choices.find(place => place.id === p.stay), locale, p.stay)}</strong>
             <button className="text-button" type="button" onClick={() => set('stay', null)}>{t('clearAnchor')}</button>
@@ -272,8 +302,11 @@ function PlannerForm({ forceVerified }: { forceVerified: boolean }) {
   const { t, catalogError, reloadCatalog, places, locale } = useApp()
   const nav = useNavigate()
   const [form, setForm] = useState(() => {
-    const parsed = preferencesSchema.safeParse(readLocal('jeju.planPrefs', null))
-    const prefs = parsed.success ? parsed.data : defaultPrefs()
+    const cached = readLocal<Partial<Preferences> | null>('jeju.planPrefs', null)
+    const time = cached?.checkInAt
+    const checkInAt = typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) && time <= '23:39' ? time : undefined
+    const parsed = preferencesSchema.safeParse({ ...cached, checkInAt: undefined })
+    const prefs = parsed.success ? { ...parsed.data, checkInAt } : defaultPrefs()
     return catalogPreferences(prefs, forceVerified ? 'verified' : prefs.catalog ?? 'demo', places)
   })
   const { prefs: p, removed } = form
@@ -302,11 +335,17 @@ function PlannerForm({ forceVerified }: { forceVerified: boolean }) {
         fields.querySelector<HTMLInputElement>('input[type="date"]:not(:disabled)')?.focus()
         return
       }
+      if (p.checkInAt && !p.lodging) {
+        setError('checkInNeedsLodging')
+        fields.querySelector<HTMLInputElement>('[data-planner-lodging] input[type="search"]')?.focus()
+        return
+      }
       const invalid = fields.querySelector<HTMLInputElement>('input:invalid, select:invalid')
       if (invalid) {
-        const section = invalid.closest('details')
-        if (section) section.open = true
-        setError('invalid')
+        for (let section = invalid.closest('details'); section; section = section.parentElement?.closest('details') ?? null) {
+          section.open = true
+        }
+        setError(invalid.type === 'time' && invalid.validity.rangeOverflow ? 'lateCheckIn' : 'invalid')
         invalid.reportValidity()
         invalid.focus()
         return
@@ -332,7 +371,7 @@ function PlannerForm({ forceVerified }: { forceVerified: boolean }) {
         {p.region && <span>{t(p.region)}</span>}
         {p.budget !== null && <span>{t('budgetShort')} {t(p.budgetScope)} <Money amount={p.budget}/></span>}
         {p.arrivalBy && <span>{t('arrivalDeadlineShort')} {p.arrivalBy}</span>}
-        {p.checkInAt && <span>{t('lodgingCheckIn')} {p.checkInAt}</span>}
+        {p.checkInAt && p.lodging && <span>{t('lodgingCheckIn')} {p.checkInAt}</span>}
       </div>
       <div className="form-actions planner-submit">
         <Alert>{error ? t(error) : ''}</Alert>

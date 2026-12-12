@@ -140,6 +140,7 @@ test('T02/T06/T07/T08 — generate through keyboard controls, favorite, edit and
   await page.keyboard.press('Enter')
   await page.getByLabel('권역').selectOption('east')
   await page.getByRole('button', { name: '카페', exact: true }).click()
+  await page.getByText('예산·기타 설정', { exact: true }).click()
   await page.getByLabel('예산 (KRW)').fill('600000')
   await page.getByRole('button', { name: '일정 생성', exact: true }).click()
   await expect(page).toHaveURL(/trips\/new\?draft=1/)

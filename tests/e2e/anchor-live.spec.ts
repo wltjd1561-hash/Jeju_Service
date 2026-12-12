@@ -41,6 +41,7 @@ test('live Kakao Local lookup of a public hotel, private trip restore and sharin
   await lodging.locator('.anchor-search-results button').first().click()
   await lodging.getByRole('button', { name: '이 위치를 숙소로 설정' }).click()
   await page.getByText('상세 여행 조건', { exact: true }).click()
+  await page.getByText('마지막 날 도착·반납 설정', { exact: true }).click()
   await page.getByRole('button', { name: /제주항 연안여객터미널.*111/ }).click()
   const generation = page.waitForResponse(response => response.url().endsWith('/api/plans/generate'))
   await page.getByRole('button', { name: '일정 생성', exact: true }).click()
