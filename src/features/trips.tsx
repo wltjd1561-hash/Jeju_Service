@@ -1,11 +1,11 @@
-import { dayAnchors, dayDeadline, privatePickupId, privateStayId, transportAnchors } from '../domain/anchors'
+import { dayAnchors, dayDeadline, isTravelAnchor, privatePickupId, privateStayId, transportAnchors } from '../domain/anchors'
 import { PrivateAnchorPicker, usePrivateAnchors } from './private-anchor'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Bookmark, CalendarPlus, Check as CheckIcon, Copy, Link2, Map as MapIcon, Plus, Route, Save, Send, Sparkles } from 'lucide-react'
 import { Link, Navigate, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, useRemote } from '../app/api'
 import { useApp } from '../app/state'
-import { addDays, asMinutes, minutes, modes, replanSchema, triggers, tripSchema,
+import { addDays, asMinutes, minutes, modes, preferencesSchema, replanSchema, triggers, tripSchema,
   type Day, type Item, type Place, type Preferences, type Replan, type ReplanInput, type RoadLeg, type Snapshot, type Trip, type Warning, type WeatherEvidence } from '../domain/model'
 import { byPlace, constraints, cost, fitDayTimes, itemAt, route, summarizeLegs, totals } from '../domain/planning'
 import { Alert, Arrow, Badge, Check, Confirm, Empty, Field, Load, LocalDate, Modal, Money, PageHead, PlaceCard, RemoteBlock, SearchBox, Select, Warnings, placeName } from '../ui/common'
@@ -192,7 +192,7 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
   const [working, setWorking] = useState(false)
   const [adding, setAdding] = useState(false)
   const [showOptions, setShowOptions] = useState(initial.origin === 'manual' && initial.revision === 0)
-  const [modal, setModal] = useState<'replan' | 'share' | 'history' | null>(null)
+  const [modal, setModal] = useState<'redesign' | 'replan' | 'share' | 'history' | null>(null)
   const [removeItem, setRemoveItem] = useState<string | null>(null)
   const [mobileView, setMobileView] = useState('list')
   const [generatedWarnings, setGeneratedWarnings] = useState(() => initialWarnings.filter(({ key }) =>
@@ -434,6 +434,12 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
     </section>}
     {newManual && toolbar}
     <div className="results-bar"><DayTabs count={trip.days.length} day={index} setDay={i => { setDay(i); select('') }}/><span className="muted"><LocalDate value={current.date}/></span></div>
+    {trip.origin === 'ai' && <div className="actions">
+      <button className="button secondary" disabled={working} onClick={() => { canAutoFit.current = false; setModal('redesign') }}>
+        <Route size={17}/>{t('redesignOptions')}
+      </button>
+      {trip.prefs.checkInAt && <span className="muted">{t('lodgingCheckIn')} {trip.prefs.checkInAt}</span>}
+    </div>}
     {anchorState.loading && <p className="muted" role="status">{t('anchorLoading')}</p>}
     {anchorState.failed && <Alert>{t('anchorResolveFailed')}</Alert>}
     {lateArrival && <Alert>{t('arrivalSegmentLate')} · {anchorLabel(map, finalLeg.from, trip.prefs, locale)}
@@ -501,6 +507,16 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
     {removeItem && <Modal title={t('remove')} onClose={() => setRemoveItem(null)}><p>{t('confirmDelete')}</p>
       <div className="actions"><button className="button secondary" onClick={() => setRemoveItem(null)}>{t('cancel')}</button>
         <button className="button danger-fill" onClick={() => { updateDay(value => ({ ...value, items: value.items.filter(item => item.id !== removeItem) })); setRemoveItem(null) }}>{t('remove')}</button></div></Modal>}
+    {modal === 'redesign' && <RedesignModal trip={trip} map={map} close={() => setModal(null)} apply={(value, notes) => {
+      update(value)
+      setGeneratedWarnings(notes.filter(({ key }) =>
+        !['overlap', 'deadlineConflict', 'hoursConflict', 'hoursUnknown', 'longLeg', 'budgetConflict'].includes(key)))
+      setModal(null)
+      setError('')
+      select('')
+      if (value.prefs.checkInAt !== trip.prefs.checkInAt) setDay(0)
+      notify(t(saved ? 'redesignSave' : 'success'))
+    }}/>}
     {modal === 'replan' && <ReplanModal trip={trip} index={index} close={() => setModal(null)} apply={apply}/>}
     {modal === 'share' && <ShareModal trip={trip} close={() => setModal(null)}/>}
     {modal === 'history' && <HistoryModal trip={trip} close={() => setModal(null)} apply={apply}/>}
@@ -522,6 +538,111 @@ function AddStop({ onClose, select, initialCatalog }: { initialCatalog?: Place['
       <button className="button secondary" onClick={() => select(null, 'meal')}><Plus size={17}/>{t('meal')}</button></div>
   </Modal>
 }
+function RedesignModal({ trip, map, close, apply }: {
+  trip: Trip; map: Map<string, Place>; close: () => void; apply: (trip: Trip, warnings: Warning[]) => void
+}) {
+  const { t, locale } = useApp()
+  const dayLabel = (day: number) => locale === 'en' ? 'Day ' + day : day + t('day')
+  const [lodging, setLodging] = useState(trip.prefs.lodging)
+  const [checkIn, setCheckIn] = useState(trip.prefs.checkInAt ?? '')
+  const [excluded, setExcluded] = useState<string[]>([])
+  const [proposal, setProposal] = useState<{ trip: Trip; warnings: Warning[] }>()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const oldItems = trip.days.flatMap(day => day.items)
+  const pastPlaces = new Set(oldItems.filter(item => item.visit !== 'pending').map(item => item.place))
+  const choices = new Map<string, number[]>()
+  trip.days.forEach((day, index) => {
+    for (const item of day.items) {
+      if (!item.place || !map.has(item.place) || isTravelAnchor(item.place) || pastPlaces.has(item.place)) continue
+      const days = choices.get(item.place) ?? []
+      if (!days.includes(index + 1)) choices.set(item.place, [...days, index + 1])
+    }
+  })
+  const fixedCheckIn = oldItems.some(item => item.place === privateStayId && item.visit !== 'pending')
+  const exclude = [...new Set([...trip.prefs.exclude, ...excluded])]
+  const nextPrefs: Preferences = {
+    ...trip.prefs,
+    dailyAnchors: lodging ? true : trip.prefs.dailyAnchors,
+    lodging,
+    stay: lodging ? null : trip.prefs.stay,
+    checkInAt: lodging ? checkIn || undefined : undefined,
+    required: trip.prefs.required.filter(id => !excluded.includes(id)),
+    exclude,
+  }
+  const changed = excluded.length > 0 || nextPrefs.checkInAt !== trip.prefs.checkInAt
+    || JSON.stringify(lodging) !== JSON.stringify(trip.prefs.lodging)
+  const lodgingChanged = lodging !== trip.prefs.lodging
+  const anchors = usePrivateAnchors({
+    ...trip.prefs, lodging: proposal && lodgingChanged ? proposal.trip.prefs.lodging : undefined,
+    returnPoint: undefined, departurePoint: undefined, pickupPoint: undefined,
+  })
+  const afterMap = new Map(map)
+  if (lodgingChanged) afterMap.delete(privateStayId)
+  for (const place of anchors.places) afterMap.set(place.id, place)
+
+  async function preview() {
+    setError('')
+    if (!preferencesSchema.safeParse(nextPrefs).success) { setError(checkIn > '23:39' ? 'lateCheckIn' : 'invalid'); return }
+    setBusy(true)
+    try {
+      const result = await api<{ trip: Trip; warnings: Warning[] }>('/plans/generate', 'POST', {
+        prefs: nextPrefs, previous: trip, title: trip.title, key: crypto.randomUUID(),
+      })
+      setProposal(result)
+    } catch (error) { setError((error as { code: string }).code) }
+    finally { setBusy(false) }
+  }
+
+  return <Modal title={t(proposal ? 'compare' : 'redesignOptions')} onClose={close}>
+    <Alert>{error ? t(error) : ''}</Alert>
+    {proposal ? <>
+      <ReplanChanges before={trip} after={proposal.trip} map={map} nextMap={afterMap}/>
+      <div className="compare-grid">
+        {([{ data: trip, label: 'before', locations: map }, { data: proposal.trip, label: 'after', locations: afterMap }]).map(({ data, label, locations }) =>
+          <div className="compare-panel" key={label}>
+            <h3>{t(label)}</h3>
+            {data.days.map((day, index) => <details key={day.date} open={index === 0}>
+              <summary>{dayLabel(index + 1)}</summary>
+              <Timeline day={day} prefs={data.prefs} map={locations} selected=""/>
+            </details>)}
+          </div>)}
+      </div>
+      <Warnings warnings={proposal.warnings}/>
+      <div className="actions">
+        <button className="button secondary" onClick={() => setProposal(undefined)}>{t('redesignEdit')}</button>
+        <button className="button primary" onClick={() => apply(proposal.trip, proposal.warnings)}>{t('apply')}</button>
+      </div>
+    </> : <div className="form-stack">
+      {fixedCheckIn ? <p>{t('lodgingCheckIn')} {checkIn}</p> : <>
+        <details className="picker">
+          <summary>{t('redesignLodging')}</summary>
+          <PrivateAnchorPicker scope="lodging" value={lodging} change={value => { setLodging(value); if (!value) setCheckIn('') }}/>
+        </details>
+        <Field label={t('firstCheckIn')}>
+          <input type="time" max="23:39" value={checkIn} disabled={!lodging || busy} onChange={event => setCheckIn(event.target.value)}/>
+        </Field>
+        {!lodging && <p className="muted">{t('chooseLodgingForCheckIn')}</p>}
+      </>}
+      <fieldset className="picker">
+        <legend>{t('redesignExclude')}</legend>
+        <p className="muted">{t('redesignHelp')}</p>
+        {exclude.length === 40 && <p className="notice">{t('redesignExcludeLimit')}</p>}
+        {choices.size ? <div className="form-stack">{[...choices].map(([id, days]) =>
+          <Check key={id} label={placeName(map.get(id), locale) + ' · ' + days.map(dayLabel).join(', ')}
+            checked={exclude.includes(id)}
+            disabled={busy || trip.prefs.exclude.includes(id) || (exclude.length >= 40 && !excluded.includes(id))}
+            onChange={enabled => setExcluded(values => enabled ? [...values, id] : values.filter(value => value !== id))}/>)}</div>
+          : <p className="muted">{t('redesignNoChoices')}</p>}
+      </fieldset>
+      <div className="actions">
+        <button className="button secondary" onClick={close}>{t('cancel')}</button>
+        <button className="button primary" disabled={!changed || busy} onClick={() => void preview()}>{t(busy ? 'generating' : 'redesignPreview')}</button>
+      </div>
+    </div>}
+  </Modal>
+}
+
 function ReplanModal({ trip, index, close, apply }: { trip: Trip; index: number; close: () => void; apply: (trip: Trip) => void }) {
   const { t, places, runtime } = useApp()
   const [value, setValue] = useState<ReplanInput>({ day: index, trigger: 'rain', place: null, delay: 30, now: null })
@@ -579,22 +700,29 @@ function ReplanModal({ trip, index, close, apply }: { trip: Trip; index: number;
       <button className="button primary" disabled={busy} onClick={() => void send()}>{busy && <Load small/>}{t(proposal ? 'apply' : 'compare')}</button></div>
   </Modal>
 }
-function ReplanChanges({ before, after, map }: { before: Trip; after: Trip; map: Map<string, Place> }) {
+function ReplanChanges({ before, after, map, nextMap = map }: {
+  before: Trip; after: Trip; map: Map<string, Place>; nextMap?: Map<string, Place>
+}) {
   const { locale, t } = useApp()
   const old = new Map(before.days.flatMap(day => day.items.map(item => [item.id, { ...item, date: day.date }] as const)))
   const next = new Map(after.days.flatMap(day => day.items.map(item => [item.id, { ...item, date: day.date }] as const)))
-  const label = (item: Item) => item.place ? placeName(map.get(item.place), locale, t('place')) : t(item.kind)
+  const label = (item: Item) => item.place === privateStayId ? t('lodgingCheckIn') : item.place === privatePickupId ? t('rentalPickup')
+    : item.place ? placeName(nextMap.get(item.place) ?? map.get(item.place), locale, t('place')) : t(item.kind)
   const changes = [...next.values()].flatMap(item => {
     const previous = old.get(item.id)
-    if (!previous) return [{ key: 'changeAdded', item, detail: item.reasons.map(t).join(' · ') }]
-    if (previous.time !== item.time || previous.date !== item.date) return [{ key: 'changeTime', item, detail: previous.time + ' → ' + item.time }]
+    if (!previous) return [{ key: 'changeAdded', item, detail: [item.time, ...item.reasons.map(t)].join(' · ') }]
+    if (previous.time !== item.time || previous.date !== item.date) {
+      const changedDay = previous.date !== item.date
+      return [{ key: 'changeTime', item, detail: (changedDay ? previous.date + ' ' : '') + previous.time
+        + ' → ' + (changedDay ? item.date + ' ' : '') + item.time }]
+    }
     return []
   })
   for (const item of old.values()) if (!next.has(item.id)) changes.push({ key: 'changeRemoved', item, detail: '' })
-  const prev = totals(before, map), curr = totals(after, map)
+  const prev = totals(before, map), curr = totals(after, nextMap)
   const format = (n: number, digits = 0) => new Intl.NumberFormat(locale, { signDisplay: 'exceptZero', maximumFractionDigits: digits }).format(n)
   return <div className="card panel change-summary">
-    <h3>{t('changeSummary')}</h3><p className="muted">{format(curr.km - prev.km, 1)} km · {format(curr.minutes - prev.minutes)} {t('minute')} · ₩{format(cost(after, map).total - cost(before, map).total)} · {t('estimated')}</p>
+    <h3>{t('changeSummary')}</h3><p className="muted">{format(curr.km - prev.km, 1)} km · {format(curr.minutes - prev.minutes)} {t('minute')} · ₩{format(cost(after, nextMap).total - cost(before, map).total)} · {t('estimated')}</p>
     {changes.length ? <ul>{changes.map(({ key, item, detail }) => <li key={item.id + key}><strong>{t(key)}</strong> {label(item)} {detail && ' · ' + detail}</li>)}</ul>
       : <p>{t('noChanges')}</p>}
   </div>

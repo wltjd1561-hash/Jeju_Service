@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { fixturePlaces } from '../data/fixtures/places'
 import { dictionaryComplete } from '../src/app/i18n'
 import { addDays, defaultPrefs, localDate, preferencesSchema, tripSchema, type ReplanInput, type RoadLeg } from '../src/domain/model'
-import { adjustedRating, blank, byPlace, constraints, cost, fitDayTimes, generate, itemAt, leg, replan, score, snapshot } from '../src/domain/planning'
+import { adjustedRating, blank, byPlace, constraints, cost, fitDayTimes, generate, itemAt, leg, replan, reviseGeneratedTrip, score, snapshot } from '../src/domain/planning'
 import { kakaoDirections, requestJson } from '../src/server/providers'
 
 const map = byPlace(fixturePlaces)
@@ -25,6 +25,29 @@ test('T02/T03/T04/T05 — candidates, transport, budget and incompatible require
   assert.equal(leg(first, map.get('udo'), 'transit').minutes, null)
   assert.equal(generate({ ...east, required: [], deadline: '09:10' }, fixturePlaces).trip.days.flatMap(day => day.items).length, 0)
   assert(tripSchema.safeParse(trip).success)
+})
+
+test('result redesign preserves visit records and pinned stops but can remove a required stop', () => {
+  const prefs = { ...defaultPrefs(), region: 'east' as const, required: [first.id], breaks: false }
+  const before = blank(prefs, 'test', 'ai')
+  const removed = { ...itemAt(first, 600), locked: true }
+  const completed = { ...itemAt(second, 610), visit: 'done' as const, note: 'visited', actual: 35 }
+  const pinned = { ...itemAt(map.get('seopji')!, 900), locked: true, note: 'reservation' }
+  before.days[0].items = [removed, pinned]
+  before.days[1].items = [completed]
+  before.revision = 2
+  const request = { ...prefs, exclude: [first.id], required: [] }
+  const generated = generate(request, fixturePlaces).trip
+  const revised = reviseGeneratedTrip(before, generated, map)
+  assert.equal(revised.id, before.id)
+  assert.equal(revised.revision, 2)
+  assert.deepEqual(revised.days[0].items.find(item => item.id === pinned.id), pinned)
+  assert.deepEqual(revised.days[1].items.find(item => item.id === completed.id), completed)
+  const visits = revised.days.flatMap(day => day.items)
+  assert.equal(visits.filter(item => item.place === completed.place).length, 1)
+  assert(!visits.some(item => item.place === removed.place))
+  assert(before.days[0].items.includes(removed))
+  assert(tripSchema.safeParse(revised).success)
 })
 
 test('T04/T10 — costs distinguish unknown from free, track group and per-person budgets', () => {

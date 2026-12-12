@@ -10,7 +10,7 @@ import express, { type Request, type Response, type NextFunction } from 'express
 import { z } from 'zod'
 import { anchorReferenceSchema, anchorScopes, defaultPrefs, idSchema, locales, modes, parties, placeSchema, preferencesSchema, ratingSchema, regions, replanSchema, themes, tripSchema,
   type Place, type Replan, type RoadLeg, type SessionUser, type Snapshot, type Trip } from '../domain/model'
-import { adjustedRating, byPlace, constraints, copySnapshot, generate, haversine, replan, score, algorithm, snapshot, totals } from '../domain/planning'
+import { adjustedRating, byPlace, constraints, copySnapshot, generate, haversine, replan, reviseGeneratedTrip, score, algorithm, snapshot, totals } from '../domain/planning'
 import { analytics, filters } from './analytics'
 import { cachedProvider, connections, demoDirections, kakaoDirections, kmaObservations, routeSource, unavailable, weatherSource } from './providers'
 import { digest, json, matches, parse, password, readTripDocument, stamp, Store, token } from './store'
@@ -283,8 +283,12 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
   }))
   api.post('/plans/generate', routeHandler(async req => {
     limit('plan:' + (req.ip ?? 'local'), 45)
-    const input = z.object({ prefs: preferencesSchema, title: z.string().trim().min(1).max(100), key: idSchema }).parse(req.body)
+    const input = z.object({ prefs: preferencesSchema, title: z.string().trim().min(1).max(100), key: idSchema,
+      previous: tripSchema.optional(),
+    }).parse(req.body)
     const prefs = prefsFor(input.prefs)
+    if (input.previous && (input.previous.origin !== 'ai' || input.previous.prefs.start !== prefs.start
+      || input.previous.prefs.end !== prefs.end)) fail(400, 'invalid')
     const places = summary(prefs)
     const ids = new Set(places.map(place => place.id))
     if ([prefs.stay, ...prefs.required].some(id => id && !ids.has(id))
@@ -293,6 +297,16 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
     if (Object.values(privateReferences(prefs)).filter(Boolean).length !== anchors.length) fail(422, 'anchorResolveFailed')
     places.push(...anchors)
     const output = generate(prefs, places, store.quality(prefs), input.title, verifiedSignals(store, places))
+    if (input.previous) {
+      output.trip = reviseGeneratedTrip(input.previous, output.trip, byPlace(places))
+      const scheduled = new Set(output.trip.days.flatMap(day => day.items)
+        .filter(item => item.visit !== 'skipped').map(item => item.place))
+      if (prefs.checkInAt && !output.trip.days[0].items.some(item => item.place === privateAnchorIds.lodging))
+        fail(422, 'checkInDayFull')
+      output.warnings = output.warnings.filter(({ key, place }) => key !== 'noPlan'
+        && !(place && scheduled.has(place) && ['requiredConflict', 'arrivalRequiredConflict', 'seasonUnavailable'].includes(key)))
+      if (![...scheduled].some(id => id && !isTravelAnchor(id))) output.warnings.push({ key: 'noPlan' })
+    }
     if (forecasts) output.trip = await weatherPlan(output.trip, places, forecasts)
     output.trip.run = input.key
     if (prefs.consent) store.event('generation:' + input.key, 'generate', input.key, safeData(output.trip, places))

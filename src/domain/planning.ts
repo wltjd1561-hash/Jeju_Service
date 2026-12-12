@@ -293,6 +293,45 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
   if (prefs.budget !== null && cost(trip, map).unknown > 0) warnings.push({ key: 'budgetUnknown' })
   return { trip, warnings, algorithm }
 }
+export function reviseGeneratedTrip(previous: Trip, generated: Trip, places: Map<string, Place>): Trip {
+  const prefs = generated.prefs
+  const excluded = new Set(prefs.exclude.filter(id => !previous.prefs.exclude.includes(id)))
+  const preserved = new Set(previous.days.flatMap(day => day.items.filter(item => {
+    if (item.visit !== 'pending') return true
+    if (item.place === privateStayId) return false
+    if (item.place === privatePickupId) return Boolean(prefs.pickupPoint)
+    return item.locked && (!item.place || !excluded.has(item.place))
+  })))
+  const preservedPlaces = new Set([...preserved].map(item => item.place).filter(Boolean))
+  const previousPlaces = new Map(previous.days.flatMap(day => day.items).filter(item => item.place && !preserved.has(item))
+    .map(item => [item.place, item]))
+  const reused = new Set<string>()
+  const issues = (day: Day) => new Set(constraints({ ...generated, days: [day], prefs: { ...prefs, required: [], budget: null } }, places)
+    .filter(({ key }) => ['overlap', 'deadlineConflict', 'hoursConflict', 'seasonUnavailable'].includes(key))
+    .map(({ key, place }) => key + ':' + place))
+  const days = generated.days.map((day, index) => {
+    const fixed = previous.days[index].items.filter(item => preserved.has(item))
+    let revised = { ...day, items: [...fixed].sort((a, b) => a.time.localeCompare(b.time)) }
+    const candidates = [...day.items].sort((a, b) => Number(b.place === privateStayId) - Number(a.place === privateStayId))
+    for (const item of candidates) {
+      if (revised.items.length === 30) break
+      if (item.place && preservedPlaces.has(item.place)) continue
+      const old = previousPlaces.get(item.place)
+      const next = old && !reused.has(old.id) ? { ...item, id: old.id, note: old.note } : item
+      const candidate = { ...day, items: [...revised.items, next].sort((a, b) => a.time.localeCompare(b.time)) }
+      // Keep a requested check-in even when it conflicts with an existing appointment.
+      if (fixed.length && item.place !== privateStayId) {
+        const baseline = issues(revised)
+        if ([...issues(candidate)].some(issue => !baseline.has(issue))) continue
+      }
+      revised = candidate
+      reused.add(next.id)
+    }
+    return revised
+  })
+  return { ...previous, prefs, days, weatherChecks: undefined }
+}
+
 export function fitDayTimes(day: Day, prefs: Preferences, places: Map<string, Place>, roads: RoadLeg[], fresh = false) {
   const legs = route(day, places, prefs, roads)
   const incoming = new Map(legs.map(segment => [segment.item, segment]))

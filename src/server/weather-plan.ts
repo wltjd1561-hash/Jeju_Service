@@ -34,6 +34,7 @@ export async function weatherPlan(base: Trip, places: Place[], lookup: ForecastL
   const grids = new Set<string>()
   const visits: Visit[] = []
   for (const day of base.days) for (const item of day.items) {
+    if (item.visit !== 'pending' || visits.length === 56) continue
     const place = item.place ? map.get(item.place) : undefined
     if (!place || place.state !== 'verified' || !['outdoor', 'mixed'].includes(place.setting)
       || !withinForecastWindow(day.date, item.time, now)) continue
