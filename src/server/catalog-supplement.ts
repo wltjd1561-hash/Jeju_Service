@@ -142,7 +142,11 @@ function loadOperationResearch(store: Store) {
 const admissionResearch = z.object({
   checked: z.iso.date(),
   reference: z.url({ protocol: /^https$/ }),
-  places: z.array(admissionInfoSchema.omit({ checked: true }).extend({ id: idSchema, name: z.string().min(1) })),
+  places: z.array(admissionInfoSchema.omit({ checked: true }).extend({
+    id: idSchema, name: z.string().min(1),
+    previousMuseumAdult: admissionInfoSchema.shape.adult.optional(),
+    checked: z.iso.date().optional(),
+  })),
 })
 
 function loadAdmissionResearch(store: Store) {
@@ -153,13 +157,18 @@ function loadAdmissionResearch(store: Store) {
   store.tx(() => {
     if (store.one('SELECT 1 FROM sources WHERE id=?', id)) return
     const current = new Map(store.places(false).map(place => [place.id, place]))
-    for (const { id: placeId, name, ...info } of places) {
+    for (const { id: placeId, name, previousMuseumAdult, checked: reviewed = checked, ...info } of places) {
       const place = current.get(placeId)
-      if (place?.state !== 'verified' || place.names.ko !== name || place.price !== null || place.updated > checked) continue
-      store.upsertPlace({ ...place, price: info.adult, admissionInfo: { ...info, checked } })
+      if (place?.state !== 'verified' || place.names.ko !== name || place.admissionInfo || place.updated > reviewed) continue
+      const eligible = previousMuseumAdult === undefined ? place.price === null
+        : place.price === previousMuseumAdult && !place.operationEvidence?.fee &&
+          place.catalogFacts?.some(fact => fact.provider === 'museum' &&
+            fact.adultPrice === previousMuseumAdult && fact.observed <= reviewed)
+      if (eligible) store.upsertPlace({ ...place, price: info.adult, admissionInfo: { ...info, checked: reviewed } })
     }
     store.run('INSERT INTO sources VALUES(?,?)', id, JSON.stringify({
-      id, url: reference, agency: '제주특별자치도관광협회 및 시설별 공식 안내', updated: checked,
+      id, url: reference, agency: '제주특별자치도관광협회 및 시설별 공식 안내',
+      updated: [checked, ...places.map(place => place.checked ?? checked)].sort().at(-1),
       license: '개별 확인한 입장료 사실 및 출처 링크', notes: 'Individual admission fee research',
     }))
   })

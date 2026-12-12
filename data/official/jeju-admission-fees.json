@@ -52,6 +52,13 @@
       "id": "jto-3117", "name": "헬로키티아일랜드", "adult": 16000, "youth": 15000, "child": 13000,
       "note": "성인 20세 이상, 청소년 14~19세, 어린이 24개월~13세. 20명 이상은 단체 요금이 적용됩니다.",
       "source": "https://www.hellokittyisland.co.kr/information"
+    },
+    {
+      "id": "museum-395c5e879b01c7a", "name": "김택화미술관",
+      "previousMuseumAdult": 7500, "adult": 15000, "youth": 12000, "child": 9000,
+      "note": "제주도민 성인 12,000원. 5세 이하는 무료이며 할인 대상은 증빙이 필요합니다.",
+      "checked": "2026-12-12",
+      "source": "https://kimtekhwa.com/boardPost/109424/38"
     }
   ]
 }
