@@ -89,3 +89,27 @@ test('matched place opens the Visit Jeju supplemental info only on request', asy
   expect(requests).toBe(1)
   await expect(page.getByRole('heading', { name: '오설록티뮤지엄', exact: true, level: 1 })).toBeVisible()
 })
+
+test('TourAPI fee comparison shows conflicting adult fees without changing the existing admission', async ({ page }) => {
+  await page.route('**/api/runtime', route => route.fulfill({ json: { data: {
+    production: true, mapKey: null, directions: false, forecasts: false, tourApiFees: true,
+  }, mode: 'production' } }))
+  let requests = 0
+  await page.route('**/api/places/museum-395c5e879b01c7a/tourapi-fee', route => {
+    requests++
+    return route.fulfill({ json: { mode: 'production', data: {
+      state: 'conflict', current: 7500, candidate: 15000, checked: '2026-12-14T07:00:00Z',
+      source: 'https://www.data.go.kr/data/15101578/openapi.do',
+    } } })
+  })
+  await page.goto('/#/places/museum-395c5e879b01c7a')
+  const compare = page.getByRole('region', { name: '한국관광공사 입장료 비교' })
+  await expect(compare).toBeVisible()
+  expect(requests).toBe(0)
+  await compare.getByRole('button', { name: 'TourAPI 요금 조회' }).click()
+  await expect(compare.getByRole('status')).toHaveText('두 자료의 금액이 다릅니다. 방문 전 운영기관 안내를 확인해 주세요.')
+  await expect(compare).toContainText('7,500')
+  await expect(compare).toContainText('15,000')
+  expect(requests).toBe(1)
+  await expect(page.getByRole('definition').filter({ hasText: '7,500' }).first()).toBeVisible()
+})

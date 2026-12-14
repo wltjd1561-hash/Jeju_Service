@@ -5,7 +5,8 @@ import { haversine } from '../domain/planning'
 import { requestJson } from './providers'
 
 const endpoint = 'https://apis.data.go.kr/B551011/KorService2/'
-export const tourApiFeeSource = 'https://www.data.go.kr/data/15101578/openapi.do'
+export { tourApiFeeSource } from '../domain/tourapi-fees'
+import type { TourApiFeeResult } from '../domain/tourapi-fees'
 const allowedType = z.enum(['12', '14', '28'])
 const location = z.object({
   contentid: z.string().regex(/^\d{1,20}$/),
@@ -95,7 +96,7 @@ export function tourApiFeeLookup(key: string, client = fetch) {
     return rows
   }
 
-  return async (place: Place) => {
+  return async (place: Place): Promise<TourApiFeeResult> => {
     const identity = { id: place.id, name: place.names.ko, current: place.price }
     const names = new Set(nameTerms(place).map(compact).filter(Boolean))
     const entries = await page('locationBasedList2', {
