@@ -43,3 +43,27 @@ test('official analytics keeps the verified count visible when a refresh has fai
   await expect(page.locator('.arrival-card')).toContainText('32,632')
   await expect(page.locator('.arrival-card').getByRole('status')).toContainText('갱신 실패')
 })
+
+test('public source statuses distinguish enabled services from imported data and reference links', async ({ page }) => {
+  let enabled = true
+  await page.route('**/api/runtime', route => route.fulfill({ json: { data: {
+    production: true, mapKey: enabled ? 'test-map' : null, directions: enabled,
+    forecasts: enabled, anchorSearch: enabled ? 'kakao' : 'unavailable',
+  }, mode: 'production' } }))
+  await page.goto('/#/sources')
+  const row = (name: string) => page.getByRole('row').filter({ hasText: name })
+  await expect(row('Kakao Maps')).toContainText('사용 설정됨')
+  await expect(row('Kakao Local API')).toContainText('사용 설정됨')
+  await expect(row('Kakao Mobility')).toContainText('일부 구간 추정')
+  await expect(row('KMA Forecast API')).toContainText('적용은 일정에서 확인')
+  await expect(row('Korea Tourism Data Lab')).toContainText('참고 링크')
+  await expect(row('Visit Jeju Open API')).toContainText('데이터 미연동')
+  await expect(row('Visit Jeju Tourism Content CSV')).toContainText('CSV 일부 반영')
+  await expect(row('Korea Tourism Open API')).toContainText('표본 검증')
+  await expect(row('일별 제주 입도 관광객')).toContainText('2026-12-04')
+
+  enabled = false
+  await page.reload()
+  await expect(row('Kakao Maps')).toContainText('데이터 미연동')
+  await expect(row('KMA Forecast API')).toContainText('데이터 미연동')
+})
