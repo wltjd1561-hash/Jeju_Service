@@ -67,3 +67,25 @@ test('public source statuses distinguish enabled services from imported data and
   await expect(row('Kakao Maps')).toContainText('데이터 미연동')
   await expect(row('KMA Forecast API')).toContainText('데이터 미연동')
 })
+
+test('matched place opens the Visit Jeju supplemental info only on request', async ({ page }) => {
+  await page.route('**/api/runtime', route => route.fulfill({ json: { data: {
+    production: true, mapKey: null, directions: false, forecasts: false, visitJeju: true,
+  }, mode: 'production' } }))
+  let requests = 0
+  await page.route('**/api/places/osm-way-375168060/visit-jeju?*', route => {
+    requests++
+    return route.fulfill({ json: { mode: 'production', data: {
+      data: { title: '오설록티뮤지엄 공식 안내', address: '제주특별자치도 서귀포시 안덕면 신화역사로 15', introduction: null },
+      at: '2026-12-14T07:00:00Z', source: 'https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500457',
+    } } })
+  })
+  await page.goto('/#/places/osm-way-375168060')
+  const fetchOfficial = page.getByRole('button', { name: '공식 정보 조회', exact: true })
+  await expect(fetchOfficial).toBeVisible()
+  expect(requests).toBe(0)
+  await fetchOfficial.click()
+  await expect(page.getByText('오설록티뮤지엄 공식 안내', { exact: true })).toBeVisible()
+  expect(requests).toBe(1)
+  await expect(page.getByRole('heading', { name: '오설록티뮤지엄', exact: true, level: 1 })).toBeVisible()
+})
