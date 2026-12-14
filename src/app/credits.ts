@@ -14,7 +14,7 @@ export const officialSources = [
   ['Korea Tourism Data Lab', 'https://datalab.visitkorea.or.kr', 'statistics', 'sourceReference'],
   ['Visit Jeju Tourism Content CSV', 'https://www.data.go.kr/data/15041982/fileData.do', 'catalog', 'sourceImported'],
   ['Visit Jeju Travel Places CSV', 'https://www.data.go.kr/data/15049995/fileData.do', 'catalog', 'sourceImported'],
-  ['Korea Tourism Open API', 'https://www.data.go.kr/data/15101578/openapi.do', 'catalog', 'sourceSample'],
+  ['Korea Tourism Open API', 'https://www.data.go.kr/data/15101578/openapi.do', 'catalog', 'tourApiFees'],
   ['Kakao Maps', 'https://apis.map.kakao.com/web/guide/', 'map', 'map'],
   ['Kakao Local API', 'https://developers.kakao.com/docs/latest/ko/local/dev-guide', 'catalog', 'anchorSearch'],
   ['Kakao Mobility', 'https://developers.kakaomobility.com/guide/navi-api/start', 'route', 'directions'],

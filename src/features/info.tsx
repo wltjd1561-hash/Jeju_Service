@@ -34,11 +34,12 @@ function SourceTable() {
   const { data, error, loading } = useRemote<TourismArrivals>('/tourism/arrivals')
   const connections = {
     map: Boolean(runtime?.mapKey), directions: runtime?.directions, forecasts: runtime?.forecasts,
-    anchorSearch: runtime?.anchorSearch === 'kakao', visitJeju: runtime?.visitJeju,
+    anchorSearch: runtime?.anchorSearch === 'kakao', visitJeju: runtime?.visitJeju, tourApiFees: runtime?.tourApiFees,
   }
   const status = (kind: typeof officialSources[number][3]) => {
-    if (!(kind === 'map' || kind === 'directions' || kind === 'forecasts' || kind === 'anchorSearch' || kind === 'visitJeju')) return t(kind)
+    if (!(kind === 'map' || kind === 'directions' || kind === 'forecasts' || kind === 'anchorSearch' || kind === 'visitJeju' || kind === 'tourApiFees')) return t(kind)
     if (!runtime) return t(runtimeError ? 'unknown' : 'loading')
+    if (kind === 'tourApiFees') return t(connections[kind] ? 'tourApiFeeConfigured' : 'sourceSample')
     if (!connections[kind]) return t('unconnected')
     if (kind === 'visitJeju') return t('visitJejuConfigured')
     return t(kind === 'forecasts' ? 'sourceForecastConfigured' : kind === 'directions' ? 'sourceRoadConfigured' : 'sourceOn')

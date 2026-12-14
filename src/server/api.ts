@@ -1,3 +1,4 @@
+import { tourApiFeeLookup, tourApiFeeSource } from './tourapi-fees'
 import { visitJejuContentId } from '../domain/visit-jeju'
 import { visitJejuLocale, visitJejuLookup } from './visit-jeju'
 import { anchorPlace, privateAnchorIds, privateReferences, privateScopes, resolvedAnchor, transportAnchor, isTravelAnchor } from '../domain/anchors'
@@ -53,6 +54,8 @@ function routeHandler(handler: (req: Request, res: Response) => unknown) {
 
 export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: AppConfig = { production: false, trustProxy: 0 }, forecastProvider?: ForecastLookup) {
   const api = express.Router()
+  const tourApiKey = process.env.TOUR_API_KEY?.trim()
+  const tourApiFee = tourApiKey ? tourApiFeeLookup(tourApiKey) : null
   const visitJejuKey = process.env.VISIT_JEJU_API_KEY?.trim()
   const visitJeju = visitJejuKey ? visitJejuLookup(visitJejuKey) : null
   const weatherKey = process.env.KMA_SERVICE_KEY
@@ -169,7 +172,7 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
   const release = revision && /^[0-9a-f]{40}$/i.test(revision) ? { revision, startedAt: stamp() } : undefined
   api.get('/health', routeHandler(() => ({ ready: true, connections, release })))
   api.get('/runtime', routeHandler(() => ({ production: config.production,
-    mapKey: config.mapKey ?? null, odsay: config.odsay ?? null, directions: Boolean(directions), forecasts: Boolean(forecasts), anchorSearch: localSearch.source, visitJeju: Boolean(visitJeju) })))
+    mapKey: config.mapKey ?? null, odsay: config.odsay ?? null, directions: Boolean(directions), forecasts: Boolean(forecasts), anchorSearch: localSearch.source, visitJeju: Boolean(visitJeju), tourApiFees: Boolean(tourApiFee) })))
   api.post('/anchors/search', routeHandler(async (req, res) => {
     res.set('Cache-Control', 'private, no-store')
     limit('anchor:' + (req.ip ?? 'local'), 40)
@@ -252,6 +255,20 @@ export function buildApi(store: Store, origin = process.env.APP_ORIGIN, config: 
     return { items: found.slice((page - 1) * perPage, page * perPage), total: found.length, perPage }
   }))
   api.get('/places/catalog', routeHandler(() => availablePlaces()))
+  api.get('/places/:id/tourapi-fee', routeHandler(async req => {
+    const id = pathId(req)
+    const place = availablePlaces().find(item => item.id === id)
+    if (!tourApiFee || !place || place.hidden || place.state !== 'verified') return notFound()
+    limit('tourapi-fee:' + (req.ip ?? 'local'), 5)
+    limit('tourapi-fee:minute', 12)
+    limit('tourapi-fee:day', 120, oneDay)
+    try {
+      const result = await tourApiFee(place)
+      return { state: result.state, current: result.current, candidate: result.candidate, checked: stamp(), source: tourApiFeeSource }
+    } catch {
+      return fail(503, 'tourApiFeeUnavailable')
+    }
+  }))
   api.get('/places/:id/visit-jeju', routeHandler(async req => {
     const id = pathId(req)
     const place = availablePlaces().find(item => item.id === id)

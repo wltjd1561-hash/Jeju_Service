@@ -6,6 +6,7 @@ import { useApp } from '../app/state'
 import { catalogFacilityKeys, localDate, regions, themes, type Place } from '../domain/model'
 import { Alert, Badge, Empty, Favorite, Load, LocalDate, Money, PageHead, Pagination, PlaceCard, PlaceImage, RemoteBlock, SearchBox, Select, placeName } from '../ui/common'
 import { TravelMap, type MapBounds } from '../ui/TravelMap'
+import type { TourApiFeeCheck } from '../domain/tourapi-fees'
 import { visitJejuContentId, type VisitJejuResult } from '../domain/visit-jeju'
 import { AddPlaceToTrip } from './add-place-to-trip'
 
@@ -143,6 +144,28 @@ export default function Explore() {
   </div>
 }
 
+function TourApiAdmission({ id }: { id: string }) {
+  const { t } = useApp()
+  const [requested, setRequested] = useState(false)
+  const result = useRemote<TourApiFeeCheck>(requested ? '/places/' + id + '/tourapi-fee' : null)
+  const fee = (amount: number | null) => amount === null ? t('unknown') : amount === 0 ? t('free') : <Money amount={amount}/>
+  return <section className="place-hours" aria-label={t('tourApiFeeTitle')}>
+    <h2>{t('tourApiFeeTitle')}</h2>
+    {!requested ? <button className="button secondary" type="button" onClick={() => setRequested(true)}>{t('tourApiFeeLookup')}</button>
+      : result.loading ? <Load small/>
+      : result.error || !result.data ? <Alert retry={result.refresh}>{t(result.error || 'tourApiFeeUnavailable')}</Alert>
+      : <>
+        <p role="status">{t('tourApiFee_' + result.data.state)}</p>
+        {result.data.candidate !== undefined && <dl className="facts small-facts">
+          <div><dt>{t('tourApiCurrentFee')}</dt><dd>{fee(result.data.current)}</dd></div>
+          <div><dt>{t('tourApiObservedFee')}</dt><dd>{fee(result.data.candidate)}</dd></div>
+        </dl>}
+        <p><a className="text-link" href={result.data.source} target="_blank" rel="noreferrer">{t('tourApiFeeSource')} <ExternalLink size={14}/></a>
+          {' · '}{t('checkedOn')} <LocalDate value={result.data.checked}/></p>
+      </>}
+  </section>
+}
+
 function VisitJejuDetails({ id }: { id: string }) {
   const { t, locale } = useApp()
   const [requested, setRequested] = useState(false)
@@ -212,6 +235,7 @@ export function PlaceDetail() {
             <p><a className="text-link" href={admission.source} target="_blank" rel="noreferrer">{t('admissionSource')}</a>
               {' · '}{t('checkedOn')} <LocalDate value={admission.checked}/></p>
           </section>}
+          {runtime?.tourApiFees && place.state === 'verified' && <TourApiAdmission key={place.id} id={place.id}/>}
           {evidence && <section className="place-hours">
             <h2>{t(evidence.visited ? 'operationReview' : 'operationResearch')}</h2>
             {evidence.period && <p>{t('operationPeriod')} <LocalDate value={evidence.period.from}/> – <LocalDate value={evidence.period.through}/></p>}

@@ -209,4 +209,5 @@ export type RuntimeInfo = {
   directions: boolean; forecasts: boolean
   anchorSearch?: 'kakao' | 'demo' | 'off'
   visitJeju?: boolean
+  tourApiFees?: boolean
 }
