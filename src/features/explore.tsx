@@ -4,8 +4,9 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useRemote, type Results } from '../app/api'
 import { useApp } from '../app/state'
 import { catalogFacilityKeys, localDate, regions, themes, type Place } from '../domain/model'
-import { Alert, Badge, Empty, Favorite, LocalDate, Money, PageHead, Pagination, PlaceCard, PlaceImage, RemoteBlock, SearchBox, Select, placeName } from '../ui/common'
+import { Alert, Badge, Empty, Favorite, Load, LocalDate, Money, PageHead, Pagination, PlaceCard, PlaceImage, RemoteBlock, SearchBox, Select, placeName } from '../ui/common'
 import { TravelMap, type MapBounds } from '../ui/TravelMap'
+import { visitJejuContentId, type VisitJejuResult } from '../domain/visit-jeju'
 import { AddPlaceToTrip } from './add-place-to-trip'
 
 type ExploreReturn = { path: string; position?: { lat: number; lng: number } | null }
@@ -142,12 +143,29 @@ export default function Explore() {
   </div>
 }
 
+function VisitJejuDetails({ id }: { id: string }) {
+  const { t, locale } = useApp()
+  const [requested, setRequested] = useState(false)
+  const result = useRemote<VisitJejuResult>(requested ? '/places/' + id + '/visit-jeju?locale=' + locale : null)
+  return <section className="place-hours">
+    <h2>{t('visitJejuLiveDetails')}</h2>
+    {!requested ? <button className="button secondary" type="button" onClick={() => setRequested(true)}>{t('visitJejuLookup')}</button>
+      : result.loading ? <Load small/>
+      : result.data?.data && result.data.at && !result.error ? <>
+        <p><strong>{result.data.data.title}</strong>{result.data.data.address && <> · {result.data.data.address}</>}</p>
+        {result.data.data.introduction && <p>{result.data.data.introduction}</p>}
+        <p><a className="text-link" href={result.data.source} target="_blank" rel="noreferrer">{t('officialPlace')} <ExternalLink size={14}/></a>
+          {' · '}{t('checkedOn')} <LocalDate value={result.data.at}/></p>
+      </> : <Alert retry={result.refresh}>{t('visitJejuUnavailable')}</Alert>}
+  </section>
+}
+
 export function PlaceDetail() {
   const { id } = useParams()
   const context = useLocation()
   const previous = (context.state as { explore?: ExploreReturn } | null)?.explore
   const back = previous && /^\/explore(?:\?|$)/.test(previous.path) ? previous.path : '/explore'
-  const { t, locale } = useApp()
+  const { t, locale, runtime } = useApp()
   const data = useRemote<Place>('/places/' + id)
   const [params, setParams] = useSearchParams()
   function setAdd(open: boolean) {
@@ -229,6 +247,7 @@ export function PlaceDetail() {
           {place.description && <p>{place.description[locale] || place.description.ko}</p>}
           {place.infoDeskAccessible && <p className="muted">{t('infoDeskAccessible')}</p>}
           {place.island && <Alert>{t('islandConflict')}</Alert>}
+          {runtime?.visitJeju && visitJejuContentId(place) && <VisitJejuDetails key={place.id} id={place.id}/>}
           <details className="place-hours place-sources">
             <summary>{t('placeSources')}</summary>
             <div className="actions"><Badge tone="amber">{t(place.state)}</Badge><span className="muted">{t('updated')} <LocalDate value={place.updated}/></span></div>
