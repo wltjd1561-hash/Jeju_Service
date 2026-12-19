@@ -134,6 +134,7 @@ export const weatherEvidenceSchema = z.object({
   from: z.literal('https://www.data.go.kr/data/15084084/openapi.do'),
   issuedAt: z.iso.datetime().optional(), validAt: z.iso.datetime(), checkedAt: z.iso.datetime(),
   precipitation: z.enum(['0', '1', '2', '3', '4']).nullable(), wind: z.number().nonnegative().nullable(),
+  temperature: z.number().optional(), sky: z.enum(['clear', 'partlyCloudy', 'mostlyCloudy', 'overcast']).optional(),
 })
 export type WeatherEvidence = z.infer<typeof weatherEvidenceSchema>
 const weatherDecisionSchema = z.object({

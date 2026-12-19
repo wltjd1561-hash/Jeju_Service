@@ -102,6 +102,8 @@ test('P03 — KMA forecast is keyed to KST and keeps out-of-range weather unknow
     return Response.json({ response: { header: { resultCode: '00' }, body: { items: { item: [
       { category: 'PTY', fcstValue: '1', fcstDate: '20261204', fcstTime: '1900' },
       { category: 'WSD', fcstValue: '8.2', fcstDate: '20261204', fcstTime: '1900' },
+      { category: 'TMP', fcstValue: '-2', fcstDate: '20261204', fcstTime: '1900' },
+      { category: 'SKY', fcstValue: '4', fcstDate: '20261204', fcstTime: '1900' },
     ] } } } })
   }, () => new Date('2026-12-04T08:40:00Z'))
   const place = { lat: 33.4996, lng: 126.5312 }
@@ -109,6 +111,8 @@ test('P03 — KMA forecast is keyed to KST and keeps out-of-range weather unknow
   const result = await forecast(place, '2026-12-04', '19:10')
   assert(result && weatherRisk(result))
   assert.equal(result.validAt, '2026-12-04T10:00:00.000Z')
+  assert.equal(result.temperature, -2)
+  assert.equal(result.sky, 'overcast')
   assert.equal(await forecast(place, '2026-12-10', '19:10'), null)
   assert.equal(calls, 1)
 })
