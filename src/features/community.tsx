@@ -85,19 +85,25 @@ export function Publish() {
   const { t, user, sessionLoading } = useApp()
   const [params] = useSearchParams()
   const trips = useRemote<Trip[]>(user ? '/trips' : null)
+  const requestedTrip = params.get('trip')
   return <div className="shell page">
     <Link className="text-link back-link" to="/community"><ArrowLeft size={18}/>{t('community')}</Link>
     <PageHead title={t('publish')}>{t('sharePreview')}</PageHead>
     {!user && !sessionLoading && <Empty action={<Link className="button primary" to="/login" state={{ back: '/community/new?' + params.toString() }}>{t('login')}</Link>}>{t('loginToContinue')}</Empty>}
     {sessionLoading && <Load/>}
-    {user && <RemoteBlock remote={trips}>{data => data.length ? <PublishForm trips={data} preselected={params.get('trip')}/>
-      : <Empty action={<Link className="button primary" to="/trips/new">{t('manual')}</Link>}>{t('noTrips')}</Empty>}</RemoteBlock>}
+    {user && <RemoteBlock remote={trips}>{data => {
+      const initialTrip = requestedTrip === null ? data[0] : data.find(trip => trip.id === requestedTrip)
+      if (initialTrip) return <PublishForm key={requestedTrip ?? ''} trips={data} initialTrip={initialTrip}/>
+      return requestedTrip !== null
+        ? <Empty action={<Link className="button primary" to="/trips">{t('trips')}</Link>}>{t('notFound')}</Empty>
+        : <Empty action={<Link className="button primary" to="/trips/new">{t('manual')}</Link>}>{t('noTrips')}</Empty>
+    }}</RemoteBlock>}
   </div>
 }
-function PublishForm({ trips, preselected }: { trips: Trip[]; preselected: string | null }) {
+function PublishForm({ trips, initialTrip }: { trips: Trip[]; initialTrip: Trip }) {
   const { t, places, notify } = useApp()
   const nav = useNavigate()
-  const [trip, setTrip] = useState(() => trips.find(trip => trip.id === preselected) ?? trips[0])
+  const [trip, setTrip] = useState(initialTrip)
   const [value, setValue] = useState<PostFields>({ title: trip.title, description: '', tags: trip.prefs.interests, travelled: false })
   const [selected, setSelected] = useState(trip.days.map((_, index) => index))
   const [key] = useState(() => crypto.randomUUID())
