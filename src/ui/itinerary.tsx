@@ -2,7 +2,7 @@ import { anchorPlace, dayAnchors, privateAnchor, privateArrivalId, privateDepart
 import { useEffect, useEffectEvent, useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, Clock3, Coffee, ExternalLink, Map as MapIcon, MapPin, Pencil, Route, Trash2, Utensils } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { useApp } from '../app/state'
 import { asMinutes, minutes, type Day, type Item, type Place, type Preferences, type RoadLeg, type Snapshot, type Trip } from '../domain/model'
 import { byPlace, cost, findPlace, leg, route, summarizeLegs, windowsFor } from '../domain/planning'
@@ -110,9 +110,10 @@ export function anchorLabel(map: Map<string, Place>, id: string | null, prefs: P
   return placeName(anchorPlace(map, id), locale,
     (id === privateStayId ? prefs.lodging?.query : id === privateArrivalId ? prefs.returnPoint?.query : id === privateDepartureId ? prefs.departurePoint?.query : id === privatePickupId ? prefs.pickupPoint?.query : undefined) ?? fallback)
 }
-export function Timeline({ day, prefs, map, selected, select, editing, change, move, remove, dayCount, dayIndex, onMoveDay, roads, busArrival, emptyAction }: {
+export function Timeline({ day, prefs, map, selected, select, editing, change, move, remove, dayCount, dayIndex, onMoveDay, roads, busArrival, emptyAction, onOpenPlace }: {
   day: Day; prefs: Preferences; map: Map<string, Place>; selected: string; select?: (id: string) => void;
   roads?: RoadLeg[]; busArrival?: BusArrivalLookup; editing?: boolean; change?: (id: string, patch: Partial<Item>) => void; move?: (id: string, direction: number) => void;
+  onOpenPlace?: (event: MouseEvent<HTMLAnchorElement>) => void;
   emptyAction?: ReactNode; remove?: (id: string) => void; dayCount?: number; dayIndex?: number; onMoveDay?: (id: string, to: number) => void;
 }) {
   const { t, locale } = useApp()
@@ -166,7 +167,7 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
           <div className="stop-content">
             <p className="stop-time"><Clock3 size={14}/><VisitTime start={item.time} duration={item.duration}/>{item.locked && <Badge>{t('locked')}</Badge>}</p>
             <div className="stop-place">
-              <h3>{place && !activity ? <Link to={'/places/' + place.id}>{name}</Link> : name}</h3>
+              <h3>{place && !activity ? <Link to={'/places/' + place.id} onClick={onOpenPlace}>{name}</Link> : name}</h3>
               {place && !activity && !windowsFor(place, day.date) && <Badge tone="amber">{t('hoursUnknown')}</Badge>}
             </div>
             {activity ? <p className="muted">{location}{place?.address && place.address !== location && ' · ' + place.address}
@@ -268,6 +269,22 @@ export function PublicItinerary({ snapshot }: { snapshot: Snapshot }) {
       <aside className="editor-map"><TravelMap points={points} selected={selected} pick={setSelected} connect/></aside>
     </div>
   </>
+}
+
+export function TripSummary({ trip, id }: { trip: Trip; id?: string }) {
+  const { locale, places, t } = useApp()
+  const map = byPlace(places)
+  const names = [...new Set(trip.days.flatMap(day => day.items.flatMap(item => {
+    if (!item.place || item.visit === 'skipped' || privateAnchor(item.place) || item.place === trip.prefs.stay) return []
+    const place = map.get(item.place)
+    return place ? [placeName(place, locale)] : []
+  })))].slice(0, 2)
+  const changed = new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(trip.updated))
+  return <small className="muted trip-card-summary" id={id}>
+    <span><LocalDate value={trip.prefs.start}/>{trip.prefs.end !== trip.prefs.start && <> – <LocalDate value={trip.prefs.end}/></>} · {t(trip.prefs.mode)}</span>
+    {!!names.length && <span>{names.join(' · ')}</span>}
+    <span>{t('updated')} <time dateTime={trip.updated}>{changed}</time></span>
+  </small>
 }
 
 export function TripCard({ trip, actions }: { trip: Trip; actions: ReactNode }) {

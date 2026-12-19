@@ -12,7 +12,7 @@ import { PublicItinerary } from '../ui/itinerary'
 
 
 export default function Community() {
-  const { t } = useApp()
+  const { t, user } = useApp()
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const [search, setSearch] = useState(q)
@@ -61,7 +61,10 @@ export default function Community() {
         : filtered && !all.data ? <Load/>
         : hasPosts ? <Empty action={<button className="button secondary" onClick={() => { setSearch(''); setParams({}) }}>{t('clear')}</button>}>
           {t('noResults')}
-        </Empty> : <Empty action={<Link className="button secondary" to="/plan">{t('makeTrip')}<Arrow/></Link>}>{t('communityFirstPost')}</Empty>}
+        </Empty> : <Empty action={<div className="actions">
+          <Link className="button primary" to={user ? '/community/new' : '/trips'}>{t(user ? 'publish' : 'savedTrips')}<Arrow/></Link>
+          <Link className="button secondary" to="/plan">{t('makeTrip')}<Arrow/></Link>
+        </div>}>{t('communityFirstPost')}</Empty>}
       <Pagination data={data} page={Number(params.get('page') || '1')} setPage={value => change('page', String(value))}/>
     </>}</RemoteBlock>
   </div>
@@ -96,7 +99,10 @@ export function Publish() {
       if (initialTrip) return <PublishForm key={requestedTrip ?? ''} trips={data} initialTrip={initialTrip}/>
       return requestedTrip !== null
         ? <Empty action={<Link className="button primary" to="/trips">{t('trips')}</Link>}>{t('notFound')}</Empty>
-        : <Empty action={<Link className="button primary" to="/trips/new">{t('manual')}</Link>}>{t('noTrips')}</Empty>
+        : <Empty action={<div className="actions">
+          <Link className="button primary" to="/trips">{t('trips')}</Link>
+          <Link className="button secondary" to="/plan">{t('makeTrip')}</Link>
+        </div>}>{t('publishNeedsSavedTrip')}</Empty>
     }}</RemoteBlock>}
   </div>
 }

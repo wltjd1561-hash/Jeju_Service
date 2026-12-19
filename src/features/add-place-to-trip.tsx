@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api, useRemote } from '../app/api'
 import { useApp } from '../app/state'
 import type { Place, Trip } from '../domain/model'
+import { TripSummary } from '../ui/itinerary'
 import { Alert, Check, Load, Modal, Select } from '../ui/common'
 import { addToDraft, draftPath, listDrafts, newManualDraft, saveDraft, savedDraft } from './trip-draft'
 
@@ -85,7 +86,7 @@ export function AddPlaceToTrip({ place, onClose, preferSaved }: { place: Place; 
   function option(value: Trip, kind: 'draft' | 'saved') {
     return <label className="trip-destination" key={value.id}>
       <input type="radio" name="trip-destination" checked={target?.kind === kind && target.id === value.id} onChange={() => pick({ kind, id: value.id })}/>
-      <span><strong>{value.title || t('defaultTitle')}</strong><small>{kind === 'draft' && draftName(value) + ' · '}{duration(value)}</small></span>
+      <span><strong>{value.title || t('defaultTitle')}</strong><small>{kind === 'draft' && draftName(value) + ' · '}{duration(value)}</small><TripSummary trip={value}/></span>
     </label>
   }
   function rememberSelection() {

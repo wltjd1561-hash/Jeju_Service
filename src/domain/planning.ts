@@ -283,7 +283,7 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
         end = asMinutes(meal.time) + meal.duration
         hadLunch = true
       } else if (report) {
-        warnings.push({ key: meal ? 'mealBudgetUnavailable' : 'mealWindowUnavailable' })
+        warnings.push({ key: meal ? 'mealBudgetUnavailable' : 'mealWindowUnavailable', date: day.date })
       }
     }
     if (checkIn && checkInTime !== null) {
