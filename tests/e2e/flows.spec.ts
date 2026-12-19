@@ -198,6 +198,7 @@ test('T11/T12/T14–T20/T24 — publish, two accounts, reviews, moderation and s
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: '변경안 비교' }).click()
   await expect(dialog.getByRole('heading', { name: '변경 후' })).toBeVisible()
+  await expect(dialog.getByText('시연용 날씨 조건', { exact: true })).toBeVisible()
   await dialog.getByRole('button', { name: '취소' }).click()
   await expect(page.locator('.timeline-item').first()).toContainText('성산일출봉')
   await page.getByRole('button', { name: '일정 재설계', exact: true }).click()

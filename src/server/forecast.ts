@@ -2,6 +2,8 @@ import { z } from 'zod'
 import type { Place, WeatherEvidence } from '../domain/model'
 import { requestJson, weatherSource } from './providers'
 
+const skyLabels = { '1': 'clear', '2': 'partlyCloudy', '3': 'mostlyCloudy', '4': 'overcast' } as const
+
 const forecastResponse = z.object({ response: z.object({
   header: z.object({ resultCode: z.string() }),
   body: z.object({ items: z.object({ item: z.array(z.object({
@@ -72,7 +74,7 @@ export function kmaForecast(key: string, client = fetch, clock = () => new Date(
         ? read.data.response.body?.items.item ?? [] : []
       const hours = new Map<string, Map<string, string>>()
       for (const row of rows) {
-        if (!['PTY', 'WSD'].includes(row.category)) continue
+        if (!['PTY', 'WSD', 'TMP', 'SKY'].includes(row.category)) continue
         const key = row.fcstDate + row.fcstTime
         if (!hours.has(key)) hours.set(key, new Map())
         hours.get(key)!.set(row.category, row.fcstValue)
@@ -97,11 +99,16 @@ export function kmaForecast(key: string, client = fetch, clock = () => new Date(
     if (!grid || !values) return null
     const pty = values.get('PTY')
     const wind = values.get('WSD')
+    const tmp = values.get('TMP')
+    const skyCode = values.get('SKY')
+    const degrees = tmp && /^-?\d+(?:\.\d+)?$/.test(tmp) ? Number(tmp) : undefined
+    const temperature = degrees !== undefined && Math.abs(degrees) <= 80 ? degrees : undefined
+    const sky = skyCode && Object.hasOwn(skyLabels, skyCode) ? skyLabels[skyCode as keyof typeof skyLabels] : undefined
     const precipitation = (['0', '1', '2', '3', '4'] as const).find(code => code === pty) ?? null
     const speed = wind && /^\d+(?:\.\d+)?$/.test(wind) ? Number(wind) : null
     if (precipitation === null && speed === null) return null
     return { from: weatherSource, issuedAt, validAt: forecastHour(day, time).toISOString(),
-      checkedAt: grid.checkedAt, precipitation, wind: speed }
+      checkedAt: grid.checkedAt, precipitation, wind: speed, ...(temperature !== undefined && { temperature }), ...(sky && { sky }) }
   }
 }
 export type ForecastLookup = ReturnType<typeof kmaForecast>
