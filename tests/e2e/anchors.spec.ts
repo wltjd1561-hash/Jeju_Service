@@ -328,6 +328,7 @@ test('AI results can add and change check-in and exclude a stop with a review be
   await preview.click()
   await dialog.getByRole('button', { name: '변경 적용' }).click()
   await expect(checkIn).toContainText('15:00–15:20')
+  await expect(page.getByText('저장하지 않은 변경 사항', { exact: true })).toHaveCount(0)
   await expect(page.locator('.timeline-panel')).not.toContainText(label)
   await page.reload()
   await expect(checkIn).toContainText('15:00–15:20')

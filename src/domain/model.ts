@@ -187,7 +187,7 @@ export const replanSchema = z.object({
   delay: z.number().int().min(5).max(180), now: time.nullable(), preferences: preferencesSchema.optional(),
 })
 export type ReplanInput = z.infer<typeof replanSchema>
-export type Warning = { key: string; place?: string }
+export type Warning = { key: string; place?: string; date?: string }
 export type Replan = { id: string; trip: Trip; warnings: Warning[]; base: number; trigger: string; weather?: WeatherEvidence }
 export const statSchema = z.object({
   id: idSchema, source: z.url({ protocol: /^https$/ }), agency: z.string().min(1).max(100),

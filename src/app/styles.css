@@ -607,3 +607,5 @@ dialog .map-plane { height: 216px; }
 .picker-results .place-picker-option { display: grid; gap: 2px; text-align: start; }
 .place-picker-option small { color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
 .planner-condition-summary { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .875rem; }
+
+.trip-card-summary { display: grid; gap: 3px; margin-block: 5px; overflow-wrap: anywhere; }

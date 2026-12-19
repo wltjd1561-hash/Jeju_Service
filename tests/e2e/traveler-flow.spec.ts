@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { defaultPrefs } from '../../src/domain/model'
-import { blank } from '../../src/domain/planning'
+import { defaultPrefs, type Place } from '../../src/domain/model'
+import { blank, itemAt } from '../../src/domain/planning'
 
 for (const width of [1440, 390]) test('traveler home starts a trip and searches places at ' + width + 'px', async ({ page, request }) => {
   await page.setViewportSize({ width, height: 844 })
@@ -42,6 +42,7 @@ test('public posts control empty-state filters, home share visibility and return
   await expect(page.locator('.post-card')).toHaveCount(0)
   await page.goto('/#/community')
   await expect(page.locator('main').getByRole('link', { name: '일정 만들기', exact: true })).toBeVisible()
+  await expect(page.locator('main').getByRole('link', { name: '저장된 일정', exact: true })).toHaveAttribute('href', '#/trips')
   await expect(page.locator('main').getByRole('searchbox')).toHaveCount(0)
   await page.unroute('**/api/community?**')
   await page.reload()
@@ -77,6 +78,42 @@ test('my trips distinguishes same-title drafts and guides saving before replanni
   await expect(page.locator('.trip-card-details').first()).toBeVisible()
   await page.getByRole('link', { name: '관심 장소', exact: true }).click()
   await expect(page.getByRole('heading', { name: '이어서 편집할 초안' })).toHaveCount(0)
+})
+
+test('day-specific lunch, browser storage and position after viewing a place', async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 650 })
+  const catalog = (await (await request.get('/api/places/catalog')).json()).data as Place[]
+  const summit = catalog.find(place => place.id === 'seongsan')!
+  const coast = catalog.find(place => place.id === 'seopji')!
+  const trip = blank({ ...defaultPrefs(), catalog: 'demo' }, '시연용 제주 일정', 'ai')
+  trip.days[0].items = [itemAt(summit, 540), itemAt(coast, 820)]
+  trip.days[1].items = [itemAt(summit, 540), itemAt(null, 690, 'meal'), itemAt(coast, 820)]
+  await page.addInitScript(draft => {
+    const key = 'jeju.tripDraft.' + draft.id
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(draft))
+  }, trip)
+  await page.goto('/#/trips/new?draft=1&id=' + trip.id)
+  await expect(page.getByRole('status').filter({ hasText: '이 브라우저에 초안 저장됨' })).toContainText('로그인이 필요합니다.')
+  await expect(page.getByText('1일차 · 점심시간이 일정에 없습니다', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '점심 30분 추가' }).click()
+  await expect(page.locator('.timeline-item').filter({ hasText: '식당 미정' })).toContainText('11:30–12:00')
+  await expect(page.getByText(/점심시간이 일정에 없습니다/)).toHaveCount(0)
+  const second = page.getByRole('button', { name: '2일차', exact: true })
+  await second.click()
+  await expect(page.getByText(/점심시간이 일정에 없습니다/)).toHaveCount(0)
+  const link = page.locator('.timeline').getByRole('link', { name: '섭지코지', exact: true })
+  await link.scrollIntoViewIfNeeded()
+  const y = await page.evaluate(() => window.scrollY)
+  expect(y).toBeGreaterThan(0)
+  await link.click()
+  await expect(page.getByRole('heading', { level: 1, name: '섭지코지' })).toBeVisible()
+  await page.goBack()
+  await expect(second).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(y - 120)
+  await page.getByRole('button', { name: '저장', exact: true }).click()
+  await expect(page.getByText(/로그인하면 같은 일정으로 돌아갑니다/)).toBeVisible()
+  await page.getByRole('button', { name: '여행자 A', exact: true }).click()
+  await expect(second).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('invalid intermediate edit preserves the last recoverable trip draft', async ({ page }) => {

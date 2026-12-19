@@ -9,7 +9,7 @@ import { addDays, asMinutes, minutes, modes, preferencesSchema, replanSchema, tr
   type Day, type Item, type Place, type Preferences, type Replan, type ReplanInput, type RoadLeg, type Snapshot, type Trip, type Warning, type WeatherEvidence } from '../domain/model'
 import { byPlace, constraints, cost, fitDayTimes, itemAt, route, summarizeLegs, totals } from '../domain/planning'
 import { Alert, Arrow, Badge, Check, Confirm, Empty, Field, Load, LocalDate, Modal, Money, PageHead, PlaceCard, RemoteBlock, SearchBox, Select, Warnings, placeName } from '../ui/common'
-import { anchorLabel, CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TravelNote, TripCard, useRoadRoute } from '../ui/itinerary'
+import { anchorLabel, CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TravelNote, TripCard, TripSummary, useRoadRoute } from '../ui/itinerary'
 import { useBusKey, type CheckedBusRoute } from '../ui/BusLeg'
 import { CheckInField, PlacePicker, PreferencesFields } from './planner'
 import { addToDraft, clearDraft, draftPath, draftWasRemoved, listDrafts, newManualDraft, saveDraft, savedDraft } from './trip-draft'
@@ -102,8 +102,10 @@ export function Trips() {
         return <article className="card trip-card" key={draft.id}>
           <p><Badge tone="amber">{caption}</Badge></p>
           <h3>{title}</h3>
+          <TripSummary trip={draft} id={'draft-summary-' + draft.id}/>
           <div className="actions">
-            <Link className="button primary small" to={draftPath(draft.id)} aria-label={t('resumeDraft') + ' · ' + title + ' · ' + caption}>
+            <Link className="button primary small" to={draftPath(draft.id)} aria-label={t('resumeDraft') + ' · ' + title + ' · ' + caption}
+              aria-describedby={'draft-summary-' + draft.id}>
               {t('resumeDraft')}<Arrow/>
             </Link>
             <Confirm label={t('deleteDraft')} run={() => removeDraft(draft.id)}>
@@ -143,13 +145,16 @@ export function Trips() {
   </div>
 }
 
+let tripPlaceReturn: { key: string; day: number; y: number } | undefined
+
 export function TripRoute() {
   const { id } = useParams()
   const { t, user, sessionLoading, places, catalogError, reloadCatalog } = useApp()
   const [params] = useSearchParams()
   const dayNumber = Number(params.get('day'))
-  const initialDay = Number.isSafeInteger(dayNumber) && dayNumber > 0 ? dayNumber - 1 : 0
   const location = useLocation()
+  const returning = tripPlaceReturn?.key === location.key ? tripPlaceReturn : undefined
+  const initialDay = returning?.day ?? (Number.isSafeInteger(dayNumber) && dayNumber > 0 ? dayNumber - 1 : 0)
   const fromState = location.state as { draft?: Trip; warnings?: Warning[] } | null
   const data = useRemote<Trip>(id && user ? '/trips/' + id : null)
   if (!id) {
@@ -160,7 +165,7 @@ export function TripRoute() {
       const restored = savedDraft(draftId ?? undefined) ?? fallback
       if (restored) {
         const generated = fallback && tripSchema.safeParse({ ...fallback, updated: restored.updated })
-        return <TripEditor key={restored.id} initial={restored} initialDay={initialDay} initialWarnings={fromState?.warnings}
+        return <TripEditor key={restored.id} initial={restored} initialDay={initialDay} returnScroll={returning?.y} initialWarnings={fromState?.warnings}
           fresh={restored.origin === 'ai' && !!generated?.success && JSON.stringify(restored) === JSON.stringify(generated.data)}/>
       }
       return <div className="shell page"><Empty action={<Link className="button primary" to="/trips">{t('trips')}</Link>}>{t('notFound')}</Empty></div>
@@ -168,7 +173,7 @@ export function TripRoute() {
     return <NewTrip key={location.key} place={places.find(place => place.id === params.get('place'))}/>
   }
   if (!user) return <div className="shell page">{sessionLoading ? <Load/> : <Empty action={<Link className="button primary" to="/login" state={{ back: location.pathname + location.search }}>{t('login')}</Link>}>{t('loginToContinue')}</Empty>}</div>
-  return <RemoteBlock remote={data}>{trip => <TripEditor key={trip.id + ':' + trip.revision} initial={trip} initialDay={initialDay} updateRemote={data.setData} refresh={data.refresh}/>}</RemoteBlock>
+  return <RemoteBlock remote={data}>{trip => <TripEditor key={trip.id + ':' + trip.revision} initial={trip} initialDay={initialDay} returnScroll={returning?.y} updateRemote={data.setData} refresh={data.refresh}/>}</RemoteBlock>
 }
 
 function NewTrip({ place }: { place?: Place }) {
@@ -182,12 +187,22 @@ function NewTrip({ place }: { place?: Place }) {
   return <Navigate replace to={draftPath(draft.id)} state={{ draft }}/>
 }
 
-function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = false, updateRemote, refresh }: {
-  initial: Trip; initialDay?: number; fresh?: boolean; initialWarnings?: Warning[]; updateRemote?: (trip: Trip) => void; refresh?: () => void
+function TripEditor({ initial, initialWarnings = [], initialDay = 0, returnScroll, fresh = false, updateRemote, refresh }: {
+  initial: Trip; initialDay?: number; returnScroll?: number; fresh?: boolean; initialWarnings?: Warning[]; updateRemote?: (trip: Trip) => void; refresh?: () => void
 }) {
   const { t, locale, places, user, notify, catalogError, reloadCatalog, runtime } = useApp()
   const [trip, setTrip] = useState(initial)
   const [lastSaved, setLastSaved] = useState(initial)
+  const [draftStored, setDraftStored] = useState(() => Boolean(!initial.revision && savedDraft(initial.id)))
+  const location = useLocation()
+  useEffect(() => {
+    if (returnScroll === undefined) return
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo(0, returnScroll)
+      if (tripPlaceReturn?.key === location.key) tripPlaceReturn = undefined
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [location.key, returnScroll])
   const [day, setDay] = useState(initialDay)
   const [selected, select] = useState('')
   const [error, setError] = useState('')
@@ -203,6 +218,7 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
   const busKey = useBusKey()
   const [adjustments, setAdjustments] = useState<string[]>([])
   const [gapNotice, setGapNotice] = useState('')
+  const [lunchNoGap, setLunchNoGap] = useState(false)
   const canAutoFit = useRef(fresh)
   const nav = useNavigate()
   const anchorState = usePrivateAnchors(trip.prefs)
@@ -251,17 +267,18 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
   const otherIssues = warnings.filter(({ key, place }) => !place || !missingRequired.includes(place) || !requiredWarningKeys.includes(key))
   const remaining = current.items.filter(item => item.visit === 'pending' && item.place)
   useEffect(() => {
-    if (!dirty) return
+    if (!dirty || (!saved && draftStored)) return
     const warn = (event: BeforeUnloadEvent) => event.preventDefault()
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
+  }, [dirty, draftStored, saved])
   function autoFitRoads(legs: RoadLeg[]) {
     if (!canAutoFit.current || anchorState.failed) return
     const adjusted = fitDayTimes(current, trip.prefs, map, legs, true)
     if (adjusted === current) return
     const next = { ...trip, days: trip.days.map((value, i) => i === index ? adjusted : value) }
     if (!saveDraft(next)) return
+    setDraftStored(true)
     setTrip(next)
     setLastSaved(next)
     setAdjustments(dates => [...new Set([...dates, current.date])])
@@ -270,9 +287,12 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
     canAutoFit.current = false
     setAdjustments([])
     setGapNotice('')
-    if (!next.revision && next !== trip) saveDraft(next)
+    setLunchNoGap(false)
+    const stored = !next.revision && next !== trip ? saveDraft(next) : false
+    if (!next.revision && next !== trip) setDraftStored(stored)
     setTrip(next)
     setGeneratedWarnings([])
+    return stored
   }
   function updateDay(change: (day: Day) => Day) {
     update({ ...trip, days: trip.days.map((value, i) => i === index ? change(value) : value) })
@@ -317,8 +337,8 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
     canAutoFit.current = false
     setError('')
     if (!user) {
-      saveDraft(trip)
-      nav('/login', { state: { back: draftPath(trip.id) + (index ? '&day=' + (index + 1) : '') } })
+      if (!saveDraft(trip)) { setError('draftStorageFailed'); return }
+      nav('/login', { state: { back: draftPath(trip.id) + (index ? '&day=' + (index + 1) : ''), savingTrip: true } })
       return
     }
     if (method !== 'delete' && !tripSchema.safeParse(trip).success) { setError('invalid'); return }
@@ -390,7 +410,31 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
   }
   const newManual = trip.origin === 'manual' && !saved
   const timeWarnings = otherIssues.filter(({ key }) => ['overlap', 'deadlineConflict', 'arrivalRequiredConflict', 'requiredConflict', 'hoursConflict', 'islandConflict', 'seasonUnavailable', 'preserveConflict'].includes(key))
-  const otherWarnings = otherIssues.filter(({ key }) => key !== 'hoursUnknown' && !timeWarnings.some(warning => warning.key === key))
+  const mealWarningKeys = ['mealWindowUnavailable', 'mealBudgetUnavailable']
+  const otherWarnings = otherIssues.filter(({ key }) => key !== 'hoursUnknown' && !mealWarningKeys.includes(key)
+    && !timeWarnings.some(warning => warning.key === key))
+  const needsLunch = trip.origin === 'ai' && trip.prefs.breaks &&
+    current.items.some(item => item.visit !== 'skipped' && item.place && !isTravelAnchor(item.place)) &&
+    !current.items.some(item => item.kind === 'meal' && item.visit !== 'skipped' && asMinutes(item.time) >= 690 &&
+      asMinutes(item.time) + item.duration <= 840)
+  const lunchBudget = generatedWarnings.some(warning => warning.key === 'mealBudgetUnavailable' && warning.date === current.date)
+  function addLunch() {
+    const duration = 30
+    const active = current.items.filter(item => item.visit !== 'skipped').sort((a, b) => a.time.localeCompare(b.time))
+    let previousEnd = 690
+    for (const item of [...active, null]) {
+      const buffer = item ? segments.find(segment => segment.item === item.id)?.minutes ?? 0 : arrivalMinutes ?? 0
+      const limit = Math.min(840, (item ? asMinutes(item.time) : cutoff) - buffer)
+      if (previousEnd + duration <= limit && current.items.length < 30) {
+        const meal = { ...itemAt(null, previousEnd, 'meal'), duration }
+        setError('')
+        updateDay(value => ({ ...value, items: [...value.items, meal].sort((a, b) => a.time.localeCompare(b.time)) }))
+        return
+      }
+      if (item) previousEnd = Math.max(previousEnd, asMinutes(item.time) + item.duration)
+    }
+    setLunchNoGap(true)
+  }
   const toolbar = (
     <section className="card panel toolbar-panel">
       <div className="editor-toolbar">
@@ -453,7 +497,10 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
     <Alert>{error ? t(error) : ''}</Alert>
     {error === 'conflict' && <button className="button secondary" onClick={() => refresh?.()}>{t('refreshConflict')}</button>}
     {catalogError && <Alert retry={reloadCatalog}>{t(catalogError)}</Alert>}
-    {dirty && <p className="unsaved" role="status">{t('unsaved')}</p>}
+    {!saved && <p className={draftStored ? 'muted' : 'unsaved'} role="status">
+      {t(draftStored ? 'browserDraftStored' : dirty ? 'unsaved' : 'browserDraftNotStored')}{' · '}{t(user ? 'accountSaveHint' : 'loginSaveHint')}
+    </p>}
+    {saved && dirty && <p className="unsaved" role="status">{t('unsaved')}</p>}
     {(timeWarnings.length > 0 || missingRequired.length > 0) && <section className="time-warnings" aria-labelledby="time-warning-title">
       <h2 id="time-warning-title">{t('timeWarnings')}</h2>
       <Warnings warnings={timeWarnings}/>
@@ -474,7 +521,7 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
       </div>}
     </section>}
     {newManual && toolbar}
-    <div className="results-bar"><DayTabs count={trip.days.length} day={index} setDay={i => { setDay(i); select('') }}/><span className="muted"><LocalDate value={current.date}/></span></div>
+    <div className="results-bar"><DayTabs count={trip.days.length} day={index} setDay={i => { setDay(i); select(''); setLunchNoGap(false) }}/><span className="muted"><LocalDate value={current.date}/></span></div>
     {trip.origin === 'ai' && <div className="actions">
       <button className="button secondary" disabled={working} onClick={() => { canAutoFit.current = false; setModal('redesign') }}>
         <Route size={17}/>{t('redesignOptions')}
@@ -501,12 +548,25 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
     <div className={'map-layout editor-layout mobile-' + mobileView}>
       <section className="card panel timeline-panel">
         <h2>{t('timeline')}</h2>
+        {needsLunch && <div className="notice">
+          <div className="form-stack">
+            <strong>{locale === 'en' ? 'Day ' + (index + 1) : (index + 1) + t('day')} · {t('lunchMissingToday')}</strong>
+            {lunchBudget ? <p>{t('lunchBudgetToday')}</p> : <div className="actions">
+              <button type="button" className="text-button" onClick={addLunch}>{t('addLunchSlot')}</button>
+            </div>}
+            {lunchNoGap && <p role="status">{t('lunchNoGap')}</p>}
+          </div>
+        </div>}
         {trip.status === 'ongoing' && <div className="notice travel-mode"><CheckIcon size={17}/><div><strong>{t('todayRemaining')} {remaining.length}</strong>
           <p>{t('nextStop')}: {remaining[0]?.time ?? '—'} {placeName(remaining[0]?.place ? map.get(remaining[0].place) : undefined, locale, '')}</p>
           <p>{t('visitMinutes')}: {current.items.filter(item => item.visit === 'pending').reduce((sum, item) => sum + item.duration, 0)} {t('minute')}</p>
           <p>{t('safeDriving')}</p></div></div>}
         <Timeline roads={roads.legs} busArrival={arrivalKey ? { result: checkedBus, change: result =>
           setBusByDate(previous => ({ ...previous, [current.date]: { key: arrivalKey, result } })) } : undefined} day={current} prefs={trip.prefs} map={map} selected={selected} select={select} editing
+          onOpenPlace={event => {
+            if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+            tripPlaceReturn = { key: location.key, day: index, y: window.scrollY }
+          }}
           change={updateItem} move={move} remove={setRemoveItem} dayCount={trip.days.length} dayIndex={index}
           onMoveDay={(id, to) => {
             if (to === index || trip.days[to].items.length >= 30) return
@@ -551,14 +611,14 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
       <div className="actions"><button className="button secondary" onClick={() => setRemoveItem(null)}>{t('cancel')}</button>
         <button className="button danger-fill" onClick={() => { updateDay(value => ({ ...value, items: value.items.filter(item => item.id !== removeItem) })); setRemoveItem(null) }}>{t('remove')}</button></div></Modal>}
     {modal === 'redesign' && <RedesignModal trip={trip} map={map} close={() => setModal(null)} apply={(value, notes) => {
-      update(value)
+      const stored = update(value)
       setGeneratedWarnings(notes.filter(({ key }) =>
         !['overlap', 'deadlineConflict', 'hoursConflict', 'hoursUnknown', 'longLeg', 'budgetConflict'].includes(key)))
       setModal(null)
       setError('')
       select('')
       if (value.prefs.checkInAt !== trip.prefs.checkInAt) setDay(0)
-      notify(t(saved ? 'redesignSave' : 'success'))
+      notify(t(saved ? 'redesignSave' : stored ? 'browserDraftStored' : 'draftStorageFailed'))
     }}/>}
     {modal === 'replan' && <ReplanModal trip={trip} index={index} close={() => setModal(null)} apply={apply}/>}
     {modal === 'share' && <ShareModal trip={trip} close={() => setModal(null)}/>}

@@ -13,7 +13,7 @@ export function SignIn({ signup = false }: { signup?: boolean }) {
   const { t, locale, setUser, runtime } = useApp()
   const nav = useNavigate()
   const location = useLocation()
-  const { back, backState } = (location.state as { back?: string; backState?: unknown }) ?? {}
+  const { back, backState, savingTrip } = (location.state as { back?: string; backState?: unknown; savingTrip?: boolean }) ?? {}
   const destination = back && /^\/(?!\/)[^\\]*$/.test(back) ? back : '/trips'
   const [email, setEmail] = useState('')
   const [secret, setSecret] = useState('')
@@ -35,6 +35,7 @@ export function SignIn({ signup = false }: { signup?: boolean }) {
     <div className="login-layout card">
       <div className="login-main">
         <h1>{t(signup ? 'signup' : 'login')}</h1>
+        {savingTrip && <p className="notice">{t('loginDraftReturn')}</p>}
         <Alert>{error ? t(error) : ''}</Alert>
         <form className="form-stack" onSubmit={event => { event.preventDefault(); if (runtime && !busy) void login() }}>
           {signup && <Field label={t('nickname')}><input required minLength={2} maxLength={26} value={nickname} onChange={e => setNickname(e.target.value)} autoComplete="nickname"/></Field>}
