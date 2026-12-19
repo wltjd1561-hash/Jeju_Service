@@ -1,15 +1,16 @@
-import { dayAnchors, dayDeadline, isTravelAnchor, privatePickupId, privateStayId, transportAnchors } from '../domain/anchors'
+import { anchorPlace, dayAnchors, dayDeadline, isTravelAnchor, privatePickupId, privateStayId, transportAnchors } from '../domain/anchors'
 import { PrivateAnchorPicker, usePrivateAnchors } from './private-anchor'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Bookmark, CalendarPlus, Check as CheckIcon, Copy, Link2, Map as MapIcon, Plus, Route, Save, Send, Sparkles } from 'lucide-react'
 import { Link, Navigate, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { api, useRemote } from '../app/api'
+import { api, useRemote, writeLocal } from '../app/api'
 import { useApp } from '../app/state'
 import { addDays, asMinutes, minutes, modes, preferencesSchema, replanSchema, triggers, tripSchema,
   type Day, type Item, type Place, type Preferences, type Replan, type ReplanInput, type RoadLeg, type Snapshot, type Trip, type Warning, type WeatherEvidence } from '../domain/model'
 import { byPlace, constraints, cost, fitDayTimes, itemAt, route, summarizeLegs, totals } from '../domain/planning'
 import { Alert, Arrow, Badge, Check, Confirm, Empty, Field, Load, LocalDate, Modal, Money, PageHead, PlaceCard, RemoteBlock, SearchBox, Select, Warnings, placeName } from '../ui/common'
 import { anchorLabel, CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TravelNote, TripCard, useRoadRoute } from '../ui/itinerary'
+import { useBusKey, type CheckedBusRoute } from '../ui/BusLeg'
 import { CheckInField, PlacePicker, PreferencesFields } from './planner'
 import { addToDraft, clearDraft, draftPath, draftWasRemoved, listDrafts, newManualDraft, saveDraft, savedDraft } from './trip-draft'
 
@@ -197,6 +198,8 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
   const [mobileView, setMobileView] = useState('list')
   const [generatedWarnings, setGeneratedWarnings] = useState(() => initialWarnings.filter(({ key }) =>
     !['overlap', 'deadlineConflict', 'hoursConflict', 'hoursUnknown', 'longLeg', 'budgetConflict'].includes(key)))
+  const [busByDate, setBusByDate] = useState<Record<string, { key: string; result?: CheckedBusRoute }>>({})
+  const busKey = useBusKey()
   const [adjustments, setAdjustments] = useState<string[]>([])
   const [gapNotice, setGapNotice] = useState('')
   const canAutoFit = useRef(fresh)
@@ -210,10 +213,20 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
   const segments = route(current, map, trip.prefs, roads.legs)
   const travel = summarizeLegs(segments)
   const finalLeg = segments.find(leg => !leg.item)
+  function busArrivalKey(day: Day, segment: typeof finalLeg) {
+    if (!busKey || trip.prefs.mode !== 'transit' || !segment) return ''
+    const points = [anchorPlace(map, segment.from), anchorPlace(map, segment.to)]
+    return JSON.stringify([day.date, ...points.map(point => [point?.id, point?.lat, point?.lng])])
+  }
+  const arrivalKey = busArrivalKey(current, finalLeg)
+  const checkedBus = arrivalKey && busByDate[current.date]?.key === arrivalKey ? busByDate[current.date].result : undefined
   const lastEnd = current.items.filter(item => item.visit !== 'skipped')
     .reduce((end, item) => Math.max(end, asMinutes(item.time) + item.duration), 0) || 9 * 60
   const cutoff = dayDeadline(current.date, trip.prefs)
-  const arrival = finalLeg && finalLeg.minutes !== null ? lastEnd + finalLeg.minutes : null
+  const arrivalMinutes = checkedBus?.route.total ?? finalLeg?.minutes
+  const arrival = arrivalMinutes != null ? lastEnd + arrivalMinutes : null
+  const arrivalBasis = checkedBus ? t('arrivalBusChecked') + ' ' + checkedBus.checked + ' KST'
+    : t(finalLeg?.state === 'live' || finalLeg?.state === 'cached' ? 'roadChecked' : 'estimated')
   const lateArrival = trip.prefs.dailyAnchors && finalLeg && arrival !== null && arrival > cutoff
   const destination = dayAnchors(current.date, trip.prefs).to
   const finalDeadline = trip.prefs.dailyAnchors && current.date === trip.prefs.end && trip.prefs.arrivalBy && destination
@@ -225,7 +238,16 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
   const leavingAfterCommit = useRef(false)
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     saved && dirty && !leavingAfterCommit.current && currentLocation.pathname !== nextLocation.pathname)
-  const warnings = [...generatedWarnings, ...constraints(trip, map, roads.legsForDay)]
+  const warnings = [...generatedWarnings, ...constraints(trip, map, roads.legsForDay, value => {
+    const stored = busByDate[value.date]
+    if (!stored?.result) return
+    const final = route(value, map, trip.prefs).find(segment => !segment.item)
+    if (stored.key === busArrivalKey(value, final)) return stored.result.route.total
+  })]
+  const missingRequired = trip.origin === 'ai' ? trip.prefs.required.filter(id =>
+    !trip.days.some(value => value.items.some(item => item.place === id && item.visit !== 'skipped'))) : []
+  const requiredWarningKeys = ['seasonUnavailable', 'requiredHoursConflict', 'arrivalRequiredConflict', 'requiredConflict']
+  const otherIssues = warnings.filter(({ key, place }) => !place || !missingRequired.includes(place) || !requiredWarningKeys.includes(key))
   const remaining = current.items.filter(item => item.visit === 'pending' && item.place)
   useEffect(() => {
     if (!dirty) return
@@ -366,8 +388,8 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
     finally { setWorking(false) }
   }
   const newManual = trip.origin === 'manual' && !saved
-  const timeWarnings = warnings.filter(({ key }) => ['overlap', 'deadlineConflict', 'arrivalRequiredConflict', 'requiredConflict', 'hoursConflict', 'islandConflict', 'seasonUnavailable', 'preserveConflict'].includes(key))
-  const otherWarnings = warnings.filter(({ key }) => key !== 'hoursUnknown' && !timeWarnings.some(warning => warning.key === key))
+  const timeWarnings = otherIssues.filter(({ key }) => ['overlap', 'deadlineConflict', 'arrivalRequiredConflict', 'requiredConflict', 'hoursConflict', 'islandConflict', 'seasonUnavailable', 'preserveConflict'].includes(key))
+  const otherWarnings = otherIssues.filter(({ key }) => key !== 'hoursUnknown' && !timeWarnings.some(warning => warning.key === key))
   const toolbar = (
     <section className="card panel toolbar-panel">
       <div className="editor-toolbar">
@@ -431,9 +453,24 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
     {error === 'conflict' && <button className="button secondary" onClick={() => refresh?.()}>{t('refreshConflict')}</button>}
     {catalogError && <Alert retry={reloadCatalog}>{t(catalogError)}</Alert>}
     {dirty && <p className="unsaved" role="status">{t('unsaved')}</p>}
-    {!!timeWarnings.length && <section className="time-warnings" aria-labelledby="time-warning-title">
+    {(timeWarnings.length > 0 || missingRequired.length > 0) && <section className="time-warnings" aria-labelledby="time-warning-title">
       <h2 id="time-warning-title">{t('timeWarnings')}</h2>
       <Warnings warnings={timeWarnings}/>
+      {missingRequired.length > 0 && <div className="notice">
+        <div className="form-stack">
+          <strong>{t('missingRequiredTitle')}</strong>
+          <ul>{missingRequired.map(id => {
+            const reason = requiredWarningKeys.find(key => warnings.some(warning => warning.key === key && warning.place === id))
+            const hint = reason === 'requiredHoursConflict' || reason === 'seasonUnavailable' ? 'missingRequiredDates'
+              : reason === 'arrivalRequiredConflict' ? 'missingRequiredArrival' : 'missingRequiredTravel'
+            return <li key={id}><strong>{placeName(map.get(id), locale, id)}</strong> · {t(hint)}</li>
+          })}</ul>
+          <div className="actions"><button className="text-button" type="button" onClick={() => {
+            writeLocal('jeju.planPrefs', trip.prefs)
+            nav(trip.prefs.catalog === 'verified' ? '/plan?catalog=verified' : '/plan', { state: { reviewRequired: true } })
+          }}>{t('reviewRequiredConditions')}<Arrow/></button></div>
+        </div>
+      </div>}
     </section>}
     {newManual && toolbar}
     <div className="results-bar"><DayTabs count={trip.days.length} day={index} setDay={i => { setDay(i); select('') }}/><span className="muted"><LocalDate value={current.date}/></span></div>
@@ -447,10 +484,10 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
     {anchorState.failed && <Alert>{t('anchorResolveFailed')}</Alert>}
     {lateArrival && <Alert>{t('arrivalSegmentLate')} · {anchorLabel(map, finalLeg.from, trip.prefs, locale)}
       {' → '}{anchorLabel(map, destination, trip.prefs, locale)} · {t('arrivalBy')} {minutes(cutoff)}
-      {' · '}{t('arrivalExpected')} {minutes(arrival % 1440)}{arrival >= 1440 && ' (' + t('nextDay') + ')'}</Alert>}
+      {' · '}{t('arrivalExpected')} {minutes(arrival % 1440)}{arrival >= 1440 && ' (' + t('nextDay') + ')'} · {arrivalBasis}</Alert>}
     {finalDeadline && arrival === null && !anchorState.loading && <Alert>{t('arrivalUnconfirmed')} · {anchorLabel(map, destination, trip.prefs, locale)}</Alert>}
     {finalDeadline && arrival !== null && arrival <= cutoff && <p className="notice">
-      {t('arrivalExpected')} {minutes(arrival)} · {t('arrivalBuffer')} {cutoff - arrival} {t('minute')} · {t(finalLeg?.state === 'live' || finalLeg?.state === 'cached' ? 'roadChecked' : 'estimated')}
+      {t('arrivalExpected')} {minutes(arrival)} · {t('arrivalBuffer')} {cutoff - arrival} {t('minute')} · {arrivalBasis}
     </p>}
     {adjustments.includes(current.date) && <p className="notice" role="status">{t('roadTimesAdjusted')}</p>}
     {timeAdjustment !== current && <button type="button" className="button secondary" disabled={working}
@@ -467,7 +504,8 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
           <p>{t('nextStop')}: {remaining[0]?.time ?? '—'} {placeName(remaining[0]?.place ? map.get(remaining[0].place) : undefined, locale, '')}</p>
           <p>{t('visitMinutes')}: {current.items.filter(item => item.visit === 'pending').reduce((sum, item) => sum + item.duration, 0)} {t('minute')}</p>
           <p>{t('safeDriving')}</p></div></div>}
-        <Timeline roads={roads.legs} day={current} prefs={trip.prefs} map={map} selected={selected} select={select} editing
+        <Timeline roads={roads.legs} busArrival={arrivalKey ? { result: checkedBus, change: result =>
+          setBusByDate(previous => ({ ...previous, [current.date]: { key: arrivalKey, result } })) } : undefined} day={current} prefs={trip.prefs} map={map} selected={selected} select={select} editing
           change={updateItem} move={move} remove={setRemoveItem} dayCount={trip.days.length} dayIndex={index}
           onMoveDay={(id, to) => {
             if (to === index || trip.days[to].items.length >= 30) return

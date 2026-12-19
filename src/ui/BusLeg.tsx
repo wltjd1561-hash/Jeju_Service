@@ -10,7 +10,8 @@ export const jejuTimetable = 'https://bus.jeju.go.kr/publicTrafficInformation/ge
 const lookupTime = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 })
-type Lookup = { state: 'loading' | 'failed' } | { state: 'found'; route: BusRoute; checked: string }
+export type CheckedBusRoute = { route: BusRoute; checked: string }
+export type BusArrivalLookup = { result?: CheckedBusRoute; change: (result?: CheckedBusRoute) => void }
 
 export function useBusKey() {
   const { runtime } = useApp()
@@ -22,10 +23,14 @@ export function BusEstimate({ minutes }: { minutes: number | null }) {
   return <span>{minutes === null ? t('unknown') : t('estimated') + ' · ' + minutes + ' ' + t('minute')}</span>
 }
 
-export function BusLeg({ from, to, minutes, km }: { from?: Place; to?: Place; minutes: number | null; km?: number | null }) {
+export function BusLeg({ from, to, minutes, km, arrival }: {
+  from?: Place; to?: Place; minutes: number | null; km?: number | null; arrival?: BusArrivalLookup
+}) {
   const { locale, t } = useApp()
   const key = useBusKey()
-  const [result, setResult] = useState<Lookup>()
+  const [status, setStatus] = useState<'loading' | 'failed'>()
+  const [result, setResult] = useState<CheckedBusRoute>()
+  const change = arrival?.change ?? setResult
   const active = useRef<AbortController>(null)
   useEffect(() => () => active.current?.abort(), [])
   const supported = key && from?.state === 'verified' && to?.state === 'verified' &&
@@ -35,14 +40,15 @@ export function BusLeg({ from, to, minutes, km }: { from?: Place; to?: Place; mi
     if (!supported || !from || !to || active.current) return
     const request = new AbortController()
     active.current = request
-    setResult({ state: 'loading' })
+    change(undefined)
+    setStatus('loading')
     try {
       const route = await lookupBusRoute(key, from, to, request.signal)
-      if (!request.signal.aborted) setResult(route
-        ? { state: 'found', route, checked: lookupTime.format(new Date()) }
-        : { state: 'failed' })
+      if (request.signal.aborted) return
+      if (route) change({ route, checked: lookupTime.format(new Date()) })
+      setStatus(route ? undefined : 'failed')
     } catch {
-      if (!request.signal.aborted) setResult({ state: 'failed' })
+      if (!request.signal.aborted) setStatus('failed')
     } finally {
       active.current = null
     }
@@ -51,18 +57,18 @@ export function BusLeg({ from, to, minutes, km }: { from?: Place; to?: Place; mi
   const estimate = <span>{km != null && <>{km.toFixed(1)} km · </>}<BusEstimate minutes={minutes}/></span>
   if (!supported) return estimate
   const label = placeName(from, locale) + ' → ' + placeName(to, locale)
-  const found = result?.state === 'found' ? result : undefined
+  const found = arrival ? arrival.result : result
   return <div className="bus-leg">
     <div className="actions">
       {!found && estimate}
       <button type="button" className="text-button bus-query" aria-label={t('busLookup') + ' · ' + label}
-        aria-disabled={result?.state === 'loading'} onClick={() => void lookup()}>
+        aria-disabled={status === 'loading'} onClick={() => void lookup()}>
         <BusFront size={15} aria-hidden="true"/>{t('busLookup')}
       </button>
     </div>
     <div role="status">
-      {result?.state === 'loading' && t('busLoading')}
-      {result?.state === 'failed' && <>{t('busUnavailable')} <a className="text-link" href={jejuTimetable} target="_blank" rel="noreferrer">
+      {status === 'loading' && t('busLoading')}
+      {status === 'failed' && <>{t('busUnavailable')} <a className="text-link" href={jejuTimetable} target="_blank" rel="noreferrer">
         <ExternalLink size={15} aria-hidden="true"/>{t('jejuBusTimetable')}</a></>}
       {found && <details className="bus-result">
         <summary>{t('busDuration')} {found.route.total} {t('minute')} · {t('busDetails')}</summary>
