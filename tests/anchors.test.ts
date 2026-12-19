@@ -101,9 +101,8 @@ test('first-day addresses reserve rental pickup and the fixed hotel check-in wit
   const [day, next] = trip.days
   assert.equal(day.items[0].place, privatePickupId)
   assert.equal(day.items[0].duration, 30)
-  assert.equal(day.items.at(-1)?.place, privateStayId)
-  assert.equal(day.items.at(-1)?.time, '15:00')
-  assert.equal(day.items.at(-1)?.locked, true)
+  assert.equal(day.items.find(item => item.place === privateStayId)?.time, '15:00')
+  assert.equal(day.items.find(item => item.place === privateStayId)?.locked, true)
   assert.equal(dayAnchors(next.date, prefs).from, privateStayId)
   const firstLeg = route(day, map, prefs)[0]
   assert.equal(dayAnchors(day.date, prefs).from, privatePickupId)
@@ -115,4 +114,30 @@ test('first-day addresses reserve rental pickup and the fixed hotel check-in wit
   assert(!constraints(trip, map).some(({ key }) => key === 'overlap' || key === 'deadlineConflict'))
   const publicTrip = JSON.stringify(snapshot(trip, map))
   assert(!/private-|예시출발길|예시공항길|예시마을길/.test(publicTrip))
+})
+
+test('an early check-in leaves room for later visits and automatic pauses do not become the last stop', () => {
+  const stay = resolvedAnchor(privateStayId, { name: 'Hotel', address: 'Jeju 12', lat: 33.25, lng: 126.56, source: 'demo', method: 'address' })
+  const places = [stay, ...Array.from({ length: 4 }, (_, i) => ({
+    ...fixturePlaces[0], id: 'local-' + i, lat: stay.lat + i * 0.001, lng: stay.lng,
+    region: 'south' as const, island: false, hidden: false, minutes: 30,
+    hours: ['12:30', '18:00'] as [string, string], hoursWeek: undefined,
+    visitInfo: undefined, operationEvidence: undefined, activityMonths: undefined,
+  }))]
+  const prefs: Preferences = { ...defaultPrefs(), start: '2026-12-14', end: '2026-12-14', region: 'south',
+    dailyAnchors: true, lodging: { method: 'address', query: 'Jeju 12' }, checkInAt: '13:00' }
+  const result = generate(prefs, places).trip
+  const items = result.days[0].items
+  const checkIn = items.findIndex(item => item.place === privateStayId)
+  assert(checkIn >= 0)
+  assert.equal(items[checkIn].time, '13:00')
+  assert(items.slice(checkIn + 1).some(item => item.kind === 'place' && item.time >= '13:20'))
+  assert.equal(items.at(-1)?.kind, 'place')
+  assert(!constraints(result, byPlace(places)).some(warning => ['overlap', 'deadlineConflict', 'hoursConflict'].includes(warning.key)))
+
+  const withoutCheckIn = generate({ ...prefs, checkInAt: undefined }, places).trip
+  const stops = withoutCheckIn.days[0].items
+  assert(stops.some(item => item.kind === 'meal'))
+  assert.equal(stops.at(-1)?.kind, 'place')
+  assert(stops.filter(item => item.kind === 'place').length > 3)
 })
