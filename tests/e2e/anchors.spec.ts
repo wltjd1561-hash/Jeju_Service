@@ -43,6 +43,9 @@ test('Ramada Plaza lodging shows the official address when the keyword returns o
   await expect(results).toHaveCount(0)
   await expect(lodging.getByText('라마다 제주 시티호텔', { exact: true }).first()).toBeFocused()
   await expect(lodging.locator('.anchor-preview').getByRole('link', { name: /카카오맵/ })).toBeVisible()
+  await lodging.getByRole('button', { name: '이 위치를 숙소로 설정' }).click()
+  await expect(lodging.getByRole('alert')).toContainText('검색 결과의 숙소 주소를 확정하지 못했습니다')
+  await expect(lodging.getByRole('status')).toHaveCount(0)
   await lodging.getByRole('button', { name: '검색 결과 다시 보기' }).click()
   await expect(search).toBeFocused()
   await expect(results.getByRole('button')).toHaveCount(2)
@@ -92,9 +95,16 @@ for (const mobile of [false, true]) test.describe(mobile ? 'mobile' : 'desktop',
     await lodging.getByRole('button', { name: '검색', exact: true }).click()
     await lodging.getByRole('button', { name: /서귀포 돌담 스테이.*예시마을길 17/ }).click()
     await expect(lodging.locator('.map-card')).toBeVisible()
-    await expect(lodging.getByRole('button', { name: '이 위치를 숙소로 설정' })).toHaveCount(0)
-    await lodging.getByRole('button', { name: '주소 직접 입력' }).click()
-    await expect(search).toBeFocused()
+    const confirm = lodging.getByRole('button', { name: '이 위치를 숙소로 설정' })
+    await expect(confirm).toBeEnabled()
+    const resolution = page.waitForResponse(response => response.url().endsWith('/api/anchors/resolve'))
+    await confirm.click()
+    expect((await resolution).request().postDataJSON()).toMatchObject({
+      scope: 'lodging', reference: { query: demoAddress, method: 'address' },
+    })
+    await expect(lodging.getByRole('status')).toHaveText(demoAddress)
+    await expect(lodging.getByRole('button', { name: '주소 직접 입력' })).toHaveCount(0)
+    await lodging.getByRole('button', { name: '선택 해제', exact: true }).click()
     await choose('서귀포시 시연동 17-2')
     await lodging.getByRole('button', { name: '선택 해제', exact: true }).click()
     await choose(demoAddress, true)
@@ -231,20 +241,21 @@ test('first-day departure and rental pickup accept addresses and the hotel check
   await page.reload()
   await expect(checkIn).toHaveValue('15:00')
   await page.getByRole('button', { name: '일정 생성', exact: true }).click()
-  await expect(page.getByRole('alert')).toContainText('체크인 시간을 일정에 넣으려면 숙소 주소를 설정해 주세요')
+  await expect(page.getByRole('alert')).toContainText('체크인 시간을 일정에 넣으려면 숙소를 먼저 선택해 주세요')
   await expect(lodging.getByRole('searchbox')).toBeFocused()
   await departure.locator('summary').click()
   await pickup.locator('summary').click()
-  for (const [picker, address, confirm] of [
+  for (const [picker, query, confirm] of [
     [departure, '제주시 예시출발길 8', '이 주소를 출발지로 설정'],
     [pickup, '제주시 예시공항길 12', '이 주소를 인수 지점으로 설정'],
-    [lodging, demoAddress, '이 위치를 숙소로 설정'],
+    [lodging, demoName, '이 위치를 숙소로 설정'],
   ] as const) {
-    await picker.getByRole('searchbox').fill(address)
+    await picker.getByRole('searchbox').fill(query)
     await picker.getByRole('button', { name: '검색', exact: true }).click()
-    await picker.getByRole('button', { name: new RegExp(address) }).click()
+    await picker.getByRole('button', { name: new RegExp(query) }).click()
     await picker.getByRole('button', { name: confirm, exact: true }).click()
   }
+  await expect(lodging.getByRole('status')).toHaveText(demoAddress)
   await expect(checkIn).toHaveValue('15:00')
   await page.getByRole('button', { name: '일정 생성', exact: true }).click()
   const timeline = page.locator('.timeline')

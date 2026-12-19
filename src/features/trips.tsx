@@ -217,6 +217,9 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
   const lateArrival = trip.prefs.dailyAnchors && finalLeg && arrival !== null && arrival > cutoff
   const destination = dayAnchors(current.date, trip.prefs).to
   const finalDeadline = trip.prefs.dailyAnchors && current.date === trip.prefs.end && trip.prefs.arrivalBy && destination
+  const freeFrom = destination ? arrival : lastEnd
+  const showFreeTime = trip.origin === 'ai' && current.items.some(item => item.visit === 'pending')
+    && freeFrom !== null && cutoff - freeFrom >= 60
   const saved = trip.revision > 0
   const dirty = JSON.stringify(trip) !== JSON.stringify(lastSaved)
   const leavingAfterCommit = useRef(false)
@@ -475,6 +478,7 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, fresh = fal
             update({ ...trip, days }); setDay(to)
           }}
           emptyAction={<button className="button primary" onClick={() => setAdding(true)}><Plus size={17}/>{t('firstPlace')}</button>}/>
+        {showFreeTime && <p className="notice">{t('unplannedTime')} · {minutes(freeFrom)}–{minutes(cutoff)}</p>}
         {!!current.items.length && <button className="button secondary" onClick={() => setAdding(true)}><Plus size={17}/>{t('addPlace')}</button>}
       </section>
       <aside className="editor-map"><DayMap map={map} roads={roads.legs} day={current} prefs={trip.prefs} selected={selected} select={id => {

@@ -170,7 +170,8 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
               {place && !activity && !windowsFor(place, day.date) && <Badge tone="amber">{t('hoursUnknown')}</Badge>}
             </div>
             {activity ? <p className="muted">{location}{place?.address && place.address !== location && ' · ' + place.address}
-              {' · '}{t('activityTimeEstimate')}</p> : place && <p className="muted">{t(place.region)} · {t(place.state)}</p>}
+              {' · '}{t('activityTimeEstimate')}</p> : place ? <p className="muted">{t(place.region)} · {t(place.state)}</p>
+              : item.kind !== 'place' && <p className="muted">{t(item.kind === 'meal' ? 'mealUnassigned' : 'restUnassigned')}</p>}
             {item.visit !== 'pending' && <Badge tone="green">{t(item.visit)}</Badge>}
             {item.reasons.length > 0 && <details className="stop-why"><summary>{t('reason')}</summary>
               <p>{item.reasons.map(t).join(' · ')}</p>

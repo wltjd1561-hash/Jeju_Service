@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../app/api'
 import { useApp } from '../app/state'
 import { privateAnchorIds, privateReferences, privateScopes, resolvedAnchor } from '../domain/anchors'
+import { haversine } from '../domain/planning'
 import { searchTerm } from '../domain/catalog'
 import type { AnchorReference, AnchorResult, AnchorScope, Place, Preferences } from '../domain/model'
 import { Alert, Badge, SearchBox } from '../ui/common'
@@ -47,6 +48,7 @@ export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: 
   const [lookup, setLookup] = useState<Lookup>()
   const [candidate, setCandidate] = useState<AnchorResult>()
   const [busy, setBusy] = useState(false)
+  const [confirmError, setConfirmError] = useState(false)
   const request = useRef<AbortController>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   const previewTitle = useRef<HTMLElement>(null)
@@ -62,6 +64,7 @@ export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: 
     setQuery(value)
     setLookup(undefined)
     setCandidate(undefined)
+    setConfirmError(false)
     setBusy(false)
   }
   async function search(value = query) {
@@ -70,7 +73,7 @@ export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: 
     request.current?.abort()
     const controller = new AbortController()
     request.current = controller
-    setQuery(value); setLookup(undefined); setCandidate(undefined); setBusy(true)
+    setQuery(value); setLookup(undefined); setCandidate(undefined); setConfirmError(false); setBusy(true)
     try {
       const rows = await api<AnchorResult[]>('/anchors/search', 'POST', { query: term, scope },
         AbortSignal.any([controller.signal, AbortSignal.timeout(11000)]))
@@ -79,7 +82,33 @@ export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: 
       if (!controller.signal.aborted) setLookup({ query: term, rows: [], error: (reason as { code: string }).code })
     } finally { if (!controller.signal.aborted) setBusy(false) }
   }
-  const canConfirm = candidate?.method === 'address' && lookup?.rows.filter(row => row.method === 'address').length === 1
+  const canConfirmAddress = candidate?.method === 'address' && lookup?.rows.filter(row => row.method === 'address').length === 1
+  const canConfirmLodging = scope === 'lodging' && candidate?.method === 'keyword' && candidate.address.trim().length >= 2
+  async function confirm() {
+    if (!candidate || !lookup || busy) return
+    if (canConfirmAddress) {
+      change({ query: lookup.query, method: 'address' })
+      edit('')
+      return
+    }
+    if (!canConfirmLodging) return
+    const reference = { query: candidate.address.trim(), method: 'address' as const }
+    const controller = new AbortController()
+    request.current = controller
+    setBusy(true); setConfirmError(false)
+    try {
+      const exact = await resolve(reference, scope, AbortSignal.any([controller.signal, AbortSignal.timeout(11000)]))
+      if (controller.signal.aborted) return
+      if (exact && haversine(candidate, exact) <= 0.35) {
+        change(reference)
+        edit('')
+      } else setConfirmError(true)
+    } catch {
+      if (!controller.signal.aborted) setConfirmError(true)
+    } finally {
+      if (!controller.signal.aborted) setBusy(false)
+    }
+  }
   const showRamadaAddress = !candidate && scope === 'lodging' && runtime?.anchorSearch === 'kakao' && lookup &&
     ramadaNames.has(searchTerm(lookup.query).replace(/\s+/g, '')) &&
     !lookup.rows.some(row => /탑동로\s+66(?![\d-])/.test(row.address))
@@ -110,7 +139,7 @@ export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: 
     </p>}
     {!candidate && !!lookup?.rows.length && <div className="anchor-search-results">
       {lookup.rows.map((row, index) => <button key={index} className="trip-destination" type="button"
-        onClick={() => setCandidate(row)}>
+        onClick={() => { setConfirmError(false); setCandidate(row) }}>
         <span><strong>{row.name === row.address ? t('addressMatch') : row.name}</strong><small>{row.address}</small></span>
         <Badge>{row.source === 'demo' ? t('demo') : 'Kakao Maps'}</Badge>
       </button>)}
@@ -121,7 +150,7 @@ export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: 
         {candidate.address !== candidate.name && <small>{candidate.address}</small>}
       </div>
       {(lookup?.rows.length ?? 0) > 1 && <div className="actions">
-        <button type="button" className="text-button" onClick={() => {
+        <button type="button" className="text-button" disabled={busy} onClick={() => {
           setCandidate(undefined)
           searchInput.current?.focus()
         }}>{t('showAnchorResults')}</button>
@@ -130,17 +159,17 @@ export function PrivateAnchorPicker({ scope, value, change, carReturn = true }: 
       {candidate.source === 'kakao' && <a className="text-link" rel="noreferrer" target="_blank"
         href={candidate.placeId ? 'https://place.map.kakao.com/' + candidate.placeId
           : 'https://map.kakao.com/link/map/' + encodeURIComponent(candidate.name) + ',' + candidate.lat + ',' + candidate.lng}>{t('openKakaoMap')}</a>}
-      {candidate.method === 'keyword' ? <>
-        <p className="muted">{t('anchorAddressForSave')}</p>
-        <button type="button" className="button secondary" onClick={() => { edit(''); searchInput.current?.focus() }}>{t('anchorEnterAddress')}</button>
-      </> : <>
-        {!canConfirm && <Alert>{t('anchorSearchExact')}</Alert>}
-        <button type="button" className="button primary" disabled={!canConfirm} onClick={() => {
-          if (!lookup) return
-          change({ query: lookup.query, method: 'address' })
-          edit('')
-        }}>{t({ lodging: 'confirmLodging', arrival: 'confirmArrival', departure: 'confirmDeparture', pickup: 'confirmPickup' }[scope])}</button>
+      {confirmError && <Alert>{t('lodgingConfirmAddressFailed')}</Alert>}
+      {candidate.method === 'keyword' && (!canConfirmLodging || confirmError) && <>
+        {!confirmError && <p className="muted">{t('anchorAddressForSave')}</p>}
+        <button type="button" className="button secondary" disabled={busy}
+          onClick={() => { edit(canConfirmLodging ? candidate.address : ''); searchInput.current?.focus() }}>{t('anchorEnterAddress')}</button>
       </>}
+      {candidate.method === 'address' && !canConfirmAddress && <Alert>{t('anchorSearchExact')}</Alert>}
+      {(candidate.method === 'address' || canConfirmLodging) && <button type="button" className="button primary"
+        disabled={busy || (!canConfirmAddress && !canConfirmLodging)} onClick={() => void confirm()}>
+        {t({ lodging: 'confirmLodging', arrival: 'confirmArrival', departure: 'confirmDeparture', pickup: 'confirmPickup' }[scope])}
+      </button>}
     </div>}
   </div>
 }

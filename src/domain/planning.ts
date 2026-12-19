@@ -206,8 +206,7 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
     const cutoff = dayDeadline(day.date, prefs)
     const checkIn = firstDay && prefs.checkInAt ? map.get(privateStayId) : undefined
     const checkInTime = checkIn && prefs.checkInAt ? asMinutes(prefs.checkInAt) : null
-    const deadline = checkInTime ?? cutoff
-    const destination = checkIn ?? anchorPlace(map, anchors.to)
+    const finalDestination = anchorPlace(map, anchors.to)
     let end = firstDepartureMinutes
     let current = anchorPlace(map, anchors.from)
     const pickup = firstDay && prefs.mode === 'car' ? map.get(privatePickupId) : undefined
@@ -218,68 +217,87 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
     }
     let anchor = current
     let hadLunch = false
-    for (let count = 0; count < target; count++) {
-      const candidates = pool.filter(place => !used.has(place.id)).flatMap(place => {
-        const segment = leg(current, place, prefs.mode)
-        const travel = segment.minutes ?? 0
-        const limit = prefs.mode === 'walk' ? 75 : prefs.mode === 'car' && prefs.driving === 'beginner' ? 60 : 105
-        if (travel > limit) return []
-        const finishBy = deadline - (leg(place, destination, prefs.mode).minutes ?? 0)
-        const earliest = openStart(place, day.date, end + travel, place.minutes, finishBy)
-        if (earliest === null) {
-          if (prefs.dailyAnchors && day.date === prefs.end && prefs.arrivalBy && required.has(place.id)
-            && finishBy < deadline && openStart(place, day.date, end + travel, place.minutes, deadline) !== null) {
-            arrivalBlocked.add(place.id)
+    let count = 0
+    function fill(deadline: number, destination: Place | undefined, targetCount: number) {
+      for (; count < targetCount; count++) {
+        const candidates = pool.filter(place => !used.has(place.id)).flatMap(place => {
+          const segment = leg(current, place, prefs.mode)
+          const travel = segment.minutes ?? 0
+          const limit = prefs.mode === 'walk' ? 75 : prefs.mode === 'car' && prefs.driving === 'beginner' ? 60 : 105
+          if (travel > limit) return []
+          const finishBy = deadline - (leg(place, destination, prefs.mode).minutes ?? 0)
+          const earliest = openStart(place, day.date, end + travel, place.minutes, finishBy)
+          if (earliest === null) {
+            if (prefs.dailyAnchors && day.date === prefs.end && prefs.arrivalBy && required.has(place.id)
+              && deadline === cutoff && destination?.id === finalDestination?.id && finishBy < deadline && openStart(place, day.date, end + travel, place.minutes, deadline) !== null) {
+              arrivalBlocked.add(place.id)
+            }
+            return []
           }
-          return []
-        }
-        let start = earliest
-        let meal: Item | null = null
-        if (prefs.breaks && !hadLunch && !lunch(earliest + place.minutes, finishBy)) {
-          const before = lunch(end, deadline)
-          const later = before && openStart(place, day.date, asMinutes(before.time) + before.duration + travel, place.minutes, finishBy)
-          if (before && later !== null) {
-            meal = before
-            start = later
+          let start = earliest
+          let meal: Item | null = null
+          if (prefs.breaks && !hadLunch && !lunch(earliest + place.minutes, finishBy)) {
+            const before = lunch(end, deadline)
+            const later = before && openStart(place, day.date, asMinutes(before.time) + before.duration + travel, place.minutes, finishBy)
+            if (before && later !== null) {
+              meal = before
+              start = later
+            }
           }
+          const rank = score(place, prefs, current, quality, official, day.date)
+          let item = itemAt(place, start, 'place', rank.reasons)
+          item.evidence = { score: rank.score, version: algorithm, official: rank.official, reviews: rank.reviews }
+          if (meal && !canAfford(day, [meal, item])) {
+            meal = null
+            start = earliest
+            item = { ...item, time: minutes(start) }
+          }
+          if (!required.has(place.id) && !canAfford(day, meal ? [meal, item] : [item])) return []
+          const local = place.region === (anchor?.region ?? prefs.region)
+          return [{ place, start, item, meal, rank: rank.score + (required.has(place.id) ? 1 : 0) + (local ? 0.25 : 0) }]
+        }).sort((a, b) => b.rank - a.rank || a.place.id.localeCompare(b.place.id))
+        const chosen = candidates[0]
+        if (!chosen) break
+        if (chosen.meal) {
+          day.items.push(chosen.meal)
+          hadLunch = true
         }
-        const rank = score(place, prefs, current, quality, official, day.date)
-        let item = itemAt(place, start, 'place', rank.reasons)
-        item.evidence = { score: rank.score, version: algorithm, official: rank.official, reviews: rank.reviews }
-        if (meal && !canAfford(day, [meal, item])) {
-          meal = null
-          start = earliest
-          item = { ...item, time: minutes(start) }
-        }
-        if (!required.has(place.id) && !canAfford(day, meal ? [meal, item] : [item])) return []
-        const local = place.region === (anchor?.region ?? prefs.region)
-        return [{ place, start, item, meal, rank: rank.score + (required.has(place.id) ? 1 : 0) + (local ? 0.25 : 0) }]
-      }).sort((a, b) => b.rank - a.rank || a.place.id.localeCompare(b.place.id))
-      const chosen = candidates[0]
-      if (!chosen) break
-      if (chosen.meal) {
-        day.items.push(chosen.meal)
-        hadLunch = true
+        const item = chosen.item
+        item.locked = required.has(chosen.place.id)
+        day.items.push(item)
+        end = chosen.start + chosen.place.minutes
+        current = chosen.place
+        anchor ??= current
+        used.add(current.id)
       }
-      const item = chosen.item
-      item.locked = required.has(chosen.place.id)
-      day.items.push(item)
-      end = chosen.start + chosen.place.minutes
-      current = chosen.place
-      anchor ??= current
-      used.add(current.id)
     }
-    const finishBy = deadline - (leg(current, destination, prefs.mode).minutes ?? 0)
-    if (prefs.breaks && day.items.length && !hadLunch) {
+    const placeLunch = (deadline: number, destination: Place | undefined, report = true) => {
+      if (!prefs.breaks || hadLunch || !count) return
+      const finishBy = deadline - (leg(current, destination, prefs.mode).minutes ?? 0)
       const meal = lunch(end, finishBy)
       if (meal && canAfford(day, [meal])) {
         day.items.push(meal)
         end = asMinutes(meal.time) + meal.duration
-      } else warnings.push({ key: meal ? 'mealBudgetUnavailable' : 'mealWindowUnavailable' })
+        hadLunch = true
+      } else if (report) {
+        warnings.push({ key: meal ? 'mealBudgetUnavailable' : 'mealWindowUnavailable' })
+      }
     }
-    if (prefs.breaks && day.items.length >= 3 && end + 25 <= finishBy) day.items.push(itemAt(null, end, 'rest'))
     if (checkIn && checkInTime !== null) {
+      fill(Math.min(checkInTime, cutoff), checkIn, target)
+      placeLunch(Math.min(checkInTime, cutoff), checkIn, false)
       day.items.push({ ...itemAt(checkIn, checkInTime), duration: checkInMinutes, locked: true })
+      end = checkInTime + checkInMinutes
+      current = checkIn
+      anchor = current
+    }
+    fill(cutoff, finalDestination, target)
+    placeLunch(cutoff, finalDestination)
+    // One nearby afternoon stop can use a long gap left at the end of the day.
+    const afternoon = 13 * 60 + 30
+    if (count > 0 && prefs.pace !== 'relaxed' && cutoff - Math.max(end, afternoon) >= 90) {
+      end = Math.max(end, afternoon)
+      fill(cutoff, finalDestination, count + 1)
     }
   }
   for (const id of required) if (!used.has(id)) {
