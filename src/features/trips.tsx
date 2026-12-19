@@ -128,11 +128,12 @@ export function Trips() {
           <summary>{t('moreFilters')}</summary>
           <Select label={t('results')} options={options} value={replanning ? 'allTrips' : tab} onChange={view => setParams({ view })}/>
         </details>}
-        {filtered.length ? <div className="grid three">{filtered.map(trip => <TripCard key={trip.id} trip={trip} actions={
+        {filtered.length ? <div className="grid three">{filtered.map(trip => <TripCard key={trip.id} trip={trip} actions={<>
+          <Link className="button small secondary" to={'/community/new?trip=' + trip.id}><Send size={16}/>{t('publish')}</Link>
           <Confirm label={t('deleteTrip')} disabled={deletingTrip} run={() => void removeTrip(trip)}>
             <strong>{trip.title}</strong><br/>{t('deleteTripNote')}
           </Confirm>
-        }/>)}</div>
+        </>}/>)}</div>
           : <Empty action={!drafts.length && !trips.length ? <Link className="button secondary" to="/plan">{t('makeTrip')}</Link>
             : trips.length ? <button className="button secondary" onClick={() => setParams({})}>{t('clear')}</button> : undefined}>
             {t(trips.length ? 'noResults' : drafts.length ? replanning ? 'replanSaveDraft' : 'continueDraftHelp' : 'noTrips')}
