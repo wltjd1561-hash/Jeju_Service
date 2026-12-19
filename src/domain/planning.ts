@@ -225,12 +225,15 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
           const travel = segment.minutes ?? 0
           const limit = prefs.mode === 'walk' ? 75 : prefs.mode === 'car' && prefs.driving === 'beginner' ? 60 : 105
           if (travel > limit) return []
-          const finishBy = deadline - (leg(place, destination, prefs.mode).minutes ?? 0)
+          const onward = leg(place, destination, prefs.mode).minutes ?? 0
+          const finishBy = deadline - onward
           const earliest = openStart(place, day.date, end + travel, place.minutes, finishBy)
           if (earliest === null) {
             if (prefs.dailyAnchors && day.date === prefs.end && prefs.arrivalBy && required.has(place.id)
-              && deadline === cutoff && destination?.id === finalDestination?.id && finishBy < deadline && openStart(place, day.date, end + travel, place.minutes, deadline) !== null) {
-              arrivalBlocked.add(place.id)
+              && deadline === cutoff && destination?.id === finalDestination?.id) {
+              const withoutArrivalLimit = Math.max(deadline, asMinutes(prefs.deadline) - onward)
+              if (finishBy < withoutArrivalLimit && openStart(place, day.date, end + travel, place.minutes, withoutArrivalLimit) !== null)
+                arrivalBlocked.add(place.id)
             }
             return []
           }
@@ -254,8 +257,8 @@ export function generate(prefs: Preferences, places: Place[], quality: Quality =
           }
           if (!required.has(place.id) && !canAfford(day, meal ? [meal, item] : [item])) return []
           const local = place.region === (anchor?.region ?? prefs.region)
-          return [{ place, start, item, meal, rank: rank.score + (required.has(place.id) ? 1 : 0) + (local ? 0.25 : 0) }]
-        }).sort((a, b) => b.rank - a.rank || a.place.id.localeCompare(b.place.id))
+          return [{ place, start, item, meal, required: required.has(place.id), rank: rank.score + (local ? 0.25 : 0) }]
+        }).sort((a, b) => Number(b.required) - Number(a.required) || b.rank - a.rank || a.place.id.localeCompare(b.place.id))
         const chosen = candidates[0]
         if (!chosen) break
         if (chosen.meal) {
@@ -381,7 +384,8 @@ export function fitDayTimes(day: Day, prefs: Preferences, places: Map<string, Pl
   return changed ? { ...day, items } : day
 }
 
-export function constraints(trip: Trip, places: Map<string, Place>, roads: RoadLeg[] | ((day: Day) => RoadLeg[]) = []): Warning[] {
+export function constraints(trip: Trip, places: Map<string, Place>, roads: RoadLeg[] | ((day: Day) => RoadLeg[]) = [],
+  busArrivalMinutes?: (day: Day) => number | undefined): Warning[] {
   const warnings: Warning[] = []
   const keys = new Set<string>()
   const add = (key: string, place?: string) => {
@@ -390,7 +394,13 @@ export function constraints(trip: Trip, places: Map<string, Place>, roads: RoadL
     keys.add(id)
   }
   for (const id of trip.prefs.required) {
-    if (!trip.days.some(day => day.items.some(item => item.place === id && item.visit !== 'skipped'))) add('requiredConflict', id)
+    if (trip.days.some(day => day.items.some(item => item.place === id && item.visit !== 'skipped'))) continue
+    const place = places.get(id)
+    const dates = trip.days.filter(day => place && inActivitySeason(place, day.date))
+    const key = place && dates.length === 0 ? 'seasonUnavailable'
+      : place && dates.every(day => windowsFor(place, day.date) && openStart(place, day.date, 0, place.minutes, 1439) === null)
+        ? 'requiredHoursConflict' : 'requiredConflict'
+    add(key, id)
   }
   for (const day of trip.days) {
     const legs = route(day, places, trip.prefs, typeof roads === 'function' ? roads(day) : roads)
@@ -414,7 +424,8 @@ export function constraints(trip: Trip, places: Map<string, Place>, roads: RoadL
     }
     const arrival = legs.find(leg => !leg.item)
     const endOfPlan = end || (arrival && trip.prefs.dailyAnchors ? 9 * 60 : 0)
-    if (endOfPlan + (arrival?.minutes ?? 0) > dayDeadline(day.date, trip.prefs)) add('deadlineConflict', arrival?.from)
+    const arrivalMinutes = trip.prefs.mode === 'transit' && arrival ? busArrivalMinutes?.(day) ?? arrival.minutes : arrival?.minutes
+    if (endOfPlan + (arrivalMinutes ?? 0) > dayDeadline(day.date, trip.prefs)) add('deadlineConflict', arrival?.from)
   }
   if (cost(trip, places).over) add('budgetConflict')
   return warnings

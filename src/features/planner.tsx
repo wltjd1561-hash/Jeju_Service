@@ -3,7 +3,7 @@ import { PrivateAnchorPicker } from './private-anchor'
 import { nameTerms, searchTerm } from '../domain/catalog'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, SlidersHorizontal, Sparkles } from 'lucide-react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { addDays, costTypes, dateSpan, defaultPrefs, localDate, modes, parties, planPlaceConflicts, preferencesSchema, regions, themes,
   type Place, type Preferences, type Trip, type Warning } from '../domain/model'
 import { api, readLocal, writeLocal } from '../app/api'
@@ -290,15 +290,17 @@ function catalogPreferences(prefs: Preferences, catalog: Place['state'], places:
 export default function Planner() {
   const { t, catalogError, reloadCatalog, runtime, places, runtimeError, reloadRuntime } = useApp()
   const [params] = useSearchParams()
+  const location = useLocation()
+  const reviewRequired = location.state?.reviewRequired === true
   const requested = params.get('catalog') === 'verified'
   if (!runtime || places.length === 0) return <div className="shell page planner-page">
     <PageHead title={t('plan')}/>
     {runtimeError ? <Alert retry={reloadRuntime}>{t(runtimeError)}</Alert> : catalogError ? <Alert retry={reloadCatalog}>{t(catalogError)}</Alert> : <Load/>}
   </div>
-  return <PlannerForm key={String(requested)} forceVerified={runtime.production || requested}/>
+  return <PlannerForm key={String(requested)} forceVerified={runtime.production || requested} reviewRequired={reviewRequired}/>
 }
 
-function PlannerForm({ forceVerified }: { forceVerified: boolean }) {
+function PlannerForm({ forceVerified, reviewRequired }: { forceVerified: boolean; reviewRequired: boolean }) {
   const { t, catalogError, reloadCatalog, places, locale } = useApp()
   const nav = useNavigate()
   const [form, setForm] = useState(() => {
@@ -318,6 +320,8 @@ function PlannerForm({ forceVerified }: { forceVerified: boolean }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => writeLocal('jeju.planPrefs', p), [p])
+  const retryNotice = useRef<HTMLParagraphElement>(null)
+  useEffect(() => { retryNotice.current?.focus() }, [])
   return <div className="shell page planner-page">
     <PageHead title={t('plan')}/>
     {catalogError && <Alert retry={reloadCatalog}>{t(catalogError)}</Alert>}
@@ -363,6 +367,7 @@ function PlannerForm({ forceVerified }: { forceVerified: boolean }) {
       } finally { setLoading(false) }
     }}>
       <h2>{t('plannerEssentials')}</h2>
+      {reviewRequired && <p className="notice" ref={retryNotice} tabIndex={-1}>{t('requiredRetryPlan')}</p>}
       {removed.length > 0 && <Alert>{t('catalogRefsRemoved')} {removed.map(({ field, id }) => t(field === 'exclude' ? 'plannerExclude' : field) + ' · ' + name(id)).join(' / ')}</Alert>}
       <PreferencesFields value={p} change={setPrefs}/>
       <div className="planner-condition-summary muted" role="group" aria-label={t('appliedConditions')}>

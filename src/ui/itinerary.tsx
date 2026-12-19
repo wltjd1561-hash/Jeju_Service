@@ -8,7 +8,7 @@ import { asMinutes, minutes, type Day, type Item, type Place, type Preferences, 
 import { byPlace, cost, findPlace, leg, route, summarizeLegs, windowsFor } from '../domain/planning'
 import { Badge, Empty, Field, IconButton, LocalDate, Money, Select, placeName } from './common'
 import { TravelMap } from './TravelMap'
-import { BusEstimate, BusLeg, jejuTimetable, useBusKey } from './BusLeg'
+import { BusEstimate, BusLeg, jejuTimetable, useBusKey, type BusArrivalLookup } from './BusLeg'
 import { api } from '../app/api'
 
 export function DayTabs({ count, day, setDay }: { count: number; day: number; setDay: (day: number) => void }) {
@@ -110,9 +110,9 @@ export function anchorLabel(map: Map<string, Place>, id: string | null, prefs: P
   return placeName(anchorPlace(map, id), locale,
     (id === privateStayId ? prefs.lodging?.query : id === privateArrivalId ? prefs.returnPoint?.query : id === privateDepartureId ? prefs.departurePoint?.query : id === privatePickupId ? prefs.pickupPoint?.query : undefined) ?? fallback)
 }
-export function Timeline({ day, prefs, map, selected, select, editing, change, move, remove, dayCount, dayIndex, onMoveDay, roads, emptyAction }: {
+export function Timeline({ day, prefs, map, selected, select, editing, change, move, remove, dayCount, dayIndex, onMoveDay, roads, busArrival, emptyAction }: {
   day: Day; prefs: Preferences; map: Map<string, Place>; selected: string; select?: (id: string) => void;
-  roads?: RoadLeg[]; editing?: boolean; change?: (id: string, patch: Partial<Item>) => void; move?: (id: string, direction: number) => void;
+  roads?: RoadLeg[]; busArrival?: BusArrivalLookup; editing?: boolean; change?: (id: string, patch: Partial<Item>) => void; move?: (id: string, direction: number) => void;
   emptyAction?: ReactNode; remove?: (id: string) => void; dayCount?: number; dayIndex?: number; onMoveDay?: (id: string, to: number) => void;
 }) {
   const { t, locale } = useApp()
@@ -136,7 +136,7 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
     if (!segment || segment.from === segment.to) return null
     return <div className={'leg' + (transit ? ' bus-segment' : '')}>
       <strong><Route size={13} aria-hidden="true"/>{t('nextStop')} · {label(segment.to)}</strong>
-      {transit ? <BusLeg key={segment.from + ':' + segment.to} from={privateAnchor(segment.from) ? undefined : anchorPlace(map, segment.from)} to={privateAnchor(segment.to) ? undefined : anchorPlace(map, segment.to)} minutes={segment.minutes} km={segment.km}/>
+      {transit ? <BusLeg key={day.date + ':' + segment.from + ':' + segment.to} arrival={!segment.item ? busArrival : undefined} from={privateAnchor(segment.from) ? undefined : anchorPlace(map, segment.from)} to={privateAnchor(segment.to) ? undefined : anchorPlace(map, segment.to)} minutes={segment.minutes} km={segment.km}/>
         : <span>{segment.km === null ? '—' : segment.km.toFixed(1) + ' km' + (segment.state === 'unknown' ? ' (' + t('estimated') + ')' : '')} · {segment.minutes === null ? '—' : segment.minutes + ' ' + t('minute')}
           {' · '}{t(segment.state === 'cached' ? 'roadCached' : segment.state === 'live' ? 'roadLive' : segment.state === 'unknown' ? 'unknown' : 'estimated')}
           {segment.source && <> · <a className="text-link" href={segment.source} target="_blank" rel="noreferrer" title={segment.at ?? undefined}>{t('sources')}</a></>}</span>}

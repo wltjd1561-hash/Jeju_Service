@@ -300,7 +300,7 @@ test('AI results can add and change check-in and exclude a stop with a review be
   await expect(time).toHaveValue('15:00')
   await preview.click()
   await expect(address).toBeFocused()
-  await expect(dialog.getByRole('alert')).toContainText('숙소 주소를 설정해 주세요')
+  await expect(dialog.getByRole('alert')).toContainText('숙소를 먼저 선택해 주세요')
   await confirmAddress()
   const exclusion = dialog.getByRole('checkbox').first()
   const label = (await exclusion.locator('..').innerText()).split(' · ')[0]
