@@ -517,6 +517,7 @@ const dictionary = {
   accountSaveHint: ['저장 버튼을 누르면 계정에 보관됩니다.','Use Save to keep this itinerary in your account.','「保存」を押すとアカウントに保存できます。'],
   loginSaveHint: ['계정에 보관하려면 로그인이 필요합니다.','Sign in to save this itinerary to your account.','アカウントに保存するにはログインが必要です。'],
   loginDraftReturn: ['이 브라우저에 초안을 보관했습니다. 로그인하면 같은 일정으로 돌아갑니다.','Your draft is saved in this browser. Sign in to return to the same itinerary.','下書きはこのブラウザーに保存済みです。ログインすると同じ旅程に戻ります。'],
+  tripEditedAt: ['마지막 수정','Last edited','最終編集'],
   unsaved: ['저장하지 않은 변경 사항','Unsaved changes','未保存の変更'],
   dates: ['시작일과 종료일을 확인하세요. 일정은 1~14일입니다.','Check your dates. Trips can last 1 to 14 days.','日付を確認してください。旅程は1〜14日です。'],
   invalid: ['입력 범위와 필수 항목을 확인하세요.','Check required fields and allowed values.','必須項目と入力範囲をご確認ください。'],

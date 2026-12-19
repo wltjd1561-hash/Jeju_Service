@@ -283,7 +283,7 @@ export function TripSummary({ trip, id }: { trip: Trip; id?: string }) {
   return <small className="muted trip-card-summary" id={id}>
     <span><LocalDate value={trip.prefs.start}/>{trip.prefs.end !== trip.prefs.start && <> – <LocalDate value={trip.prefs.end}/></>} · {t(trip.prefs.mode)}</span>
     {!!names.length && <span>{names.join(' · ')}</span>}
-    <span>{t('updated')} <time dateTime={trip.updated}>{changed}</time></span>
+    <span>{t('tripEditedAt')} <time dateTime={trip.updated}>{changed}</time></span>
   </small>
 }
 
@@ -298,7 +298,7 @@ export function TripCard({ trip, actions }: { trip: Trip; actions: ReactNode }) 
     <span>{t(trip.origin === 'manual' ? 'manual' : trip.origin)}</span></div>
     <h3>{trip.title}</h3><p><CalendarDays size={15}/> <LocalDate value={trip.prefs.start}/> — <LocalDate value={trip.prefs.end}/></p>
     {!!regions.size && <p><MapPin size={15}/> {[...regions].join(' · ')}</p>}
-    <div className="card-meta"><span>{t('updated')} <LocalDate value={trip.updated}/></span><ArrowRight size={19}/></div></Link>
+    <div className="card-meta"><span>{t('tripEditedAt')} <LocalDate value={trip.updated}/></span><ArrowRight size={19}/></div></Link>
     <div className="actions">{actions}</div>
   </article>
 }
