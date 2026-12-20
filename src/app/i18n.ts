@@ -377,8 +377,6 @@ const dictionary = {
   visited: ['방문한 장소','Previously visited','訪問済みの場所'], exclude: ['제외할 장소','Places to avoid','除外する場所'],
   required: ['필수 방문 장소','Must-visit places','必ず訪れる場所'], mode: ['이동 수단','Transport mode','移動手段'],
   car: ['렌터카','Rental car','レンタカー'], transit: ['대중교통','Public transit','公共交通'], walk: ['도보','On foot','徒歩'],
-  driving: ['운전 경력','Driving experience','運転経験'], beginner: ['초보','Beginner','初心者'],
-  regular: ['보통','Regular','普通'], experienced: ['숙련','Experienced','上級'],
   from: ['출발 장소','Starting point','出発地点'], to: ['도착 장소','End point','到着地点'], stay: ['숙소 인근 장소','Place near accommodation','宿泊先付近の場所'],
   deadline: ['하루 일정 마감','End-of-day deadline','一日の終了時刻'], budget: ['예산 (KRW)','Budget (KRW)','予算 (KRW)'],
   group: ['전체 인원','Entire party','グループ全体'], person: ['1인 기준','Per person','1人あたり'], breaks: ['식사와 휴식 포함','Include meals and breaks','食事と休憩を含める'],

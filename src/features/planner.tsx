@@ -180,7 +180,6 @@ export function PreferencesFields({ value: p, change, fixedStart = false }: {
     <div className="form-grid">
       <Field label={t('budget')}><input type="number" min="0" max="100000000" placeholder={t('optional')} value={p.budget ?? ''} onChange={e => set('budget', e.target.value === '' ? null : Number(e.target.value))}/></Field>
       <Select label={t('budgetScope')} options={['group', 'person']} value={p.budgetScope} onChange={value => set('budgetScope', value as Preferences['budgetScope'])}/>
-      {p.mode === 'car' && <Select label={t('driving')} options={['beginner', 'regular', 'experienced']} value={p.driving} onChange={value => set('driving', value as Preferences['driving'])}/>}
     </div>
     <fieldset><legend>{t('costScope')}</legend><Pills label={t('costScope')} choices={costTypes} active={p.include}
       toggle={key => set('include', toggle(p.include, key as Preferences['include'][number], 4))}/></fieldset>
