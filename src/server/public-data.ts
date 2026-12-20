@@ -2,7 +2,7 @@ import { seedArrivalSnapshot } from './arrivals'
 import { fixturePlaces } from '../../data/fixtures/places'
 import { readFileSync } from 'node:fs'
 import { placeSchema, statSchema, type Place } from '../domain/model'
-import { officialAdmissions } from '../domain/evidence'
+import { annualAdmissionsSeries, annualAdmissionsSource, annualAdmissionsUpdated, historicalAdmissionsSeries, officialAdmissions } from '../domain/evidence'
 import { loadCatalogSupplement } from './catalog-supplement'
 import type { Store } from './store'
 
@@ -38,8 +38,22 @@ function refreshVisitInfo(store: Store, places: Place[]) {
       agency: '제주관광공사', license: '공식 방문 안내 링크 및 사실 정보', notes: '성산일출봉 방문 정보', updated: '2026-12-04' }))
   })
 }
+function loadAnnualAdmissions(store: Store) {
+  if (store.one('SELECT 1 FROM sources WHERE id=?', annualAdmissionsSeries)) return
+  const rows: unknown[] = JSON.parse(readFileSync(new URL('../../data/official/jeju-admissions-2025.json', import.meta.url), 'utf8'))
+  const stats = rows.map(row => statSchema.parse(row))
+  store.tx(() => {
+    if (store.one('SELECT 1 FROM sources WHERE id=?', annualAdmissionsSeries)) return
+    for (const stat of stats) store.upsertStat(stat)
+    store.run('INSERT INTO sources VALUES(?,?)', annualAdmissionsSeries, JSON.stringify({ id: annualAdmissionsSeries,
+      agency: '문화체육관광부', url: annualAdmissionsSource, license: 'KOSIS 통계정보 이용지침(출처 표시)',
+      notes: '2025 annual verified site admissions', updated: annualAdmissionsUpdated,
+    }))
+  })
+}
 export function loadVerifiedData(store: Store) {
   seedArrivalSnapshot(store)
+  loadAnnualAdmissions(store)
   if (store.one('SELECT 1 FROM sources WHERE id=?', visitBatch) && store.one('SELECT 1 FROM sources WHERE id=?', batchId)) {
     loadCatalogSupplement(store)
     return
@@ -69,7 +83,8 @@ export function loadVerifiedData(store: Store) {
   loadCatalogSupplement(store)
 }
 export function verifiedSignals(store: Store, places: Place[]) {
-  const values = store.all("SELECT document FROM stats WHERE json_extract(document,'$.series')='jeju-admissions-2010-2019'")
+  const values = store.all("SELECT document FROM stats WHERE json_extract(document,'$.series') IN (?,?)",
+    historicalAdmissionsSeries, annualAdmissionsSeries)
     .map(row => statSchema.parse(JSON.parse(String(row.document))))
   return officialAdmissions(values, places)
 }

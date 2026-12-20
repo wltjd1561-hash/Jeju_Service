@@ -27,3 +27,12 @@ Overpass 질의의 지리 바운드는 `(33.14,126.12,33.58,127.00)`이다. 검�
 | 15049995 CSV | `62415d38b70d715562c0f7d694672bcbaab3bb9c11838bc0b5142b5f06e4fc2e` |
 | 15084198 CSV | `f71686d5cef852a8418b4e2e73015b9be312534de0a4f4f284c3259f4c4306a6` |
 | Overpass JSON | `e0a9c7ffb66d6015d707b40da6c43c0af1c998488d7b258c4560119e63a582da` |
+
+## 2025년 제주 관광지점 입장객
+
+`jeju-admissions-2025.json`은 문화체육관광부의 [KOSIS 2025년 주요관광지점 입장객통계(전국)](https://stat.kosis.kr/nsibsHtmlSvc/fileView/FileStbl/fileStblView.do?conn_path=MT_ZTITLE&in_org_id=113&in_tbl_id=DT_113005_FILE2025&tab_yn=N) 엑셀의 `17.제주` 시트를 사용한다. 공표 자료 갱신일은 2026-07-28이다.
+
+- 장소명이 카탈로그의 단일 장소와 일치하는 행을 연결했다. 표기가 다른 도립미술관, 제주목관아지, 민속자연사박물관, 감귤박물관은 해당 장소를 확인하여 연결했다.
+- 연간 값이 양수이고 12개월 값이 모두 숫자이며 월별 합계와 연간 수치가 일치하는 행만 사용했다. 공표 수치는 변경하지 않았다. 내국인 21건, 외국인 17건이다.
+- 자료는 관리자 화면에서 연도 및 방문객 구분으로 확인할 수 있다. 일정 추천의 공식 방문 근거에는 동일 연도의 내국인 자료만 사용한다. 이전 통계는 별도 연도에 남긴다.
+- 출처 및 재이용 범위는 [KOSIS 통계정보 이용방법](https://stat.kosis.kr/nsistN/kosisUseGuide.do)을 참고한다. 원본 XLSX SHA-256: `289040443bd536ae2cae922d51bc3c42c1edd21c7af154e84e77b3c15c267978`.

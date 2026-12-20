@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { credits, officialSources, photoSource } from '../app/credits'
 import { useRemote } from '../app/api'
 import { arrivalCadences, arrivalSources, type TourismArrivals } from '../domain/arrivals'
+import { annualAdmissionsSource, annualAdmissionsUpdated } from '../domain/evidence'
 import { useApp } from '../app/state'
 import { PageHead, photo } from '../ui/common'
 
@@ -66,6 +67,8 @@ function SourceTable() {
           </>}</td>
         </tr>
       })}
+      <tr><td><a className="text-link" href={annualAdmissionsSource} target="_blank" rel="noreferrer">{t('siteAdmissions')}<ExternalLink size={14}/></a></td>
+        <td>2025 · {t('updated')} {annualAdmissionsUpdated}</td><td>{t('verifiedOfficial')}</td></tr>
       <tr><td><a className="text-link" href="https://www.data.go.kr/data/15084198/fileData.do" target="_blank" rel="noreferrer">{t('siteAdmissions')}<ExternalLink size={14}/></a></td>
         <td>2010–2019 · {t('updated')} 2021-06-30</td><td>{t('verifiedOfficial')}</td></tr>
       <tr><td><a className="text-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors<ExternalLink size={14}/></a></td>

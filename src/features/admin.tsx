@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Activity, ChartColumn, Database, Flag, MapPin, Plus } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, useRemote } from '../app/api'
+import { annualAdmissionsSeries, historicalAdmissionsSeries } from '../domain/evidence'
 import { useApp } from '../app/state'
 import { localDate, modes, parties, regions, themes, type Place, type TourismStat } from '../domain/model'
 import { Alert, Badge, Check, Empty, Field, Load, LocalDate, Modal, PageHead, Pills, RemoteBlock, Select, placeName } from '../ui/common'
@@ -91,7 +92,7 @@ function Analytics() {
 }
 function OfficialStats({ rows }: { rows: TourismStat[] }) {
   const { t, locale, places } = useApp()
-  const series = rows.filter(row => row.metric === 'siteAdmissions' && row.series === 'jeju-admissions-2010-2019' && row.unit === '명')
+  const series = rows.filter(row => row.metric === 'siteAdmissions' && (row.series === historicalAdmissionsSeries || row.series === annualAdmissionsSeries) && row.unit === '명')
   const years = [...new Set(series.map(row => row.start.slice(0, 4)))].sort().reverse()
   const [chosenYear, setYear] = useState('')
   const [audience, setAudience] = useState('domestic')
