@@ -7,7 +7,7 @@ import { api, useRemote, writeLocal } from '../app/api'
 import { useApp } from '../app/state'
 import { addDays, asMinutes, minutes, modes, preferencesSchema, replanSchema, triggers, tripSchema,
   type Day, type Item, type Place, type Preferences, type Replan, type ReplanInput, type RoadLeg, type Snapshot, type Trip, type Warning, type WeatherEvidence } from '../domain/model'
-import { byPlace, constraints, cost, fitDayTimes, itemAt, route, summarizeLegs, totals } from '../domain/planning'
+import { byPlace, constraints, cost, diningOptions, fitDayTimes, itemAt, route, summarizeLegs, totals } from '../domain/planning'
 import { Alert, Arrow, Badge, Check, Confirm, Empty, Field, Load, LocalDate, Modal, Money, PageHead, PlaceCard, RemoteBlock, SearchBox, Select, Warnings, placeName } from '../ui/common'
 import { anchorLabel, CostPanel, DayMap, DayTabs, PublicItinerary, Timeline, TravelNote, TripCard, TripSummary, useRoadRoute } from '../ui/itinerary'
 import { useBusKey, type CheckedBusRoute } from '../ui/BusLeg'
@@ -208,6 +208,7 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, returnScrol
   const [error, setError] = useState('')
   const [working, setWorking] = useState(false)
   const [adding, setAdding] = useState(false)
+  const [dining, setDining] = useState<{ category: 'restaurant'; mealId: string } | { category: 'cafe'; mealId?: never } | null>(null)
   const [showOptions, setShowOptions] = useState(initial.origin === 'manual' && initial.revision === 0)
   const [modal, setModal] = useState<'redesign' | 'replan' | 'share' | 'history' | null>(null)
   const [removeItem, setRemoveItem] = useState<string | null>(null)
@@ -225,6 +226,7 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, returnScrol
   const map = byPlace([...places, ...anchorState.places])
   const index = Math.min(day, trip.days.length - 1)
   const current = trip.days[index]
+  const diningChoices = dining ? diningOptions(trip, index, map, dining.category, dining.mealId) : []
   const roads = useRoadRoute(current, trip.prefs, Boolean(runtime?.directions && user && places.length && !anchorState.loading), autoFitRoads)
   const timeAdjustment = fitDayTimes(current, trip.prefs, map, roads.legs)
   const segments = route(current, map, trip.prefs, roads.legs)
@@ -415,7 +417,8 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, returnScrol
     && !timeWarnings.some(warning => warning.key === key))
   const needsLunch = trip.origin === 'ai' && trip.prefs.breaks &&
     current.items.some(item => item.visit !== 'skipped' && item.place && !isTravelAnchor(item.place)) &&
-    !current.items.some(item => item.kind === 'meal' && item.visit !== 'skipped' && asMinutes(item.time) >= 690 &&
+    !current.items.some(item => (item.kind === 'meal' || (item.place && map.get(item.place)?.category === 'restaurant')) &&
+      item.visit !== 'skipped' && asMinutes(item.time) >= 690 &&
       asMinutes(item.time) + item.duration <= 840)
   const lunchBudget = generatedWarnings.some(warning => warning.key === 'mealBudgetUnavailable' && warning.date === current.date)
   function addLunch() {
@@ -568,6 +571,7 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, returnScrol
             tripPlaceReturn = { key: location.key, day: index, y: window.scrollY }
           }}
           change={updateItem} move={move} remove={setRemoveItem} dayCount={trip.days.length} dayIndex={index}
+          chooseRestaurant={!working && !anchorState.loading ? mealId => setDining({ category: 'restaurant', mealId }) : undefined}
           onMoveDay={(id, to) => {
             if (to === index || trip.days[to].items.length >= 30) return
             const item = current.items.find(item => item.id === id)
@@ -578,7 +582,11 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, returnScrol
           }}
           emptyAction={<button className="button primary" onClick={() => setAdding(true)}><Plus size={17}/>{t('firstPlace')}</button>}/>
         {showFreeTime && <p className="notice">{t('unplannedTime')} · {minutes(freeFrom)}–{minutes(cutoff)}</p>}
-        {!!current.items.length && <button className="button secondary" onClick={() => setAdding(true)}><Plus size={17}/>{t('addPlace')}</button>}
+        {!!current.items.length && <div className="actions">
+          <button className="button secondary" onClick={() => setAdding(true)}><Plus size={17}/>{t('addPlace')}</button>
+          {current.items.length < 30 && <button type="button" className="button secondary" disabled={working || anchorState.loading}
+            onClick={() => setDining({ category: 'cafe' })}>{t('findCafe')}</button>}
+        </div>}
       </section>
       <aside className="editor-map"><DayMap map={map} roads={roads.legs} day={current} prefs={trip.prefs} selected={selected} select={id => {
         select(id)
@@ -592,6 +600,22 @@ function TripEditor({ initial, initialWarnings = [], initialDay = 0, returnScrol
       <CostPanel trip={trip} travel={travel} map={map}/>
       <DraftForecast trip={trip} day={current} map={map}/>
     </div>
+    {dining && <Modal title={t(dining.category === 'restaurant' ? 'findRestaurant' : 'findCafe')} onClose={() => setDining(null)}>
+      {diningChoices.length === 0 ? <Empty>{t('diningNoCandidate')}</Empty> : <div className="form-stack">
+        <p className="muted">{t('diningCandidateHint')}</p>
+        <div className="picker-results">{diningChoices.map(({ place, time, duration, extraTravel }) =>
+          <button type="button" key={place.id} className="place-option" onClick={() => {
+            const meal = current.items.find(item => item.id === dining.mealId)
+            const stop = meal ? { ...meal, kind: 'place' as const, place: place.id, time: minutes(time) } : { ...itemAt(place, time), duration }
+            updateDay(value => ({ ...value, items: [...value.items.filter(item => item.id !== dining.mealId), stop]
+              .sort((a, b) => a.time.localeCompare(b.time)) }))
+            setDining(null)
+            select(stop.id)
+          }}><span><strong>{placeName(place, locale)}</strong>
+            <small>{minutes(time)}–{minutes(time + duration)} · {t('diningExtraTravel')} {extraTravel} {t('minute')}</small></span><Plus size={17} aria-hidden="true"/>
+          </button>)}</div>
+      </div>}
+    </Modal>}
     {adding && <AddStop initialCatalog={trip.prefs.catalog} onClose={() => setAdding(false)} select={(place, kind) => {
       if (place) {
         const updated = addToDraft(trip, index, place)

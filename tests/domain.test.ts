@@ -3,12 +3,30 @@ import { test } from 'node:test'
 import { fixturePlaces } from '../data/fixtures/places'
 import { dictionaryComplete } from '../src/app/i18n'
 import { addDays, defaultPrefs, localDate, preferencesSchema, tripSchema, type ReplanInput, type RoadLeg } from '../src/domain/model'
-import { adjustedRating, blank, byPlace, constraints, cost, fitDayTimes, generate, itemAt, leg, replan, reviseGeneratedTrip, score, snapshot } from '../src/domain/planning'
+import { adjustedRating, blank, byPlace, constraints, cost, diningOptions, fitDayTimes, generate, itemAt, leg, replan, reviseGeneratedTrip, score, snapshot } from '../src/domain/planning'
 import { kakaoDirections, requestJson } from '../src/server/providers'
 
 const map = byPlace(fixturePlaces)
 const first = map.get('seongsan')!
 const second = map.get('bijarim')!
+
+test('dining choices fit the schedule, catalog and recorded operating hours', () => {
+  const day = '2027-01-04'
+  const trip = blank({ ...defaultPrefs(), start: day, end: day, from: first.id, to: first.id, deadline: '16:00' }, 'Dining choices')
+  const meal = itemAt(null, 12 * 60, 'meal')
+  const stop = { ...itemAt(first, 13 * 60 + 30), duration: 40, locked: true }
+  trip.days[0].items = [{ ...itemAt(first, 11 * 60), duration: 50 }, meal, stop]
+  const restaurant = { ...first, id: 'lunch', category: 'restaurant' as const, hours: ['12:15', '14:00'] as [string, string] }
+  const cafe = { ...first, id: 'cafe', category: 'cafe' as const, hours: ['14:30', '17:00'] as [string, string], minutes: 30 }
+  const choices = byPlace([first, restaurant, cafe, { ...restaurant, id: 'closed', hoursWeek: { Mo: [] } },
+    { ...restaurant, id: 'unknown', hours: null }, { ...restaurant, id: 'far', lat: 33.25, lng: 126.3 },
+    { ...restaurant, id: 'wrong-catalog', state: 'verified' }])
+  assert.deepEqual(diningOptions(trip, 0, choices, 'restaurant', meal.id).map(({ place, time }) => [place.id, time]), [['lunch', 735]])
+  assert.deepEqual(diningOptions(trip, 0, choices, 'cafe').map(({ place, time }) => [place.id, time]), [['cafe', 870]])
+  trip.prefs.deadline = '15:04'
+  assert.deepEqual(diningOptions(trip, 0, choices, 'cafe'), [])
+  assert.deepEqual(diningOptions(trip, 0, choices, 'restaurant', 'other-day-meal'), [])
+})
 
 test('T02/T03/T04/T05 — candidates, transport, budget and incompatible required places', () => {
   const east = { ...defaultPrefs(), region: 'east' as const, budget: 1, required: ['udo', 'seongsan'] }

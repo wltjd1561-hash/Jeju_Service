@@ -141,6 +141,47 @@ function openStart(place: Place, day: string, arrival: number, duration: number,
   }
   return null
 }
+
+export function diningOptions(trip: Trip, dayIndex: number, places: Map<string, Place>, category: 'restaurant' | 'cafe', mealId?: string) {
+  const day = trip.days[dayIndex]
+  const meal = mealId && day.items.find(item => item.id === mealId && item.kind === 'meal' && item.visit === 'pending' && !item.locked)
+  if (category === 'restaurant' ? !meal : day.items.length >= 30) return []
+
+  const prefs = trip.prefs
+  const active = day.items.filter(item => item.visit !== 'skipped').sort((a, b) => a.time.localeCompare(b.time))
+  const anchors = dayAnchors(day.date, prefs)
+  const used = new Set(active.map(item => item.place))
+  const lastTime = dayDeadline(day.date, prefs)
+  const lunchCutoff = meal && asMinutes(meal.time) >= 690 && asMinutes(meal.time) + meal.duration <= 840 ? 840 : lastTime
+  const gaps = (meal ? [active.indexOf(meal)] : Array.from({ length: active.length + 1 }, (_, i) => i)).flatMap(index => {
+    const before = active.slice(0, index)
+    const after = active.slice(index + Number(Boolean(meal)))
+    const fromId = before.findLast(item => item.place)?.place ?? anchors.from
+    const toId = after.find(item => item.place)?.place ?? anchors.to
+    const from = anchorPlace(places, fromId)
+    const to = anchorPlace(places, toId)
+    if ((fromId && !from) || (toId && !to)) return []
+    const start = Math.max(firstDepartureMinutes, ...before.map(item => asMinutes(item.time) + item.duration))
+    return [{ from, to, start, end: Math.min(lastTime, after[0] ? asMinutes(after[0].time) : lastTime) }]
+  })
+  const options = [...places.values()].flatMap(place => {
+    if (place.category !== category || place.state !== (prefs.catalog ?? 'demo') || !eligible(place, prefs)
+      || used.has(place.id) || !windowsFor(place, day.date)?.length) return []
+    const duration = meal ? meal.duration : place.minutes
+    const visits = gaps.flatMap(({ from, to, start, end }) => {
+      const inbound = from ? leg(from, place, prefs.mode).minutes : 0
+      const outbound = to ? leg(place, to, prefs.mode).minutes : 0
+      const direct = from && to ? leg(from, to, prefs.mode).minutes : 0
+      if (inbound === null || outbound === null || direct === null) return []
+      const earliest = Math.max(start + inbound, meal ? asMinutes(meal.time) : start)
+      const time = openStart(place, day.date, earliest, duration, Math.min(end - outbound, lunchCutoff))
+      if (time === null) return []
+      return [{ place, time, duration, extraTravel: Math.max(0, inbound + outbound - direct) }]
+    })
+    return visits.sort((a, b) => a.extraTravel - b.extraTravel || a.time - b.time).slice(0, 1)
+  })
+  return options.sort((a, b) => a.extraTravel - b.extraTravel || a.time - b.time || a.place.names.ko.localeCompare(b.place.names.ko)).slice(0, 3)
+}
 function seasonFor(date: string) {
   const month = Number(date.slice(5, 7))
   return month >= 3 && month <= 5 ? 'spring' : month >= 6 && month <= 8 ? 'summer'

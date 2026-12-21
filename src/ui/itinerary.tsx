@@ -110,10 +110,11 @@ export function anchorLabel(map: Map<string, Place>, id: string | null, prefs: P
   return placeName(anchorPlace(map, id), locale,
     (id === privateStayId ? prefs.lodging?.query : id === privateArrivalId ? prefs.returnPoint?.query : id === privateDepartureId ? prefs.departurePoint?.query : id === privatePickupId ? prefs.pickupPoint?.query : undefined) ?? fallback)
 }
-export function Timeline({ day, prefs, map, selected, select, editing, change, move, remove, dayCount, dayIndex, onMoveDay, roads, busArrival, emptyAction, onOpenPlace }: {
+export function Timeline({ day, prefs, map, selected, select, editing, change, move, remove, dayCount, dayIndex, onMoveDay, roads, busArrival, emptyAction, onOpenPlace, chooseRestaurant }: {
   day: Day; prefs: Preferences; map: Map<string, Place>; selected: string; select?: (id: string) => void;
   roads?: RoadLeg[]; busArrival?: BusArrivalLookup; editing?: boolean; change?: (id: string, patch: Partial<Item>) => void; move?: (id: string, direction: number) => void;
   onOpenPlace?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  chooseRestaurant?: (id: string) => void;
   emptyAction?: ReactNode; remove?: (id: string) => void; dayCount?: number; dayIndex?: number; onMoveDay?: (id: string, to: number) => void;
 }) {
   const { t, locale } = useApp()
@@ -173,6 +174,8 @@ export function Timeline({ day, prefs, map, selected, select, editing, change, m
             {activity ? <p className="muted">{location}{place?.address && place.address !== location && ' · ' + place.address}
               {' · '}{t('activityTimeEstimate')}</p> : place ? <p className="muted">{t(place.region)} · {t(place.state)}</p>
               : item.kind !== 'place' && <p className="muted">{t(item.kind === 'meal' ? 'mealUnassigned' : 'restUnassigned')}</p>}
+            {chooseRestaurant && item.kind === 'meal' && item.visit === 'pending' && !item.locked &&
+              <button type="button" className="text-button" onClick={() => chooseRestaurant(item.id)}>{t('findRestaurant')}</button>}
             {item.visit !== 'pending' && <Badge tone="green">{t(item.visit)}</Badge>}
             {item.reasons.length > 0 && <details className="stop-why"><summary>{t('reason')}</summary>
               <p>{item.reasons.map(t).join(' · ')}</p>

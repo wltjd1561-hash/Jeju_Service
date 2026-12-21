@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { fixturePlaces } from '../../data/fixtures/places'
-import { defaultPrefs } from '../../src/domain/model'
-import { blank, itemAt } from '../../src/domain/planning'
+import { defaultPrefs, type Place } from '../../src/domain/model'
+import { blank, byPlace, diningOptions, itemAt } from '../../src/domain/planning'
 
 const go = (page: Page, path: string) => page.goto('/#' + path)
 const login = async (page: Page, label = '여행자 A') => {
@@ -10,6 +10,35 @@ const login = async (page: Page, label = '여행자 A') => {
   await page.getByRole('button', { name: label, exact: true }).click()
   await expect(page).toHaveURL(/#\/(trips|admin)$/)
 }
+
+test('choose a restaurant and café in a saved itinerary', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await login(page)
+  const catalog = (await (await page.request.get('/api/places/catalog')).json()).data as Place[]
+  const anchor = catalog.find(place => place.state === 'verified' && place.names.ko === '제주목관아')!
+  const day = '2027-01-04'
+  const trip = blank({ ...defaultPrefs(), catalog: 'verified', start: day, end: day, from: anchor.id, to: anchor.id }, '식당과 카페 선택')
+  const meal = itemAt(null, 720, 'meal')
+  trip.days[0].items = [meal, { ...itemAt(anchor, 860), locked: true }]
+  const restaurant = diningOptions(trip, 0, byPlace(catalog), 'restaurant', meal.id)[0].place
+  const saved = await page.request.post('/api/trips', { data: trip, headers: { 'X-Jeju-Request': '1' } })
+  expect(saved.ok()).toBe(true)
+  await go(page, '/trips/' + trip.id)
+  await page.getByRole('button', { name: '이 동선에서 식당 찾기' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: new RegExp(restaurant.names.ko) }).click()
+  await expect(page.getByRole('link', { name: restaurant.names.ko, exact: true })).toBeVisible()
+  await expect(page.getByText('식사 시간 확보 · 식당 미정')).toHaveCount(0)
+  await page.getByRole('button', { name: '여유 시간에 카페 찾기' }).click()
+  const cafeButton = page.getByRole('dialog').locator('.place-option').first()
+  const cafe = await cafeButton.locator('strong').innerText()
+  await cafeButton.click()
+  await page.getByRole('button', { name: '저장', exact: true }).click()
+  await expect(page.getByText('여행 일정을 저장했습니다.')).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('link', { name: restaurant.names.ko, exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: cafe, exact: true })).toBeVisible()
+  await expect(page.getByText('14:20', { exact: false }).first()).toBeVisible()
+})
 
 test('transit estimates and official bus links in saved and anonymous shared schedules', async ({ page, browser }) => {
   await login(page)
